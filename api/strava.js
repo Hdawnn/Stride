@@ -1,9 +1,10 @@
 'use strict';
-const { clearSession, configured, getSession, send, setSession, tokenRequest } = require('./_lib');
+const { STRAVA, clearSession, configured, getSession, send, setSession, tokenRequest } = require('./_lib');
 
 // Seuls ces endpoints Strava (lecture) sont relayés.
 const ALLOWED = [
   /^\/athlete$/,
+  /^\/athlete\/zones$/,
   /^\/athlete\/activities$/,
   /^\/athletes\/\d+\/stats$/,
   /^\/activities\/\d+$/,
@@ -27,15 +28,17 @@ module.exports = async (req, res) => {
     }
     url.searchParams.delete('path');
     const qs = url.searchParams.toString();
-    const r = await fetch(`https://www.strava.com/api/v3${path}${qs ? `?${qs}` : ''}`, {
+    const r = await fetch(`${STRAVA}/api/v3${path}${qs ? `?${qs}` : ''}`, {
       headers: { Authorization: `Bearer ${session.access_token}` },
     });
     if (r.status === 401) {
       clearSession(req, res);
       return send(res, 401, { error: 'Session Strava expirée.' });
     }
-    const usage = r.headers.get('x-ratelimit-usage');
-    if (usage) res.setHeader('X-RateLimit-Usage', usage);
+    for (const name of ['x-ratelimit-usage', 'x-ratelimit-limit']) {
+      const v = r.headers.get(name);
+      if (v) res.setHeader(name, v);
+    }
     const text = await r.text();
     res.statusCode = r.status;
     res.setHeader('Content-Type', 'application/json; charset=utf-8');

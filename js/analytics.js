@@ -209,26 +209,6 @@ export function records(acts, sport) {
   return out;
 }
 
-// Prédiction Riegel (T2 = T1·(D2/D1)^1,06) à partir de la meilleure sortie récente de distance comparable.
-export function predictions(acts, now = new Date()) {
-  const since = now.getTime() - 120 * 864e5;
-  const runs = acts.filter((a) => a.sport === 'run' && a.ts >= since && a.dist >= 2500 && a.moving > 0);
-  return [
-    { label: '5 km', d: 5000 },
-    { label: '10 km', d: 10000 },
-    { label: 'Semi-marathon', d: 21097.5 },
-    { label: 'Marathon', d: 42195 },
-  ].map(({ label, d }) => {
-    let best = null;
-    for (const a of runs) {
-      if (a.dist < d * 0.4 || a.dist > d * 2) continue;
-      const t = a.moving * (d / a.dist) ** 1.06;
-      if (!best || t < best.time) best = { time: t, from: a };
-    }
-    return { label, d, ...(best || { time: null, from: null }) };
-  });
-}
-
 // ---------- Analyses ----------
 export function intensityBins(acts, hrMax) {
   const bins = [
@@ -292,4 +272,41 @@ export function goalProgress(done, goal, start, end, now = new Date()) {
     perDay: Math.max(0, goal - done) / Math.max(1, total - elapsed),
     daysLeft: Math.max(0, Math.ceil(total - elapsed)),
   };
+}
+
+// ---------- Zones de FC & dérive cardiaque ----------
+export function zoneBounds(zones, hrMax) {
+  if (zones && zones.length >= 5) return zones.slice(0, 5).map((z) => ({ min: z.min, max: z.max < 0 ? Infinity : z.max }));
+  return [[0, 0.6], [0.6, 0.7], [0.7, 0.8], [0.8, 0.9], [0.9, 9]].map(([a, b]) => ({ min: a * hrMax, max: b >= 9 ? Infinity : b * hrMax }));
+}
+
+export function timeInZones(hr, time, bounds) {
+  const out = bounds.map(() => 0);
+  for (let i = 1; i < hr.length; i++) {
+    const dt = Math.min(30, (time[i] ?? i) - (time[i - 1] ?? i - 1));
+    if (!(dt > 0) || !hr[i]) continue;
+    const z = bounds.findIndex((b) => hr[i] >= b.min && hr[i] < b.max);
+    if (z >= 0) out[z] += dt;
+  }
+  return out;
+}
+
+// Dérive cardiaque (Pa:Hr) : baisse du rapport vitesse/FC entre la première et la seconde moitié de la sortie.
+export function decoupling(st) {
+  const { time, heartrate: hr, velocity_smooth: v } = st || {};
+  if (!time || !hr || !v || time.length < 60) return null;
+  const total = time[time.length - 1];
+  if (total < 40 * 60) return null;
+  const from = total * 0.1, mid = (total + from) / 2;
+  const acc = [{ v: 0, h: 0, n: 0 }, { v: 0, h: 0, n: 0 }];
+  for (let i = 0; i < time.length; i++) {
+    if (time[i] < from || v[i] < 0.5 || hr[i] < 60) continue;
+    const k = time[i] < mid ? 0 : 1;
+    acc[k].v += v[i];
+    acc[k].h += hr[i];
+    acc[k].n++;
+  }
+  if (acc[0].n < 20 || acc[1].n < 20) return null;
+  const e = acc.map((x) => x.v / x.n / (x.h / x.n));
+  return { pct: ((e[0] - e[1]) / e[0]) * 100 };
 }

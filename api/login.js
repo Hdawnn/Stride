@@ -1,6 +1,6 @@
 'use strict';
 const crypto = require('crypto');
-const { STATE_COOKIE, appendCookie, baseUrl, configured, cookie, redirect, send } = require('./_lib');
+const { STRAVA, STATE_COOKIE, appendCookie, baseUrl, configured, cookie, redirect, send } = require('./_lib');
 
 module.exports = (req, res) => {
   if (!configured()) return send(res, 503, { error: 'Variables STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET et SESSION_SECRET manquantes.' });
@@ -14,5 +14,5 @@ module.exports = (req, res) => {
     scope: 'read,activity:read_all,profile:read_all',
     state,
   });
-  redirect(res, `https://www.strava.com/oauth/authorize?${params}`);
+  redirect(res, `${STRAVA}/oauth/authorize?${params}`);
 };

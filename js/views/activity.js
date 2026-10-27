@@ -1,10 +1,12 @@
 import { activityDetail } from '../api.js';
+import { decoupling, timeInZones, zoneBounds } from '../analytics.js';
 import { lineChart } from '../charts.js';
 import * as F from '../format.js';
 import { createMap } from '../maps.js';
+import { EFFORTS } from '../running.js';
 import { decode } from '../polyline.js';
 import { SPORTS, typeLabel } from '../sports.js';
-import { state } from '../state.js';
+import { profile, state, visible } from '../state.js';
 import { dot, empty } from '../ui.js';
 import { fmtDate, h, icon } from '../util.js';
 
@@ -39,12 +41,30 @@ export function activityModal(id, close) {
   const mapEl = a.poly ? h('div', { class: 'map sm' }) : null;
   const extra = h('div', { class: 'stack' }, h('p', { class: 'muted' }, 'Chargement des détails…'));
 
+  const list = visible();
+  const idx = list.findIndex((x) => x.id === a.id);
+  const go = (i) => list[i] && (location.hash = `#/activite/${list[i].id}`);
+  const onArrow = (e) => {
+    if (e.target.closest('input,select,textarea')) return;
+    if (e.key === 'ArrowLeft') go(idx + 1);
+    if (e.key === 'ArrowRight') go(idx - 1);
+  };
+  document.addEventListener('keydown', onArrow);
+  const baseDispose = dispose;
+  const dispose2 = () => {
+    document.removeEventListener('keydown', onArrow);
+    baseDispose();
+  };
+
   modal.append(
     h('button', { class: 'btn sm close', onclick: close, 'aria-label': 'Fermer', html: icon('close', 16) }),
+    h('div', { class: 'nav-arrows', style: 'margin-bottom:12px' },
+      h('button', { class: 'btn sm', disabled: idx >= list.length - 1, onclick: () => go(idx + 1), 'aria-label': 'Activité précédente' }, '← Précédente'),
+      h('button', { class: 'btn sm', disabled: idx <= 0, onclick: () => go(idx - 1), 'aria-label': 'Activité suivante' }, 'Suivante →')),
     h('div', { style: 'margin-bottom:16px' },
       h('h2', null, a.name),
       h('p', { class: 'muted' }, dot(sp), `${typeLabel(a.type)} · ${fmtDate(d, 'full')} à ${fmtDate(d, 'time')}`),
-      state.mode === 'strava' && h('a', { class: 'btn sm', style: 'margin-top:10px', href: `https://www.strava.com/activities/${a.id}`, target: '_blank', rel: 'noopener' }, 'Voir sur Strava ', h('span', { html: icon('ext', 14) }))
+      h('a', { class: 'btn sm', style: 'margin-top:10px', href: `https://www.strava.com/activities/${a.id}`, target: '_blank', rel: 'noopener' }, 'Voir sur Strava ', h('span', { html: icon('ext', 14) }))
     ),
     h('div', { class: 'stats' },
       stat('Distance', a.dist ? F.dist(a.dist, 2) : null),
@@ -95,7 +115,7 @@ export function activityModal(id, close) {
     })
     .catch(() => extra.replaceChildren(h('p', { class: 'muted' }, 'Détails indisponibles pour le moment (limite de requêtes Strava ou activité sans flux).')));
 
-  return dispose;
+  return dispose2;
 }
 
 function detailBlocks(a, det) {
@@ -104,6 +124,22 @@ function detailBlocks(a, det) {
   const st = det.streams || {};
   if (st.altitude || st.velocity_smooth || st.heartrate) {
     out.push(h('div', { class: 'card' }, h('h2', null, 'Profil de la sortie'), h('div', { id: 'streams', class: 'stack' })));
+  }
+  if (st.heartrate && st.time) {
+    const bounds = zoneBounds(state.zones, profile().hrMax);
+    const secs = timeInZones(st.heartrate, st.time, bounds);
+    const tot = secs.reduce((x, y) => x + y, 0);
+    if (tot > 60) {
+      const colors = ['#9aa7b5', '#10b0a0', '#7c9a2d', '#f2a516', '#e5484d'];
+      const names = ['Z1 Récupération', 'Z2 Endurance', 'Z3 Tempo', 'Z4 Seuil', 'Z5 Maximale'];
+      const dec = a.sport === 'swim' ? null : decoupling(st);
+      out.push(h('div', { class: 'card' }, h('h2', null, 'Zones de fréquence cardiaque'),
+        h('div', { class: 'zone-bar', style: 'margin:10px 0 12px' }, secs.map((x, i) => h('span', { style: `width:${(x / tot) * 100}%;background:${colors[i]}`, title: names[i] }))),
+        secs.map((x, i) => h('div', { class: 'item', style: 'cursor:default;padding:6px 0' }, h('span', { class: 'dot', style: `background:${colors[i]}` }), h('div', { class: 't', style: 'font-weight:600;font-size:13.5px' }, names[i], h('span', { class: 'muted', style: 'font-weight:400' }, ` ${Math.round(bounds[i].min)}–${bounds[i].max === Infinity ? '+' : Math.round(bounds[i].max)} bpm`)), h('div', { class: 'r' }, F.clock(x), h('small', null, `${Math.round((x / tot) * 100)} %`)))),
+        dec && h('div', { class: `callout ${dec.pct < 5 ? 'good' : dec.pct < 10 ? 'warn' : 'bad'}`, style: 'margin-top:12px' },
+          h('b', null, `Dérive cardiaque : ${dec.pct > 0 ? '+' : ''}${dec.pct.toFixed(1).replace('.', ',')} %`),
+          h('span', { style: 'font-size:13.5px' }, dec.pct < 5 ? 'Moins de 5 % : très bonne endurance aérobie sur cet effort.' : dec.pct < 10 ? 'Entre 5 et 10 % : légère dérive, endurance en construction ou effort un peu chaud.' : 'Plus de 10 % : forte dérive (fatigue, chaleur, déshydratation ou allure trop rapide).'))));
+    }
   }
   const sp = det.splits_metric || [];
   if (sp.length > 1 && !F.isImperial()) {
@@ -122,7 +158,7 @@ function detailBlocks(a, det) {
   const be = (det.best_efforts || []).filter((b) => b.elapsed_time);
   if (be.length) {
     out.push(h('div', { class: 'card' }, h('h2', null, 'Meilleurs efforts'), h('p', { class: 'card-sub' }, 'Records sur segment au sein de cette sortie'),
-      h('div', { class: 'grid cols-4' }, be.map((b) => h('div', { class: 'rec' }, h('span', { class: 'k' }, b.name), h('span', { class: 'v' }, F.clock(b.elapsed_time)), b.pr_rank && h('span', { class: 'w' }, b.pr_rank === 1 ? '🏅 Record perso' : `PR #${b.pr_rank}`))))));
+      h('div', { class: 'grid cols-4' }, be.map((b) => h('div', { class: 'rec' }, h('span', { class: 'k' }, (EFFORTS.find((e) => e.name === b.name) || { label: b.name }).label), h('span', { class: 'v' }, F.clock(b.elapsed_time)), h('span', { class: 'w' }, F.speed(b.distance / b.elapsed_time, a.sport)), b.pr_rank && h('span', { class: 'w' }, b.pr_rank === 1 ? '🏅 Record perso' : `PR #${b.pr_rank}`))))));
   }
   if (det.calories) out.push(h('p', { class: 'muted' }, `Dépense estimée : ${Math.round(det.calories)} kcal`));
   return out;
