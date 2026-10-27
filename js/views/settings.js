@@ -1,13 +1,15 @@
 import { logout, resetCache } from '../api.js';
-import { saveSettings, state } from '../state.js';
+import { cancelEnrich, enrich } from '../enrich.js';
+import { profile, saveSettings, state } from '../state.js';
 import { card } from '../ui.js';
 import { download, fmtDate, h } from '../util.js';
 
 export function settings(root, { resync, rerender }) {
   const s = state.settings;
-  const num = (key, label, hint, min = 0, max = 300) =>
+  const p = profile();
+  const num = (key, label, hint, placeholder, min = 0, max = 300) =>
     h('label', { class: 'field' }, label,
-      h('input', { type: 'number', min, max, value: s[key] || '', inputmode: 'numeric', onchange: (e) => { saveSettings({ [key]: Number(e.target.value) || 0 }); rerender(); } }),
+      h('input', { type: 'number', min, max, value: s[key] || '', placeholder, inputmode: 'numeric', onchange: (e) => { saveSettings({ [key]: Number(e.target.value) || 0 }); rerender(); } }),
       h('small', null, hint));
   const select = (key, label, opts) =>
     h('label', { class: 'field' }, label,
@@ -19,13 +21,14 @@ export function settings(root, { resync, rerender }) {
     download('stride-activites.csv', [head, ...rows].map((r) => r.join(',')).join('\n'));
   };
 
+  const e = state.enrichment;
   root.append(
     h('div', { class: 'grid cols-2' },
-      card('Profil physiologique', 'Ces valeurs affinent la charge d’entraînement et les zones d’intensité.',
+      card('Profil physiologique', 'Affine la charge d’entraînement et les zones. Laisse vide pour l’estimation automatique.',
         h('div', { class: 'grid cols-2' },
-          num('hrMax', 'FC max (bpm)', 'Ex. 220 − âge, ou ta valeur mesurée', 120, 230),
-          num('hrRest', 'FC repos (bpm)', 'Au réveil, au calme', 30, 100),
-          num('ftp', 'FTP vélo (W)', 'Optionnel : charge vélo via la puissance', 0, 600)
+          num('hrMax', 'FC max (bpm)', state.hrMaxAuto ? `Estimée d’après tes sorties : ${state.hrMaxAuto}` : 'Ex. 220 − âge, ou valeur mesurée', `auto (${p.hrMax})`, 120, 230),
+          num('hrRest', 'FC repos (bpm)', 'Au réveil, au calme', `auto (${p.hrRest})`, 30, 100),
+          num('ftp', 'FTP vélo (W)', 'Optionnel : charge vélo via la puissance', '—', 0, 600)
         )),
       card('Affichage', null,
         h('div', { class: 'grid cols-2' },
@@ -33,13 +36,16 @@ export function settings(root, { resync, rerender }) {
           select('theme', 'Thème', [['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']])
         ))
     ),
-    card('Données', state.mode === 'demo' ? 'Tu utilises les données de démonstration.' : `${state.all.length} activités en cache local dans ton navigateur${state.all.length ? `, la plus ancienne du ${fmtDate(Math.min(...state.all.map((a) => a.ts)))}` : ''}.`,
+    card('Analyse approfondie', 'Récupère le détail de chaque course (meilleurs efforts réels, VDOT) en tâche de fond, dans la limite des quotas Strava.',
+      h('label', { style: 'display:flex;gap:10px;align-items:center;font-weight:600' },
+        h('input', { type: 'checkbox', checked: s.enrich, onchange: (ev) => { saveSettings({ enrich: ev.target.checked }); if (ev.target.checked) enrich(() => {}); else cancelEnrich(); rerender(); } }),
+        'Activer l’analyse en arrière-plan'),
+      e && e.total > 0 && h('p', { class: 'muted', style: 'margin-top:8px;font-size:13px' }, `${e.done} / ${e.total} courses analysées.`, e.state === 'daily' ? ' Quota quotidien atteint : reprise demain.' : '')),
+    card('Données', `${state.all.length} activités en cache local dans ton navigateur${state.all.length ? `, la plus ancienne du ${fmtDate(Math.min(...state.all.map((a) => a.ts)))}` : ''}.`,
       h('div', { class: 'toolbar' },
-        state.mode === 'strava' && h('button', { class: 'btn', onclick: () => resync(true) }, 'Tout resynchroniser'),
+        h('button', { class: 'btn', onclick: () => resync(true) }, 'Tout resynchroniser'),
         h('button', { class: 'btn', onclick: csv, disabled: !state.all.length }, 'Exporter en CSV'),
-        state.mode === 'strava'
-          ? h('button', { class: 'btn danger', onclick: async () => { await logout(); await resetCache(); location.hash = ''; location.reload(); } }, 'Se déconnecter')
-          : h('button', { class: 'btn', onclick: () => { try { localStorage.removeItem('stride.mode'); } catch {} location.hash = ''; location.reload(); } }, 'Quitter la démo')
+        h('button', { class: 'btn danger', onclick: async () => { await logout(); await resetCache(); try { localStorage.removeItem('stride.seen'); } catch {} location.href = '/'; } }, 'Se déconnecter')
       ),
       h('p', { class: 'muted', style: 'font-size:12.5px;margin-top:12px' }, 'La synchronisation est incrémentale : seules les nouvelles activités sont demandées à Strava. « Tout resynchroniser » repart de zéro (utile après la suppression ou la modification d’anciennes activités).')
     ),

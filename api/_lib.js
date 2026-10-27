@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const SESSION_COOKIE = 'stride_session';
 const STATE_COOKIE = 'stride_state';
 const YEAR = 60 * 60 * 24 * 365;
+const STRAVA = (process.env.STRAVA_BASE_URL || 'https://www.strava.com').replace(/\/$/, '');
 
 function configured() {
   return Boolean(
@@ -94,7 +95,7 @@ function redirect(res, location) {
 }
 
 async function tokenRequest(params) {
-  const r = await fetch('https://www.strava.com/oauth/token', {
+  const r = await fetch(`${STRAVA}/oauth/token`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
@@ -108,6 +109,7 @@ async function tokenRequest(params) {
 }
 
 module.exports = {
+  STRAVA,
   STATE_COOKIE,
   appendCookie,
   baseUrl,

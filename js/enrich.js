@@ -1,0 +1,60 @@
+// Analyse approfondie en arrière-plan : récupère le détail des courses (meilleurs efforts réels) en
+// respectant les quotas Strava (100 requêtes / 15 min, 1000 / jour) et en gardant une réserve pour l'usage manuel.
+import { AuthError, fetchDetail, rate } from './api.js';
+import { state } from './state.js';
+
+const RESERVE_15 = 75;
+const RESERVE_DAY = 850;
+let running = false;
+let cancelled = false;
+
+export const cancelEnrich = () => (cancelled = true);
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const nextWindow = () => Math.ceil((Date.now() + 1000) / 900000) * 900000;
+
+export async function enrich(onUpdate) {
+  if (running || !state.settings.enrich) return;
+  running = true;
+  cancelled = false;
+  const set = (patch) => {
+    state.enrichment = { ...(state.enrichment || {}), ...patch };
+    onUpdate();
+  };
+  try {
+    const todo = state.all.filter((a) => a.sport === 'run' && a.dist >= 1000 && !(state.details.get(a.id) || {}).full).sort((x, y) => y.ts - x.ts);
+    const total = todo.length + state.all.filter((a) => (state.details.get(a.id) || {}).full).length;
+    let done = total - todo.length;
+    set({ state: todo.length ? 'running' : 'done', done, total });
+    for (const a of todo) {
+      if (cancelled || !state.settings.enrich) break;
+      if (rate.u15 >= RESERVE_15) {
+        const until = nextWindow();
+        set({ state: 'waiting', until });
+        while (Date.now() < until && !cancelled) await sleep(2000);
+        rate.u15 = 0;
+        if (cancelled) break;
+      }
+      if (rate.uDay >= RESERVE_DAY) {
+        set({ state: 'daily', done, total });
+        return;
+      }
+      try {
+        const d = await fetchDetail(a.id);
+        state.details.set(a.id, d);
+        done++;
+        set({ state: 'running', done, total });
+      } catch (e) {
+        if (e instanceof AuthError) return;
+        if (e.rateLimited) {
+          await sleep(20000);
+          continue;
+        }
+      }
+      await sleep(600);
+    }
+    set({ state: cancelled ? 'paused' : 'done', done, total });
+  } finally {
+    running = false;
+  }
+}

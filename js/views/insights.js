@@ -2,7 +2,7 @@ import { cumulativeByYear, efficiencySeries, intensityBins, monthBuckets, totals
 import { barChart, calendarChart, donut, lineChart } from '../charts.js';
 import * as F from '../format.js';
 import { SPORTS } from '../sports.js';
-import { state, visible } from '../state.js';
+import { profile, state, visible } from '../state.js';
 import { card, empty, legend } from '../ui.js';
 import { addDays, dayKey, fmtDate, h, startOfWeek } from '../util.js';
 
@@ -38,7 +38,7 @@ export function insights(root) {
   // Répartition
   const bySport = Object.keys(SPORTS).map((s) => ({ label: SPORTS[s].label, color: SPORTS[s].color, value: acts.filter((a) => a.sport === s).reduce((t, a) => t + a.moving, 0) })).filter((x) => x.value > 0);
   const sportBox = h('div', { class: 'donut-row' });
-  const bins = intensityBins(acts, state.settings.hrMax);
+  const bins = intensityBins(acts, profile().hrMax);
   const binTot = bins.reduce((t, b) => t + b.sec, 0);
   const binBox = h('div', { class: 'donut-row' });
 
@@ -58,7 +58,7 @@ export function insights(root) {
     ),
     h('div', { class: 'grid cols-2' },
       card('Répartition par discipline', 'En temps d’activité', sportBox),
-      card('Répartition de l’intensité', `D’après la FC moyenne de chaque sortie (FCmax ${state.settings.hrMax}) — approximation`, binTot ? binBox : empty('Aucune donnée de fréquence cardiaque.'))
+      card('Répartition de l’intensité', `D’après la FC moyenne de chaque sortie (FCmax ${profile().hrMax}) — approximation`, binTot ? binBox : empty('Aucune donnée de fréquence cardiaque.'))
     ),
     eff.length > 2 && card('Efficacité aérobie (course)', 'Vitesse (m/min) par battement de cœur, moyenne mensuelle. Une hausse indique que tu cours plus vite à la même FC.', effBox),
     gearCard(acts)

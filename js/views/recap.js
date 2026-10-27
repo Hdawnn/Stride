@@ -1,0 +1,103 @@
+import { between, totals } from '../analytics.js';
+import { barChart } from '../charts.js';
+import * as F from '../format.js';
+import { SPORTS } from '../sports.js';
+import { visible } from '../state.js';
+import { activityItem, card, delta, empty, kpi, seg } from '../ui.js';
+import { addDays, dayKey, fmtDate, h, startOfWeek, toast } from '../util.js';
+
+let kind = 'month';
+let offset = 0;
+
+function bounds() {
+  const now = new Date();
+  if (kind === 'week') {
+    const s = addDays(startOfWeek(now), offset * 7);
+    return { s, e: addDays(s, 7), ps: addDays(s, -7), pe: s, label: `Semaine du ${fmtDate(s, 'short')} au ${fmtDate(addDays(s, 6), 'med')}` };
+  }
+  if (kind === 'year') {
+    const y = now.getFullYear() + offset;
+    return { s: new Date(y, 0, 1), e: new Date(y + 1, 0, 1), ps: new Date(y - 1, 0, 1), pe: new Date(y, 0, 1), label: String(y) };
+  }
+  const s = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+  return { s, e: new Date(s.getFullYear(), s.getMonth() + 1, 1), ps: new Date(s.getFullYear(), s.getMonth() - 1, 1), pe: s, label: new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(s) };
+}
+
+export function recap(root) {
+  const all = visible();
+  const draw = () => {
+    const b = bounds();
+    const items = between(all, b.s, b.e);
+    const prev = between(all, b.ps, b.pe);
+    const t = totals(items), p = totals(prev);
+    const cmp = kind === 'week' ? 'vs sem. préc.' : kind === 'month' ? 'vs mois préc.' : 'vs année préc.';
+    const activeDays = new Set(items.map((a) => dayKey(a.ts))).size;
+    const longest = items.reduce((m, a) => (a.dist > (m ? m.dist : 0) ? a : m), null);
+    const climb = items.reduce((m, a) => (a.elev > (m ? m.elev : 0) ? a : m), null);
+    const prs = items.reduce((n, a) => n + a.prs, 0);
+    const bySport = Object.keys(SPORTS).map((s) => ({ s, ...totals(items.filter((a) => a.sport === s)) })).filter((x) => x.count);
+    const top = [...items].sort((x, y) => (y.load || 0) - (x.load || 0)).slice(0, 3);
+
+    // série pour le graphique
+    const buckets = [];
+    if (kind === 'week') for (let i = 0; i < 7; i++) buckets.push({ label: ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'][i], s: addDays(b.s, i), e: addDays(b.s, i + 1) });
+    else if (kind === 'month') for (let d = new Date(b.s); d < b.e; d = addDays(d, 7)) buckets.push({ label: fmtDate(d, 'short'), s: d, e: d > addDays(b.e, -7) ? b.e : addDays(d, 7) });
+    else for (let m = 0; m < 12; m++) buckets.push({ label: new Intl.DateTimeFormat('fr-FR', { month: 'short' }).format(new Date(b.s.getFullYear(), m, 1)), s: new Date(b.s.getFullYear(), m, 1), e: new Date(b.s.getFullYear(), m + 1, 1) });
+    const chart = h('div');
+
+    const summary = [
+      `Bilan ${b.label}`,
+      `${t.count} séances · ${F.dist(t.dist, 0)} · ${F.hm(t.moving)} · ${F.elev(t.elev)} de D+`,
+      longest ? `Plus longue sortie : ${longest.name}, ${F.dist(longest.dist, 1)}` : '',
+      p.dist ? `${t.dist >= p.dist ? '+' : '−'}${Math.abs(Math.round(((t.dist - p.dist) / p.dist) * 100))} % de distance ${cmp}` : '',
+    ].filter(Boolean).join('\n');
+
+    body.replaceChildren(
+      h('div', { class: 'card-head' },
+        h('h2', { style: 'font-size:20px;text-transform:capitalize' }, b.label),
+        h('div', { class: 'toolbar' },
+          h('button', { class: 'btn sm', onclick: async () => { try { await navigator.clipboard.writeText(summary); toast('Résumé copié.'); } catch { toast('Copie impossible.'); } } }, 'Copier le résumé'),
+          h('div', { class: 'nav-arrows' },
+            h('button', { class: 'btn sm', 'aria-label': 'Période précédente', onclick: () => { offset--; draw(); } }, '←'),
+            h('button', { class: 'btn sm', 'aria-label': 'Période suivante', disabled: offset >= 0, onclick: () => { offset++; draw(); } }, '→')))
+      ),
+      !items.length
+        ? empty('Aucune activité sur cette période.')
+        : h('div', { class: 'view' },
+          h('div', { class: 'grid cols-4' },
+            kpi({ label: 'Distance', value: F.num(F.distVal(t.dist), 1), unit: F.distUnit(), sub: delta(t.dist, p.dist, cmp) }),
+            kpi({ label: 'Temps', value: F.hm(t.moving), sub: delta(t.moving, p.moving, cmp) }),
+            kpi({ label: 'Dénivelé', value: F.num(F.elevVal(t.elev)), unit: F.elevUnit(), sub: delta(t.elev, p.elev, cmp) }),
+            kpi({ label: 'Séances', value: t.count, sub: delta(t.count, p.count, cmp) })
+          ),
+          h('div', { class: 'grid cols-32' },
+            card('Répartition', 'Distance par ' + (kind === 'week' ? 'jour' : kind === 'month' ? 'semaine' : 'mois'), chart),
+            card('Faits marquants', null,
+              h('p', { style: 'margin-bottom:8px' }, h('b', null, activeDays), ` jour${activeDays > 1 ? 's' : ''} actif${activeDays > 1 ? 's' : ''}`),
+              longest && h('p', { style: 'margin-bottom:8px' }, 'Plus longue sortie : ', h('a', { href: `#/activite/${longest.id}` }, longest.name), ` (${F.dist(longest.dist, 1)})`),
+              climb && climb.elev > 0 && h('p', { style: 'margin-bottom:8px' }, 'Plus gros dénivé : ', h('a', { href: `#/activite/${climb.id}` }, climb.name), ` (${F.elev(climb.elev)})`),
+              prs > 0 && h('p', { style: 'margin-bottom:8px' }, `🏅 ${prs} record${prs > 1 ? 's' : ''} Strava battu${prs > 1 ? 's' : ''}`),
+              h('div', { class: 'legend', style: 'margin-top:12px' }, bySport.map((x) => h('span', null, h('span', { class: 'dot', style: `background:${SPORTS[x.s].color}` }), `${SPORTS[x.s].label} · ${x.count} · ${F.dist(x.dist, 0)}`))))
+          ),
+          card('Séances les plus intenses', 'Classées par charge estimée', top.map(activityItem))
+        )
+    );
+    if (items.length) {
+      requestAnimationFrame(() =>
+        barChart(chart, {
+          height: 210, format: (v) => `${F.num(F.distVal(v), 1)} ${F.distUnit()}`, tickFormat: (v) => F.num(F.distVal(v)),
+          data: buckets.map((k) => {
+            const its = between(items, k.s, k.e);
+            return { label: k.label, value: totals(its).dist, tip: `<b>${k.label}</b><br>${F.dist(totals(its).dist, 1)} · ${its.length} séance${its.length > 1 ? 's' : ''}` };
+          }),
+        })
+      );
+    }
+  };
+  const body = h('div', { class: 'view' });
+  root.append(
+    h('div', { class: 'toolbar' }, seg([['week', 'Semaine'], ['month', 'Mois'], ['year', 'Année']], kind, (v) => { kind = v; offset = 0; draw(); })),
+    card(null, null, body)
+  );
+  draw();
+}

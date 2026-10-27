@@ -5,8 +5,9 @@ const KEY = 'stride.settings';
 export const DEFAULTS = {
   units: 'metric',
   theme: 'auto',
-  hrMax: 190,
-  hrRest: 55,
+  hrMax: 0,
+  hrRest: 0,
+  enrich: true,
   ftp: 0,
   goals: {
     run: { year: 1200, month: 100 },
@@ -25,10 +26,13 @@ function load() {
 }
 
 export const state = {
-  mode: null, // 'demo' | 'strava'
   athlete: null,
   all: [],
   gear: {},
+  zones: null,
+  hrMaxAuto: 0,
+  details: new Map(),
+  enrichment: null,
   sport: 'all',
   settings: load(),
   syncing: false,
@@ -48,3 +52,16 @@ export function saveSettings(patch) {
 }
 
 export const visible = () => (state.sport === 'all' ? state.all : state.all.filter((a) => a.sport === state.sport));
+
+// Profil effectif : valeurs saisies, sinon FC max estimée d'après les sorties, sinon valeurs par défaut.
+export const profile = () => ({
+  hrMax: state.settings.hrMax || state.hrMaxAuto || 190,
+  hrRest: state.settings.hrRest || 55,
+  ftp: state.settings.ftp || 0,
+});
+
+export function estimateHrMax(acts) {
+  const v = acts.map((a) => a.maxHr).filter((x) => x >= 140 && x <= 230).sort((a, b) => a - b);
+  if (v.length < 5) return 0;
+  return Math.round(v[Math.floor((v.length - 1) * 0.98)]);
+}

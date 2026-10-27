@@ -1,6 +1,6 @@
 import { fitnessSeries, formAdvice, weekBuckets } from '../analytics.js';
 import { barChart, lineChart } from '../charts.js';
-import { state } from '../state.js';
+import { profile, state } from '../state.js';
 import { card, empty, kpi, legend, seg } from '../ui.js';
 import { fmtDate, h } from '../util.js';
 import { formCard } from './dashboard.js';
@@ -74,6 +74,6 @@ function explain() {
     row(C.ctl, 'Fitness', 'ta charge moyenne sur 42 jours : elle monte quand tu t’entraînes régulièrement.'),
     row(C.atl, 'Fatigue', 'ta charge moyenne sur 7 jours : elle réagit vite à une grosse semaine.'),
     row(C.tsb, 'Fraîcheur', 'fitness − fatigue. Entre −10 et −30 : bloc productif. Au-dessus de +5 : prêt à performer.'),
-    h('p', { class: 'muted', style: 'font-size:12.5px;margin-top:10px' }, `Charge estimée par séance à partir de la FC moyenne (FCmax ${state.settings.hrMax}, repos ${state.settings.hrRest}), ou de la puissance si FTP renseigné, sinon de la durée. Ajuste ces valeurs dans Réglages pour affiner. Modèle de type Banister/TSS : indicatif, pas médical.`)
+    h('p', { class: 'muted', style: 'font-size:12.5px;margin-top:10px' }, `Charge estimée par séance à partir de la FC moyenne (FCmax ${profile().hrMax}, repos ${profile().hrRest}), ou de la puissance si FTP renseigné, sinon de la durée. Ajuste ces valeurs dans Réglages pour affiner. Modèle de type Banister/TSS : indicatif, pas médical.`)
   );
 }
