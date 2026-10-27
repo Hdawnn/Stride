@@ -1,0 +1,9 @@
+{
+  "name": "Stride — Analyse d'entraînement",
+  "short_name": "Stride",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f5f3",
+  "theme_color": "#fc4c02",
+  "icons": [{ "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

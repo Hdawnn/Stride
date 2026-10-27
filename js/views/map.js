@@ -1,0 +1,58 @@
+import * as F from '../format.js';
+import { createMap } from '../maps.js';
+import { decode } from '../polyline.js';
+import { SPORTS } from '../sports.js';
+import { visible } from '../state.js';
+import { card, empty, seg } from '../ui.js';
+import { h } from '../util.js';
+
+let period = 365;
+let colorBySport = false;
+
+export function mapView(root) {
+  const base = visible().filter((a) => a.poly);
+  if (!base.length) return root.append(card('Carte', null, empty('Aucun tracé GPS disponible.')));
+  const info = h('span', { class: 'muted' });
+  const el = h('div', { class: 'map' });
+  let handle = null;
+  let layer = null;
+
+  const draw = () => {
+    if (!handle) return;
+    const { L, map } = handle;
+    layer?.remove();
+    const since = period ? Date.now() - period * 864e5 : 0;
+    const rows = base.filter((a) => a.ts >= since);
+    layer = L.layerGroup().addTo(map);
+    const bounds = [];
+    for (const a of rows) {
+      const pts = decode(a.poly);
+      if (pts.length < 2) continue;
+      L.polyline(pts, { color: colorBySport ? SPORTS[a.sport].color : '#fc4c02', weight: 2.5, opacity: rows.length > 80 ? 0.28 : 0.5, interactive: false }).addTo(layer);
+      bounds.push(...pts);
+    }
+    info.textContent = `${rows.length} tracé${rows.length > 1 ? 's' : ''} · ${F.dist(rows.reduce((s, a) => s + a.dist, 0), 0)}`;
+    if (bounds.length) map.fitBounds(L.latLngBounds(bounds), { padding: [20, 20] });
+  };
+
+  root.append(
+    card(null, null,
+      h('div', { class: 'card-head', style: 'margin-bottom:12px' },
+        h('div', null, h('b', null, 'Heatmap personnelle'), h('div', { style: 'font-size:13px' }, info)),
+        h('div', { class: 'toolbar' },
+          seg([[30, '30 j'], [90, '90 j'], [365, '12 mois'], [0, 'Tout']], period, (v) => { period = v; draw(); }),
+          seg([[false, 'Orange'], [true, 'Par sport']], colorBySport, (v) => { colorBySport = v; draw(); })
+        )
+      ),
+      el,
+      h('p', { class: 'muted', style: 'font-size:12.5px;margin-top:10px' }, 'Plus un chemin est parcouru, plus le trait est marqué. Utile pour repérer tes parcours favoris et les zones à explorer.')
+    )
+  );
+  createMap(el)
+    .then((m) => {
+      handle = m;
+      m.map.setView([46.6, 2.4], 6);
+      draw();
+    })
+    .catch((e) => el.replaceChildren(empty(e.message)));
+}
