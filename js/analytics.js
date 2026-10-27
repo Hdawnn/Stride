@@ -82,8 +82,9 @@ export function fitnessSeries(acts, now = new Date()) {
     ctl += (load - ctl) * kc;
     atl += (load - atl) * ka;
   }
-  // valeurs « de fin de journée » pour le dernier point
+  // valeurs « de fin de journée » pour le dernier point (rien si toutes les activités sont datées dans le futur)
   const last = out[out.length - 1];
+  if (!last) return out;
   last.ctl = ctl;
   last.atl = atl;
   return out;
@@ -192,6 +193,14 @@ export const RUN_WINDOWS = [
   { label: 'Marathon', target: 42195, min: 41000, max: 45000 },
 ];
 
+const MAX_SPEED = { run: 8, walk: 3.5, swim: 2.5, ride: 25 };
+
+function bestPace(list, sport) {
+  const kind = sport !== 'all' ? sport : list.some((a) => a.sport === 'run') ? 'run' : 'ride';
+  const min = kind === 'ride' ? 20000 : 5000;
+  return list.reduce((b, a) => (a.sport === kind && a.dist >= min && a.speed <= (MAX_SPEED[kind] || 25) && (!b || a.speed > b.speed) ? a : b), null);
+}
+
 export function records(acts, sport) {
   const list = sport === 'all' ? acts : acts.filter((a) => a.sport === sport);
   const best = (f) => list.reduce((b, a) => (f(a) > (b ? f(b) : -Infinity) ? a : b), null);
@@ -199,7 +208,8 @@ export function records(acts, sport) {
     longest: best((a) => a.dist),
     longestTime: best((a) => a.moving),
     climb: best((a) => a.elev),
-    fastest: best((a) => (a.dist >= (sport === 'ride' ? 20000 : 5000) ? a.speed : 0)),
+    // vitesses aberrantes (erreur GPS) ignorées ; « tous sports » compare la course à pied (une allure n'est pas comparable à une vitesse de vélo)
+    fastest: bestPace(list, sport),
     kudos: best((a) => a.kudos),
     windows: [],
     bestWeek: null,
@@ -276,12 +286,14 @@ export function cumulativeByYear(acts, years) {
 export function goalProgress(done, goal, start, end, now = new Date()) {
   const total = (end - start) / 864e5;
   const elapsed = clamp((now - start) / 864e5, 0.01, total);
+  // Projection stabilisée en début de période : une seule sortie le premier jour ne doit pas annoncer 1 000 km.
+  const basis = Math.max(elapsed, Math.min(7, total * 0.25));
   return {
     done,
     goal,
     pct: goal ? done / goal : 0,
     expected: goal * (elapsed / total),
-    projected: done / (elapsed / total),
+    projected: done / (basis / total),
     perDay: Math.max(0, goal - done) / Math.max(1, total - elapsed),
     daysLeft: Math.max(0, Math.ceil(total - elapsed)),
   };

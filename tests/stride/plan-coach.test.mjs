@@ -93,3 +93,15 @@ test('séance conseillée : suit la semaine du plan', () => {
   assert.ok(['Endurance facile', 'Reprise en endurance', 'Sortie longue'].includes(rec.title), rec.title);
   assert.equal(currentPlanWeek(null), null);
 });
+
+test('plan : un gros volume n’est pas réduit sous le niveau actuel', () => {
+  const acts = withLoad(runs(24, 20000)); // ≈ 120 km par semaine
+  const race = { date: dayKey(addDays(new Date(), 70)), distance: 5000, target: 1200 };
+  const plan = buildPlan({ race, acts, vdot: null });
+  const build = plan.weeks.filter((w) => !w.recovery && !w.race && w.phase !== 'Affûtage');
+  assert.ok(build.every((w) => w.km >= plan.v0), 'une semaine de montée est sous le volume actuel');
+});
+
+test('conseil : aucune activité exploitable → pas de plantage', () => {
+  assert.equal(nextSession([], null), null);
+});

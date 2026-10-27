@@ -19,6 +19,7 @@ export function nextSession(acts, vdot, now = new Date(), planWeek = null) {
   const { hrMax } = profile();
   const series = fitnessSeries(acts, now);
   const last = series[series.length - 1];
+  if (!last) return null;
   const acwr = last.ctl > 5 ? last.atl / last.ctl : 0;
   const recent = between(acts, new Date(now - 28 * day), now);
   if (!recent.length) {
@@ -33,8 +34,8 @@ export function nextSession(acts, vdot, now = new Date(), planWeek = null) {
   const hard = (a) => isHard(a, hrMax);
   const hard7 = acts.filter((a) => a.ts >= now - 7 * day && hard(a));
   const lastHard = acts.find(hard);
-  const sinceHard = lastHard ? Math.floor((now - lastHard.ts) / day) : 99;
-  const sinceAny = Math.floor((now - acts[0].ts) / day);
+  const sinceHard = lastHard ? Math.max(0, Math.floor((now - lastHard.ts) / day)) : 99;
+  const sinceAny = Math.max(0, Math.floor((now - acts[0].ts) / day));
   const longSince = (() => {
     const l = acts.find((a) => a.sport === sport && a.moving >= avg * 1.4);
     return l ? Math.floor((now - l.ts) / day) : 99;

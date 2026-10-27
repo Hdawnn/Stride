@@ -634,3 +634,20 @@ mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: in
   .card, .btn, .rec, .stat, .big-stat, .ob-step, .gl-item { border: 1px solid CanvasText; }
   .bar-fill, .ring .prog { forced-color-adjust: none; }
 }
+
+/* ---------- Tableau des activités et impression ---------- */
+.acts th { position: sticky; top: var(--top-h, 0px); z-index: 2; background: var(--surface); }
+@media print {
+  .shell { display: block; }
+  .main { padding: 0; max-width: none; }
+  .card { box-shadow: none; break-inside: avoid; }
+  .btn, .help, .icon-btn, .seg, .nav-arrows, #toasts, .modal-back, .pal-back, .banner { display: none !important; }
+  .view > * { animation: none !important; opacity: 1 !important; transform: none !important; }
+  .acts th { position: static; }
+}
+
+/* Écran de démarrage : visible dès le premier affichage, remplacé par l'application. */
+.boot { min-height: 100vh; display: grid; place-items: center; }
+.boot img { border-radius: 14px; animation: boot-pulse 1.3s ease-in-out infinite; }
+@keyframes boot-pulse { 50% { transform: scale(0.92); opacity: 0.7; } }
+@media (prefers-reduced-motion: reduce) { .boot img { animation: none; } }

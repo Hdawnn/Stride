@@ -2,7 +2,7 @@
 import { state } from './state.js';
 import { typeLabel } from './sports.js';
 import * as F from './format.js';
-import { dayKey, fmtDate, h } from './util.js';
+import { dayKey, fmtDate, fold, h } from './util.js';
 
 let open = false;
 
@@ -24,9 +24,12 @@ export function openPalette({ pages, actions }) {
   };
 
   const compute = () => {
-    const q = input.value.trim().toLowerCase();
+    const q = fold(input.value.trim());
     const tokens = q.split(/\s+/).filter(Boolean);
-    const match = (s) => tokens.every((t) => s.includes(t));
+    const match = (s) => {
+      const f = fold(s);
+      return tokens.every((t) => f.includes(t));
+    };
     const out = [];
     const pg = pages.filter((p) => match(p.label.toLowerCase()));
     if (pg.length) out.push({ group: 'Pages' }, ...pg.map((p) => ({ label: p.label, hint: 'Page', run: () => (location.hash = p.hash) })));

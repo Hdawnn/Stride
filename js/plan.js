@@ -46,7 +46,7 @@ export function buildPlan({ race, acts, vdot, now = new Date() }) {
   const freq = Math.max(3, Math.min(6, Math.round(runs28.length / 4)));
   const T = Math.min(type.taper, W);
   const B = W - T;
-  const capPeak = Math.min(type.peak, Math.max(v0, Math.round(v0 * 2)));
+  const capPeak = Math.max(v0, Math.min(type.peak, Math.round(v0 * 2)));
   const paces = vdot ? trainingPaces(vdot.v) : null;
   const racePace = race.target ? race.distance / race.target : vdot ? race.distance / timeForVdot(vdot.v, race.distance) : null;
 

@@ -1,3 +1,4 @@
+import { prepare } from '../analytics.js';
 import { logout, rate, resetCache } from '../api.js';
 import { cancelEnrich, enrich } from '../enrich.js';
 import { profile, saveSettings, state } from '../state.js';
@@ -10,7 +11,7 @@ export function settings(root, { resync, rerender }) {
   const p = profile();
   const num = (key, label, hint, placeholder, min = 0, max = 300) =>
     h('label', { class: 'field' }, label,
-      h('input', { type: 'number', min, max, value: s[key] || '', placeholder, inputmode: 'numeric', onchange: (e) => { saveSettings({ [key]: Number(e.target.value) || 0 }); rerender(); } }),
+      h('input', { type: 'number', min, max, value: s[key] || '', placeholder, inputmode: 'numeric', onchange: (e) => { saveSettings({ [key]: Number(e.target.value) || 0 }); prepare(state.all, profile()); } }),
       h('small', null, hint));
   const select = (key, label, opts) =>
     h('label', { class: 'field' }, label,
@@ -19,10 +20,13 @@ export function settings(root, { resync, rerender }) {
   const csv = () => exportCsv();
 
   const signOut = async (revoke) => {
-    if (revoke && !confirm('Révoquer l’accès de Stride à ton compte Strava ? Tu devras te reconnecter pour réutiliser le site.')) return;
+    if (revoke && !confirm('Révoquer l’accès de Stride à ton compte Strava ? Tes réglages enregistrés sur cet appareil seront effacés et tu devras te reconnecter pour réutiliser le site.')) return;
     await logout(revoke);
     await resetCache();
-    try { localStorage.removeItem('stride.seen'); } catch {}
+    try {
+      localStorage.removeItem('stride.seen');
+      if (revoke) ['stride.settings', 'stride.ui'].forEach((k) => localStorage.removeItem(k));
+    } catch {}
     location.href = '/';
   };
   const e = state.enrichment;

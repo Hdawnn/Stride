@@ -161,3 +161,32 @@ test('progression vers un objectif', () => {
   assert.ok(p.projected > 1.1e6 && p.projected < 1.25e6);
   assert.ok(p.daysLeft > 200);
 });
+
+test('forme : activités uniquement dans le futur → pas de plantage', () => {
+  const future = withLoad([act({ start_date_local: daysAgo(-10) })]);
+  assert.deepEqual(fitnessSeries(future), []);
+});
+
+test('objectif : la projection est stabilisée en début de période', () => {
+  const start = new Date(2026, 5, 1), end = new Date(2026, 6, 1);
+  // une sortie de 10 km au bout d'une demi-journée ne doit pas projeter 600 km sur le mois
+  const p = goalProgress(10000, 100000, start, end, new Date(2026, 5, 1, 12));
+  assert.ok(p.projected < 60000, `projection ${p.projected}`);
+  // en fin de mois la projection reste le rythme réel
+  const late = goalProgress(80000, 100000, start, end, new Date(2026, 5, 24));
+  assert.ok(late.projected > 100000 && late.projected < 110000);
+});
+
+test('records : une vitesse aberrante (erreur GPS) n’est pas retenue', () => {
+  const glitch = act({ distance: 1000000, moving_time: 100, average_speed: 10000 });
+  const real = act({ distance: 10000, moving_time: 2700, average_speed: 10000 / 2700 });
+  const r = records(withLoad([glitch, real]), 'run');
+  assert.equal(r.fastest.id, real.id);
+});
+
+test('records « tous sports » : la meilleure allure compare des courses, pas du vélo', () => {
+  const ride = act({ sport_type: 'Ride', distance: 40000, moving_time: 4000, average_speed: 10 });
+  const run = act({ distance: 10000, moving_time: 2800, average_speed: 10000 / 2800 });
+  assert.equal(records(withLoad([ride, run]), 'all').fastest.id, run.id);
+  assert.equal(records(withLoad([ride]), 'all').fastest.id, ride.id);
+});

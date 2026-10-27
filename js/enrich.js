@@ -26,6 +26,7 @@ export async function enrich(onUpdate) {
     const todo = state.all.filter((a) => a.sport === 'run' && a.dist >= 1000 && !(state.details.get(a.id) || {}).full).sort((x, y) => y.ts - x.ts);
     const total = todo.length + state.all.filter((a) => (state.details.get(a.id) || {}).full).length;
     let done = total - todo.length;
+    let fails = 0;
     set({ state: todo.length ? 'running' : 'done', done, total });
     for (const a of todo) {
       if (cancelled || !state.settings.enrich) break;
@@ -44,6 +45,7 @@ export async function enrich(onUpdate) {
         const d = await fetchDetail(a.id);
         state.details.set(a.id, d);
         done++;
+        fails = 0;
         set({ state: 'running', done, total });
       } catch (e) {
         if (e instanceof AuthError) {
@@ -53,6 +55,11 @@ export async function enrich(onUpdate) {
         if (e.rateLimited) {
           await sleep(20000);
           continue;
+        }
+        // hors ligne ou serveur indisponible : inutile de parcourir toute la liste, la reprise se fera à la prochaine synchro
+        if ((!e.status || e.status >= 500) && ++fails >= 4) {
+          set({ state: 'paused', done, total });
+          return;
         }
       }
       await sleep(600);
