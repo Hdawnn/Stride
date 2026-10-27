@@ -4,7 +4,7 @@ import { RACE_TYPES, assessGoal, buildPlan, distributeWeek } from '../plan.js';
 import { currentVdot, timeForVdot } from '../running.js';
 import { saveSettings, state } from '../state.js';
 import { card, progress } from '../ui.js';
-import { addDays, dayKey, fmtDate, h, icon, startOfDay, startOfWeek } from '../util.js';
+import { addDays, dayKey, fmtDate, h, icon, startOfDay, startOfWeek, toast } from '../util.js';
 
 export function parseTime(str) {
   const p = String(str || '').trim().split(':').map((x) => Number(x.replace(',', '.')));
@@ -77,7 +77,7 @@ export function raceSection() {
       plan.lowVolume && h('p', { class: 'muted', style: 'font-size:13px;margin-bottom:12px' }, 'Ton volume récent est faible : le plan démarre à 12 km/semaine minimum. Si besoin, commence plus doucement.'),
       h('div', { class: 'toolbar' },
         h('button', { class: 'btn', onclick: () => { editing = true; draw(); } }, 'Modifier'),
-        h('button', { class: 'btn danger', onclick: () => { saveSettings({ race: null }); draw(); } }, 'Supprimer')));
+        h('button', { class: 'btn danger', onclick: () => { const old = state.settings.race; saveSettings({ race: null }); draw(); toast('Objectif course supprimé', 9000, { label: 'Annuler', run: () => { saveSettings({ race: old }); draw(); } }); } }, 'Supprimer')));
 
     const now = startOfWeek(new Date()).getTime();
     const KIND = { long: 'sortie longue', key: 'séance clé', easy: 'footing', race: 'COURSE' };

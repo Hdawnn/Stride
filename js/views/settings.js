@@ -2,7 +2,8 @@ import { logout, rate, resetCache } from '../api.js';
 import { cancelEnrich, enrich } from '../enrich.js';
 import { profile, saveSettings, state } from '../state.js';
 import { card } from '../ui.js';
-import { download, fmtDate, h } from '../util.js';
+import { exportCsv } from '../export.js';
+import { fmtDate, h, put } from '../util.js';
 
 export function settings(root, { resync, rerender }) {
   const s = state.settings;
@@ -15,11 +16,7 @@ export function settings(root, { resync, rerender }) {
     h('label', { class: 'field' }, label,
       h('select', { onchange: (e) => { saveSettings({ [key]: e.target.value }); rerender(); } }, opts.map(([v, l]) => h('option', { value: v, selected: s[key] === v }, l))));
 
-  const csv = () => {
-    const head = ['id', 'date', 'nom', 'type', 'distance_m', 'duree_s', 'denivele_m', 'vitesse_ms', 'fc_moy', 'charge'];
-    const rows = state.all.map((a) => [a.id, new Date(a.ts).toISOString().slice(0, 19), `"${a.name.replace(/"/g, '""')}"`, a.type, Math.round(a.dist), a.moving, Math.round(a.elev), a.speed.toFixed(3), Math.round(a.hr) || '', Math.round(a.load || 0)]);
-    download('stride-activites.csv', [head, ...rows].map((r) => r.join(',')).join('\n'));
-  };
+  const csv = () => exportCsv();
 
   const signOut = async (revoke) => {
     if (revoke && !confirm('Révoquer l’accès de Stride à ton compte Strava ? Tu devras te reconnecter pour réutiliser le site.')) return;
@@ -29,7 +26,7 @@ export function settings(root, { resync, rerender }) {
     location.href = '/';
   };
   const e = state.enrichment;
-  root.append(
+  put(root, 
     h('div', { class: 'grid cols-2' },
       card('Profil physiologique', 'Affine la charge d’entraînement et les zones. Laisse vide pour l’estimation automatique.',
         h('div', { class: 'grid cols-2' },
@@ -48,6 +45,7 @@ export function settings(root, { resync, rerender }) {
         'Activer l’analyse en arrière-plan',
         h('input', { type: 'checkbox', class: 'switch', checked: s.enrich, onchange: (ev) => { saveSettings({ enrich: ev.target.checked }); if (ev.target.checked) enrich(() => {}); else cancelEnrich(); rerender(); } })),
       e && e.total > 0 && h('p', { class: 'muted', style: 'margin-top:8px;font-size:13px' }, `${e.done} / ${e.total} courses analysées.`, e.state === 'daily' ? ' Quota quotidien atteint : reprise demain.' : '')),
+    installCard(),
     card('Données', `${state.all.length} activités en cache local dans ton navigateur${state.all.length ? `, la plus ancienne du ${fmtDate(Math.min(...state.all.map((a) => a.ts)))}` : ''}.`,
       h('div', { class: 'toolbar' },
         h('button', { class: 'btn', onclick: () => resync(true) }, 'Tout resynchroniser'),
@@ -63,4 +61,17 @@ export function settings(root, { resync, rerender }) {
       h('p', { style: 'font-size:13.5px' }, 'Stride lit tes activités via l’API officielle Strava (lecture seule). Le secret de l’application reste sur le serveur ; la session est stockée dans un cookie chiffré httpOnly. Les calculs se font dans ton navigateur. Données Strava affichées pour ton compte uniquement.')
     )
   );
+}
+
+// Propose d'installer Stride comme application (si le navigateur le permet) ou explique comment le faire.
+function installCard() {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (standalone) return null;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const prompt = window.__installPrompt;
+  if (!prompt && !ios) return null;
+  return card('Installer l’application', 'Un accès direct depuis ton écran d’accueil, en plein écran et même hors ligne.',
+    prompt
+      ? h('button', { class: 'btn primary', type: 'button', onclick: async () => { prompt.prompt(); await prompt.userChoice; window.__installPrompt = null; } }, 'Installer Stride')
+      : h('p', { style: 'font-size:14px' }, 'Dans Safari : touche Partager, puis « Sur l’écran d’accueil ».'));
 }

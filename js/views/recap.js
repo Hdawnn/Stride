@@ -2,11 +2,12 @@ import { between, totals } from '../analytics.js';
 import { barChart } from '../charts.js';
 import * as F from '../format.js';
 import { SPORTS } from '../sports.js';
+import { pref, setPref } from '../prefs.js';
 import { visible } from '../state.js';
 import { activityItem, card, delta, empty, kpi, seg } from '../ui.js';
-import { addDays, dayKey, fmtDate, h, icon, startOfWeek, toast } from '../util.js';
+import { addDays, dayKey, fmtDate, h, icon, put, startOfWeek, toast } from '../util.js';
 
-let kind = 'month';
+let kind = pref('recapKind', 'month');
 let offset = 0;
 
 function bounds() {
@@ -138,11 +139,11 @@ export function recap(root) {
 
   const build = () => {
     wrap.replaceChildren(
-      h('div', { class: 'toolbar' }, seg([['week', 'Semaine'], ['month', 'Mois'], ['year', 'Année']], kind, (v) => { kind = v; offset = 0; draw(); })),
+      h('div', { class: 'toolbar' }, seg([['week', 'Semaine'], ['month', 'Mois'], ['year', 'Année']], kind, (v) => { kind = v; setPref('recapKind', v); offset = 0; draw(); })),
       card(null, null, body)
     );
     draw();
   };
-  root.append(wrap);
+  put(root, wrap);
   build();
 }

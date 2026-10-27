@@ -3,15 +3,15 @@ import { barChart, calendarChart, donut, lineChart } from '../charts.js';
 import * as F from '../format.js';
 import { SPORTS } from '../sports.js';
 import { profile, state, visible } from '../state.js';
-import { card, empty, legend } from '../ui.js';
-import { addDays, dayKey, fmtDate, h, startOfWeek } from '../util.js';
+import { card, empty, legend, labelWithHelp } from '../ui.js';
+import { addDays, dayKey, fmtDate, h, put, startOfWeek } from '../util.js';
 
 const WD = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 const YEAR_COLORS = ['#fc4c02', '#2f80ed', '#a7a39b', '#7c9a2d'];
 
 export function insights(root) {
   const acts = visible();
-  if (!acts.length) return root.append(card('Analyses', null, empty('Aucune activité.')));
+  if (!acts.length) return put(root, card('Analyses', null, empty('Aucune activité.')));
 
   // Calendrier : 53 semaines
   const calBox = h('div');
@@ -54,7 +54,7 @@ export function insights(root) {
   const distBins = BINS.map(([label, lo, hi]) => ({ label, value: runs.filter((a) => a.dist / 1000 >= lo && a.dist / 1000 < hi).length }));
   const longest = monthBuckets(runs, 12).map((m) => ({ label: new Intl.DateTimeFormat('fr-FR', { month: 'short' }).format(m.start), value: Math.max(0, ...m.items.map((a) => a.dist)), tip: m.items.length ? `<b>${new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(m.start)}</b><br>Plus longue : ${F.dist(Math.max(...m.items.map((a) => a.dist)), 1)}` : '' }));
 
-  root.append(
+  put(root, 
     card('Régularité', 'Temps d’activité par jour sur les 12 derniers mois', h('div', { class: 'scroll-x', tabindex: '0', role: 'region', 'aria-label': 'Calendrier d’activité (défilable)' }, calBox)),
     h('div', { class: 'grid cols-2' },
       card('Volume mensuel', '12 derniers mois', monthBox),
@@ -68,7 +68,7 @@ export function insights(root) {
       card('Répartition par discipline', 'En temps d’activité', sportBox),
       card('Répartition de l’intensité', `D’après la FC moyenne de chaque sortie (FCmax ${profile().hrMax}) — approximation`, binTot ? binBox : empty('Aucune donnée de fréquence cardiaque.'))
     ),
-    eff.length > 2 && card('Efficacité aérobie (course)', 'Vitesse (m/min) par battement de cœur, moyenne mensuelle. Une hausse indique que tu cours plus vite à la même FC.', effBox),
+    eff.length > 2 && card(labelWithHelp('Efficacité aérobie (course)', 'efficiency'), 'Vitesse (m/min) par battement de cœur, moyenne mensuelle. Une hausse indique que tu cours plus vite à la même FC.', effBox),
     runs.length > 4 && h('div', { class: 'grid cols-2' },
       card('Distances de course', 'Nombre de sorties par tranche de distance (km)', distBox),
       card('Plus longue sortie par mois', 'Course à pied, 12 derniers mois', longBox)),

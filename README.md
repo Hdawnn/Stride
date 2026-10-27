@@ -7,7 +7,7 @@ Tableau de bord d'entraînement connecté à Strava. Aucune étape de build : HT
 | Page | Contenu |
 |---|---|
 | **Tableau de bord** | KPI de la semaine vs précédente, semaine jour par jour, volume sur 12 semaines, forme du jour, **séance conseillée** (alignée sur ton plan de course), compte à rebours, records récents, régularité, objectifs |
-| **Activités** | Recherche, filtres (type, compétitions, période), tris, vignettes de parcours. Détail de chaque sortie : carte **synchronisée avec les graphiques**, allure + **allure ajustée au dénivelé (GAP)**, FC, altitude, **zones de FC**, **dérive cardiaque**, **tours** des séances, kilomètre par kilomètre, meilleurs efforts, **sorties similaires** (même parcours) |
+| **Activités** | Recherche avec surlignage, filtres (type, compétitions, période dont « cette année » et « l'an dernier »), **tris par colonne** (date, distance, durée, vitesse, dénivelé, FC, charge), résumé de la sélection, **export CSV de la sélection**, vignettes de parcours, liste adaptée au mobile. Détail de chaque sortie : carte **synchronisée avec les graphiques**, allure + **allure ajustée au dénivelé (GAP)**, FC, altitude, **zones de FC**, **dérive cardiaque**, **tours** des séances, kilomètre par kilomètre, meilleurs efforts, **sorties similaires** (même parcours) |
 | **Bilans** | Semaine, mois ou année comparés à la période précédente, calendrier du mois, zoom par clic (année → mois → semaine → séance), résumé à copier |
 | **Charge** | Fitness (CTL) / fatigue (ATL) / fraîcheur (TSB), ratio aigu/chronique, charge hebdomadaire |
 | **Records** | **Niveau de course (VDOT)** et son évolution, temps équivalents, **allures d'entraînement**, **compétitions**, **vrais meilleurs efforts** de 400 m au marathon et leur progression |
@@ -15,11 +15,14 @@ Tableau de bord d'entraînement connecté à Strava. Aucune étape de build : HT
 | **Objectifs** | **Objectif course** (date, distance, temps visé) → réalisme, **plan semaine par semaine** avec répartition des séances ; objectifs annuels/mensuels avec suggestion d'après l'an dernier |
 | **Analyses** | Calendrier d'activité, volume mensuel, cumul annuel comparé, jours/heures, distances, sortie la plus longue, intensité, efficacité aérobie, kilométrage des chaussures et vélos |
 | **Outils** | Calculateur d'allure, plan d'allure kilomètre par kilomètre (régulier, négatif, positif), équivalences, zones de FC |
+| **Aide** | Prise en main, **glossaire** (CTL, ATL, TSB, VDOT, GAP, dérive…), raccourcis clavier, FAQ |
 | **Réglages** | FC max/repos (estimées si vides), FTP, unités, thème, quota Strava, export CSV, déconnexion ou révocation d'accès |
 
 Design : système de design maison (jetons de couleur, typographie Inter + Instrument Serif auto-hébergées, thèmes clair/sombre soignés, anneaux de progression, graphiques lissés et animés, navigation latérale groupée sur ordinateur et barre flottante sur mobile, mouvement qui respecte `prefers-reduced-motion`).
 
-Transversal : recherche et navigation au clavier (**Ctrl/Cmd + K** ou **/**), thème clair/sombre/automatique, installable sur mobile (PWA) et consultable hors ligne, accessibilité clavier et lecteurs d'écran.
+Transversal : recherche et commandes au clavier (**Ctrl/Cmd + K** ou **/**), navigation par séquences (**g** puis **d**, **a**, **b**, **c**, **r**, **m**, **o**, **u**, **s**, **h**) et **?** pour la liste des raccourcis, flèches ← → entre activités, thème clair/sombre/automatique, installable sur mobile (PWA) et consultable hors ligne, accessibilité clavier et lecteurs d'écran.
+
+Confort d'usage : guide de prise en main sur le tableau de bord, bulles d'aide (?) sur les notions techniques, **préférences mémorisées** (filtre de sport, période, tri, plages des graphiques, carte), heure de dernière synchronisation, cartes **agrandissables** (plein écran sur la heatmap), annulation de la suppression d'un objectif course, carte d'installation de l'application, typographie française (espaces insécables), cibles tactiles élargies sur écran tactile et mode contraste forcé.
 
 ## Lancer en local
 
@@ -49,7 +52,7 @@ Cookie de session chiffré, `httpOnly`, `Secure`, `SameSite=Lax` ; vérification
 
 ## Tests
 
-`npm test` lance 39 tests (`node:test`, sans dépendance) : VDOT (valeurs des tables de Daniels), allures, plan d'allure, charge et forme, records, zones, dérive cardiaque, GAP, parcours similaires, plan de course, séance conseillée, session chiffrée, protection d'origine, polyligne. Un workflow GitHub Actions les exécute à chaque push.
+`npm test` lance 41 tests (`node:test`, sans dépendance) : VDOT (valeurs des tables de Daniels), allures, plan d'allure, charge et forme, records, zones, dérive cardiaque, GAP, parcours similaires, plan de course, séance conseillée, session chiffrée, protection d'origine, polyligne. Un workflow GitHub Actions les exécute à chaque push.
 
 ## Polices
 

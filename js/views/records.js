@@ -3,8 +3,8 @@ import { lineChart } from '../charts.js';
 import * as F from '../format.js';
 import { EFFORTS, bestEfforts, currentVdot, timeForVdot, trainingPaces, vdotOf, vdotTimeline } from '../running.js';
 import { state, visible } from '../state.js';
-import { card, empty, seg } from '../ui.js';
-import { fmtDate, h } from '../util.js';
+import { card, empty, labelWithHelp, seg } from '../ui.js';
+import { fmtDate, h, put } from '../util.js';
 
 let chartEffort = '5k';
 
@@ -24,12 +24,12 @@ export function recordsView(root) {
   if (runs.length && showRun) {
     const be = bestEfforts(state.all, state.details);
     const analysed = runs.filter((a) => (state.details.get(a.id) || {}).full).length;
-    root.append(levelCard(), timelineCard(), racesCard(runs), effortsCard(be, analysed, runs.length));
+    put(root, levelCard(), timelineCard(), racesCard(runs), effortsCard(be, analysed, runs.length));
   } else if (acts.some((a) => a.race)) {
-    root.append(racesCard(acts));
+    put(root, racesCard(acts));
   }
 
-  root.append(
+  put(root, 
     card('Records personnels', 'Calculés sur tes activités complètes',
       h('div', { class: 'grid cols-3' },
         rec('Plus longue distance', r.longest ? F.dist(r.longest.dist, 2) : '', r.longest),
@@ -62,7 +62,7 @@ function levelCard() {
       ? `D’après ta compétition « ${v.from.name} » le ${fmtDate(v.from.ts, 'med')}`
       : 'Estimation d’après tes sorties entières (l’analyse approfondie affinera ce chiffre)';
   return h('div', { class: 'grid cols-2' },
-    card('Niveau de course (VDOT)', source,
+    card(labelWithHelp('Niveau de course (VDOT)', 'vdot'), source,
       h('div', { style: 'display:flex;align-items:baseline;gap:10px;margin-bottom:14px' }, h('span', { style: 'font-size:44px;font-weight:850;letter-spacing:-.03em' }, F.num(v.v, 1)), h('span', { class: 'muted' }, 'VDOT')),
       h('h3', { class: 'card-h' }, 'Temps équivalents'),
       h('div', { class: 'grid cols-2', style: 'margin-top:6px' }, targets.map(([l, d]) => {

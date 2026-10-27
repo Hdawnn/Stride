@@ -1,4 +1,5 @@
 import { setUnits } from './format.js';
+import { pref } from './prefs.js';
 
 const KEY = 'stride.settings';
 
@@ -33,7 +34,7 @@ export const state = {
   hrMaxAuto: 0,
   details: new Map(),
   enrichment: null,
-  sport: 'all',
+  sport: pref('sport', 'all'),
   settings: load(),
   syncing: false,
   syncLabel: '',

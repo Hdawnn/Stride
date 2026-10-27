@@ -62,12 +62,13 @@ export async function logout(revoke = false) {
 }
 
 export const loadCached = () => store.all('activities');
+export const getLastSync = async () => (await store.metaGet('lastSyncAt')) || 0;
 export const loadDetails = () => store.all('details');
 
 export async function resetCache() {
   await store.clear('activities');
   await store.clear('details');
-  for (const k of ['gear', 'zones', 'lastFull']) await store.metaSet(k, null);
+  for (const k of ['gear', 'zones', 'lastFull', 'lastSyncAt']) await store.metaSet(k, null);
 }
 
 // Reconstruit le cache si le format a changé ou si un autre athlète s'est connecté sur ce navigateur.
@@ -108,11 +109,13 @@ export async function sync({ full = false, onProgress = () => {} } = {}) {
     }
     if (fresh.length) await store.putMany('activities', fresh);
     await store.metaSet('lastFull', Date.now());
+    await store.metaSet('lastSyncAt', Date.now());
     return fresh;
   }
   if (fresh.length) await store.putMany('activities', fresh);
   const map = new Map(cached.map((a) => [a.id, a]));
   fresh.forEach((a) => map.set(a.id, a));
+  await store.metaSet('lastSyncAt', Date.now());
   return [...map.values()];
 }
 

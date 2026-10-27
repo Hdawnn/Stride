@@ -4,7 +4,7 @@ import * as F from '../format.js';
 import { currentVdot, pacingPlan, timeForVdot, trainingPaces, vdotOf } from '../running.js';
 import { profile, state } from '../state.js';
 import { card } from '../ui.js';
-import { h, toast } from '../util.js';
+import { h, put, toast } from '../util.js';
 import { parseTime } from './race.js';
 
 const DISTANCES = [['5 km', 5000], ['10 km', 10000], ['15 km', 15000], ['10 miles', 16093.4], ['Semi-marathon', 21097.5], ['Marathon', 42195]];
@@ -77,7 +77,7 @@ export function tools(root) {
   };
 
   const zones = zoneBounds(state.zones, profile().hrMax);
-  root.append(
+  put(root, 
     card('Calculateur d’allure', 'Modifie le temps ou l’allure : l’autre se met à jour.',
       h('div', { class: 'grid cols-3' },
         h('label', { class: 'field' }, 'Distance', h('div', { class: 'toolbar' }, sel, custom)),

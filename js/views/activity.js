@@ -2,13 +2,14 @@ import { activityDetail } from '../api.js';
 import { decoupling, gapFactor, gapSpeed, similarRoutes, timeInZones, zoneBounds } from '../analytics.js';
 import { lineChart } from '../charts.js';
 import * as F from '../format.js';
-import { createMap } from '../maps.js';
+import { addExpand, createMap } from '../maps.js';
 import { decode } from '../polyline.js';
 import { EFFORTS } from '../running.js';
 import { SPORTS, typeLabel } from '../sports.js';
 import { profile, state, visible } from '../state.js';
-import { dot, empty, stravaLink } from '../ui.js';
-import { fmtDate, h, icon } from '../util.js';
+import { setPref } from '../prefs.js';
+import { dot, empty, help, labelWithHelp, stravaLink } from '../ui.js';
+import { fmtDate, h, icon, typo } from '../util.js';
 
 const smooth = (arr, n = 5) =>
   arr.map((_, i) => {
@@ -31,6 +32,7 @@ function nearest(xs, v) {
 export function activityModal(id, close) {
   const a = state.all.find((x) => String(x.id) === String(id));
   const prevFocus = document.activeElement;
+  setPref('seenActivity', true);
   const back = h('div', { class: 'modal-back', onclick: (e) => e.target === back && close() });
   const modal = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'modal-title', tabindex: '-1' });
   back.append(modal);
@@ -136,6 +138,7 @@ export function activityModal(id, close) {
     createMap(mapEl, { scrollWheelZoom: false })
       .then(({ L, map: m }) => {
         map = { L, m };
+        addExpand(L, m, mapEl, 'tall');
         drawRoute(a.poly);
       })
       .catch(() => mapEl.remove());
@@ -161,9 +164,10 @@ export function activityModal(id, close) {
       if (bits.length) metaEl.append(` · ${bits.join(' · ')}`);
       if ((sp === 'run' || sp === 'walk') && det.streams) {
         const gs = gapSpeed(det.streams);
-        if (gs && Math.abs(gs - a.speed) / a.speed > 0.01) statsEl.append(stat('Allure ajustée (GAP)', F.speed(gs, sp)));
+        if (gs && Math.abs(gs - a.speed) / a.speed > 0.01) statsEl.append(stat(labelWithHelp('Allure ajustée (GAP)', 'gap'), F.speed(gs, sp)));
       }
       extra.replaceChildren(...detailBlocks(a, det));
+      typo(extra);
       requestAnimationFrame(() => drawStreams(a, det, extra, (xv, xs) => (latlng ? moveMarker(xv == null ? null : latlng[nearest(xs, xv)]) : null)));
     })
     .catch(() => extra.replaceChildren(h('p', { class: 'muted' }, 'Détails indisponibles pour le moment (limite de requêtes Strava ou activité sans flux).')));
@@ -187,14 +191,14 @@ function detailBlocks(a, det) {
       const colors = ['#9aa7b5', '#10b0a0', '#7c9a2d', '#f2a516', '#e5484d'];
       const names = ['Z1 Récupération', 'Z2 Endurance', 'Z3 Tempo', 'Z4 Seuil', 'Z5 Maximale'];
       const dec = a.sport === 'swim' ? null : decoupling(st);
-      out.push(card('Zones de fréquence cardiaque', null,
+      out.push(card(labelWithHelp('Zones de fréquence cardiaque', 'zones'), null,
         h('div', { class: 'zone-bar', style: 'margin:10px 0 12px' }, secs.map((x, i) => h('span', { style: `width:${(x / tot) * 100}%;background:${colors[i]}`, title: names[i] }))),
         secs.map((x, i) => h('div', { class: 'item', style: 'cursor:default;padding:6px 0' },
           h('span', { class: 'dot', style: `background:${colors[i]}` }),
           h('div', { class: 't', style: 'font-weight:600;font-size:13.5px' }, names[i], h('span', { class: 'muted', style: 'font-weight:400' }, ` ${Math.round(bounds[i].min)}–${bounds[i].max === Infinity ? '+' : Math.round(bounds[i].max)} bpm`)),
           h('div', { class: 'r' }, F.clock(x), h('small', null, `${Math.round((x / tot) * 100)} %`)))),
         dec && h('div', { class: `callout ${dec.pct < 5 ? 'good' : dec.pct < 10 ? 'warn' : 'bad'}`, style: 'margin-top:12px' },
-          h('b', null, `Dérive cardiaque : ${dec.pct > 0 ? '+' : ''}${F.num(dec.pct, 1)} %`),
+          h('b', null, `Dérive cardiaque : ${dec.pct > 0 ? '+' : ''}${F.num(dec.pct, 1)} %`, help('drift')),
           h('span', { style: 'font-size:13.5px' }, dec.pct < 5 ? 'Moins de 5 % : très bonne endurance aérobie sur cet effort.' : dec.pct < 10 ? 'Entre 5 et 10 % : légère dérive, endurance en construction ou effort un peu chaud.' : 'Plus de 10 % : forte dérive (fatigue, chaleur, déshydratation ou allure trop rapide).'))));
     }
   }
@@ -252,7 +256,7 @@ function similarCard(a, sim) {
   const pace = a.sport === 'run' || a.sport === 'walk';
   const pts = [...sim, a].sort((x, y) => x.ts - y.ts).map((s) => ({ x: s.ts, y: pace ? 1000 / s.speed : s.speed * 3.6 }));
   const chart = h('div');
-  const box = card('Sorties similaires', 'Même point de départ (≤ 300 m), distance à ±12 %',
+  const box = card(labelWithHelp('Sorties similaires', 'similar'), 'Même point de départ (≤ 300 m), distance à ±12 %',
     h('p', { style: 'font-weight:650;margin-bottom:10px' }, verdict),
     pts.length >= 4 ? chart : null,
     h('div', { style: 'margin-top:10px' }, recent.map((s) => h('a', { class: 'item', href: `#/activite/${s.id}`, style: 'padding:8px 0' },

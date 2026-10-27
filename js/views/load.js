@@ -2,17 +2,18 @@ import { fitnessSeries, formAdvice, weekBuckets } from '../analytics.js';
 import { barChart, lineChart } from '../charts.js';
 import * as F from '../format.js';
 import { profile, state } from '../state.js';
-import { card, empty, kpi, legend, seg } from '../ui.js';
-import { fmtDate, h } from '../util.js';
+import { setPref, pref } from '../prefs.js';
+import { card, empty, kpi, labelWithHelp, legend, seg } from '../ui.js';
+import { fmtDate, h, put } from '../util.js';
 import { formCard } from './dashboard.js';
 
-let range = 180;
+let range = pref('chargeRange', 180);
 const C = { ctl: '#2f80ed', atl: '#fc4c02', tsb: '#1f9d6b' };
 
 export function load(root) {
   const series = fitnessSeries(state.all);
   if (series.length < 14) {
-    root.append(card('Charge d’entraînement', null, empty('Il faut au moins deux semaines d’activités pour calculer la charge.')));
+    put(root, card('Charge d’entraînement', null, empty('Il faut au moins deux semaines d’activités pour calculer la charge.')));
     return;
   }
   const last = series[series.length - 1];
@@ -37,7 +38,7 @@ export function load(root) {
       c
     );
     lineChart(a, { ...common, height: 240, yMin: 0, series: [{ name: 'Fitness', color: C.ctl, points: x('ctl'), area: true, width: 2.4 }, { name: 'Fatigue', color: C.atl, points: x('atl'), width: 1.8 }] });
-    lineChart(b, { ...common, height: 170, zeroLine: true, series: [{ name: 'Fraîcheur', color: C.tsb, points: x('tsb'), area: true }] });
+    lineChart(b, { ...common, height: 190, zeroLine: true, bands: [{ from: -30, to: -10, color: '#1f9d6b', label: 'Zone productive' }, { from: 5, to: 25, color: '#2f80ed', label: 'Prêt à performer' }, { from: -80, to: -30, color: '#d93a3f', label: 'Fatigue élevée' }], series: [{ name: 'Fraîcheur', color: C.tsb, points: x('tsb'), area: true }] });
     const weeks = weekBuckets(state.all, Math.max(8, Math.round(range / 7)));
     barChart(c, {
       height: 170,
@@ -51,16 +52,16 @@ export function load(root) {
   const adv = formAdvice(last.tsb, acwr, lastAct ? Math.floor((Date.now() - lastAct.ts) / 864e5) : 0);
   const risk = acwr > 1.5 ? ['bad', 'Élevé'] : acwr > 1.3 ? ['warn', 'Attention'] : acwr >= 0.8 ? ['good', 'Optimal'] : ['ok', 'Sous-charge'];
 
-  root.append(
+  put(root, 
     h('div', { class: 'grid cols-4' },
-      kpi({ label: 'Fitness (CTL)', value: Math.round(last.ctl), sub: h('span', { class: 'delta ' + (last.ctl >= wk.ctl ? 'up' : 'down') }, `${last.ctl >= wk.ctl ? '↑' : '↓'} ${F.num(Math.abs(last.ctl - wk.ctl), 1)} sur 7 j`) }),
-      kpi({ label: 'Fatigue (ATL)', value: Math.round(last.atl), sub: h('span', { class: 'delta flat' }, 'moyenne 7 jours') }),
-      kpi({ label: 'Fraîcheur (TSB)', value: `${last.tsb > 0 ? '+' : ''}${Math.round(last.tsb)}`, sub: h('span', { class: `pill ${adv.tone}` }, adv.title) }),
-      kpi({ label: 'Ratio aigu/chronique', value: acwr.toFixed(2).replace('.', ','), sub: h('span', { class: `pill ${risk[0]}` }, risk[1]) })
+      kpi({ label: labelWithHelp('Fitness (CTL)', 'ctl'), value: Math.round(last.ctl), sub: h('span', { class: 'delta ' + (last.ctl >= wk.ctl ? 'up' : 'down') }, `${last.ctl >= wk.ctl ? '↑' : '↓'} ${F.num(Math.abs(last.ctl - wk.ctl), 1)} sur 7 j`) }),
+      kpi({ label: labelWithHelp('Fatigue (ATL)', 'atl'), value: Math.round(last.atl), sub: h('span', { class: 'delta flat' }, 'moyenne 7 jours') }),
+      kpi({ label: labelWithHelp('Fraîcheur (TSB)', 'tsb'), value: `${last.tsb > 0 ? '+' : ''}${Math.round(last.tsb)}`, sub: h('span', { class: `pill ${adv.tone}` }, adv.title) }),
+      kpi({ label: labelWithHelp('Ratio aigu/chronique', 'acwr'), value: acwr.toFixed(2).replace('.', ','), sub: h('span', { class: `pill ${risk[0]}` }, risk[1]) })
     ),
     h('div', { class: 'grid cols-32' },
       card(null, null,
-        h('div', { class: 'card-head', style: 'margin-bottom:10px' }, h('div'), seg([[90, '3 mois'], [180, '6 mois'], [365, '1 an'], [730, '2 ans']], range, (v) => { range = v; draw(); })),
+        h('div', { class: 'card-head', style: 'margin-bottom:10px' }, h('div'), seg([[90, '3 mois'], [180, '6 mois'], [365, '1 an'], [730, '2 ans']], range, (v) => { range = v; setPref('chargeRange', v); draw(); })),
         charts
       ),
       h('div', { class: 'stack' }, formCard(), explain())

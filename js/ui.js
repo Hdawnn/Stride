@@ -1,4 +1,5 @@
-import { ring } from './charts.js';
+import { ring, tip } from './charts.js';
+import { GLOSSARY } from './glossary.js';
 import * as F from './format.js';
 import { decode } from './polyline.js';
 import { SPORTS, typeLabel } from './sports.js';
@@ -158,3 +159,27 @@ export function topo(seed = 1, lines = 13) {
 }
 
 export { ring };
+
+// Bulle d'aide « ? » : au survol, au focus clavier ou au toucher. `key` désigne une entrée de glossaire.
+let helpBound = false;
+export function help(key) {
+  const [title, text] = GLOSSARY[key] || [key, ''];
+  const b = h('button', { class: 'help', type: 'button', 'aria-label': `Aide : ${title}`, html: '?' });
+  const show = () => {
+    const r = b.getBoundingClientRect();
+    tip.show(`<div class="tt-h">${title}</div>${text}`, r.left + r.width / 2 - 12, r.top);
+  };
+  b.addEventListener('pointerenter', show);
+  b.addEventListener('focus', show);
+  b.addEventListener('pointerleave', tip.hide);
+  b.addEventListener('blur', tip.hide);
+  b.addEventListener('click', (e) => { e.preventDefault(); show(); });
+  if (!helpBound) {
+    helpBound = true;
+    document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.help')) tip.hide(); });
+  }
+  return b;
+}
+
+// Libellé suivi d'une bulle d'aide.
+export const labelWithHelp = (label, key) => h('span', { class: 'lh' }, label, help(key));
