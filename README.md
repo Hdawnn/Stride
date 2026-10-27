@@ -1,22 +1,23 @@
 # Stride
 
-Tableau de bord d'entraînement connecté à Strava : forme / fatigue, records, prédictions de course, heatmap, objectifs, analyses détaillées. Sans build, sans dépendance : HTML + JS (modules ES) côté navigateur, fonctions serverless Node pour l'OAuth.
+Tableau de bord d'entraînement connecté à Strava. Aucune étape de build : HTML + JavaScript (modules ES) côté navigateur, quelques fonctions serverless Node pour l'authentification.
 
-## Pages
+## Ce que fait le site
 
 | Page | Contenu |
 |---|---|
-| Tableau de bord | KPI de la semaine vs précédente, semaine jour par jour, volume sur 12 semaines, forme du jour, **séance conseillée** (avec allures cibles), régularité, objectifs |
-| Activités | Recherche, filtres, tris. Détail de chaque sortie : carte, allure/FC/altitude, **zones de FC**, **dérive cardiaque**, kilomètre par kilomètre, meilleurs efforts, navigation ← → |
-| Bilans | Résumé d'une semaine, d'un mois ou d'une année, comparé à la période précédente, avec résumé à copier |
-| Charge | Fitness (CTL) / fatigue (ATL) / fraîcheur (TSB), ratio aigu/chronique, charge hebdomadaire |
-| Records | **Niveau de course (VDOT)**, temps équivalents, **allures d'entraînement**, **vrais meilleurs efforts** de 400 m au marathon et leur progression, records personnels |
-| Carte | Heatmap de tous tes tracés |
-| Objectifs | Km annuels et mensuels par sport, rythme nécessaire, projection |
-| Analyses | Calendrier d'activité, volume mensuel, cumul annuel comparé, jours/heures, intensité, efficacité aérobie, kilométrage du matériel |
-| Réglages | FC max / repos (estimées automatiquement si vides), FTP, unités, thème, export CSV |
+| **Tableau de bord** | KPI de la semaine vs précédente, semaine jour par jour, volume sur 12 semaines, forme du jour, **séance conseillée** (alignée sur ton plan de course), compte à rebours, records récents, régularité, objectifs |
+| **Activités** | Recherche, filtres (type, compétitions, période), tris, vignettes de parcours. Détail de chaque sortie : carte **synchronisée avec les graphiques**, allure + **allure ajustée au dénivelé (GAP)**, FC, altitude, **zones de FC**, **dérive cardiaque**, **tours** des séances, kilomètre par kilomètre, meilleurs efforts, **sorties similaires** (même parcours) |
+| **Bilans** | Semaine, mois ou année comparés à la période précédente, calendrier du mois, zoom par clic (année → mois → semaine → séance), résumé à copier |
+| **Charge** | Fitness (CTL) / fatigue (ATL) / fraîcheur (TSB), ratio aigu/chronique, charge hebdomadaire |
+| **Records** | **Niveau de course (VDOT)** et son évolution, temps équivalents, **allures d'entraînement**, **compétitions**, **vrais meilleurs efforts** de 400 m au marathon et leur progression |
+| **Carte** | Heatmap de tous tes tracés (clair et sombre) |
+| **Objectifs** | **Objectif course** (date, distance, temps visé) → réalisme, **plan semaine par semaine** avec répartition des séances ; objectifs annuels/mensuels avec suggestion d'après l'an dernier |
+| **Analyses** | Calendrier d'activité, volume mensuel, cumul annuel comparé, jours/heures, distances, sortie la plus longue, intensité, efficacité aérobie, kilométrage des chaussures et vélos |
+| **Outils** | Calculateur d'allure, plan d'allure kilomètre par kilomètre (régulier, négatif, positif), équivalences, zones de FC |
+| **Réglages** | FC max/repos (estimées si vides), FTP, unités, thème, quota Strava, export CSV, déconnexion ou révocation d'accès |
 
-Connexion directe à Strava : aucune donnée de démonstration.
+Transversal : recherche et navigation au clavier (**Ctrl/Cmd + K** ou **/**), thème clair/sombre/automatique, installable sur mobile (PWA) et consultable hors ligne, accessibilité clavier et lecteurs d'écran.
 
 ## Lancer en local
 
@@ -28,19 +29,29 @@ Sans les trois variables, le site affiche un écran d'aide à la configuration.
 
 ## Déployer sur Vercel
 
-1. Importer le dépôt (aucun build requis : `vercel.json` est déjà prêt).
-2. Ajouter les trois variables d'environnement ci-dessus.
+1. Importer le dépôt (aucun build requis : `vercel.json` est prêt, dont les en-têtes de sécurité).
+2. Ajouter les trois variables d'environnement.
 3. Dans les réglages de l'app Strava, remplacer le callback domain par ton domaine Vercel (ex. `stride.vercel.app`).
 
 ## Architecture
 
-- `api/` : fonctions serverless (`login`, `callback`, `session`, `strava`, `logout`). Le secret client reste côté serveur ; les jetons sont stockés dans un cookie `httpOnly` chiffré (AES-256-GCM). `api/strava.js` relaie uniquement une liste blanche d'endpoints en lecture et rafraîchit le jeton automatiquement.
-- `js/` : application (routage par hash), analyses (`analytics.js`), graphiques SVG maison (`charts.js`), cache IndexedDB (`store.js`), vues dans `js/views/`.
-- **Analyse approfondie** (`js/enrich.js`) : en tâche de fond, récupère le détail de chaque course (meilleurs efforts réels) en s'arrêtant à 75 requêtes par fenêtre de 15 min et 850 par jour, pour garder une réserve. Pour 1 000 courses, compte quelques heures de page ouverte ; la progression est conservée entre les visites.
-- Synchronisation incrémentale : seules les activités plus récentes que le cache sont demandées (200 par requête), ce qui reste très en dessous des limites de l'API Strava (100 requêtes / 15 min, 1000 / jour).
+- `api/` : fonctions serverless `login`, `callback`, `session`, `strava`, `logout`. Le secret client reste côté serveur ; les jetons sont dans un cookie `httpOnly` chiffré (AES-256-GCM). `api/strava.js` relaie uniquement une liste blanche d'endpoints en lecture, renouvelle le jeton et efface la session si l'accès est révoqué. `logout` vérifie l'origine de la requête et peut révoquer l'autorisation côté Strava.
+- `js/` : application (routage par hash), `analytics.js` (charge, records, GAP, dérive…), `running.js` (VDOT, allures, plan d'allure), `plan.js` (plan de course), `coach.js` (séance conseillée), graphiques SVG maison (`charts.js`), cache IndexedDB (`store.js`), vues dans `js/views/`.
+- **Synchronisation** : incrémentale (seules les nouvelles activités, 200 par requête). Toutes les 3 jours, relecture complète de la liste pour répercuter suppressions et modifications. Resynchronisation au retour sur l'onglet après 10 minutes. Affichage dès la première page reçue.
+- **Analyse approfondie** (`js/enrich.js`) : en tâche de fond, récupère le détail de chaque course (meilleurs efforts réels). Les quotas Strava sont lus dans les en-têtes de réponse ; l'analyse s'arrête à 75 % du quota 15 min et 85 % du quota journalier, attend la fenêtre suivante puis reprend. Les requêtes sont sérialisées (un seul renouvellement de jeton à la fois).
+- **Cache** : le format est versionné (`SCHEMA` dans `js/api.js`) ; changer d'athlète sur un même navigateur vide le cache.
 
-## Limites à connaître
+## Sécurité
 
-- Charge d'entraînement, prédictions et répartition d'intensité sont des **estimations** (modèles Banister/TSS et Riegel, FC moyenne par sortie). Indicatives, pas médicales.
-- Les records par distance reposent sur les sorties entières ; les vrais meilleurs temps sur segment apparaissent dans le détail d'une activité (champ « meilleurs efforts » de Strava).
-- Une application Strava non validée est limitée à un petit nombre d'athlètes (le tien inclus). Les conditions de l'API Strava interdisent d'afficher les données d'un utilisateur à d'autres personnes : garde l'usage personnel ou chaque utilisateur voit ses propres données.
+Cookie de session chiffré, `httpOnly`, `Secure`, `SameSite=Lax` ; vérification du paramètre `state` OAuth ; liste blanche des endpoints relayés ; Content-Security-Policy stricte, HSTS, `X-Frame-Options`, `Permissions-Policy` (voir `vercel.json`, appliqués aussi par `dev-server.js`). « Déconnecter et révoquer l'accès Strava » dans les Réglages révoque l'autorisation et efface le cache local.
+
+## Tests
+
+`npm test` lance 39 tests (`node:test`, sans dépendance) : VDOT (valeurs des tables de Daniels), allures, plan d'allure, charge et forme, records, zones, dérive cardiaque, GAP, parcours similaires, plan de course, séance conseillée, session chiffrée, protection d'origine, polyligne. Un workflow GitHub Actions les exécute à chaque push.
+
+## Modèles et limites
+
+- Charge d'entraînement (Banister/TSS), VDOT (Daniels), plan de course et séance conseillée sont des **estimations indicatives**, pas des avis médicaux. La forme est initialisée avec la charge moyenne des 28 premiers jours pour éviter une fatigue artificielle sur un historique court.
+- Les records « par distance » s'appuient sur les meilleurs efforts de Strava dès que l'analyse approfondie les a récupérés ; sinon sur les sorties entières.
+- Une application Strava non validée est limitée à un petit nombre d'athlètes (le tien inclus). Les conditions de l'API Strava interdisent d'afficher les données d'un utilisateur à d'autres personnes : garde l'usage personnel, ou un affichage où chacun ne voit que ses propres données. Vérifie aussi les règles actuelles de conservation des données et d'affichage de la marque.
+- **Marque Strava** : le bouton de connexion et l'attribution « Powered by Strava » sont en texte. Les [consignes de marque Strava](https://developers.strava.com/guidelines/) demandent leurs visuels officiels : à ajouter avant toute diffusion publique.

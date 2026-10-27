@@ -27,12 +27,12 @@ export function load(root) {
     const common = { xFormat: (t) => fmtDate(new Date(t), 'short'), yFormat: (v, tt) => (tt ? v.toFixed(1) : f1(v)) };
     const a = h('div'), b = h('div'), c = h('div');
     charts.replaceChildren(
-      h('h3', { class: 'card-h' }, 'Fitness, fatigue et fraîcheur'),
+      h('h2', { class: 'card-h' }, 'Fitness, fatigue et fraîcheur'),
       a,
       legend([['Fitness (CTL, 42 j)', C.ctl], ['Fatigue (ATL, 7 j)', C.atl]]),
-      h('h3', { class: 'card-h', style: 'margin-top:22px' }, 'Fraîcheur (TSB)'),
+      h('h2', { class: 'card-h', style: 'margin-top:22px' }, 'Fraîcheur (TSB)'),
       b,
-      h('h3', { class: 'card-h', style: 'margin-top:22px' }, 'Charge hebdomadaire'),
+      h('h2', { class: 'card-h', style: 'margin-top:22px' }, 'Charge hebdomadaire'),
       c
     );
     lineChart(a, { ...common, height: 240, yMin: 0, series: [{ name: 'Fitness', color: C.ctl, points: x('ctl'), area: true, width: 2.4 }, { name: 'Fatigue', color: C.atl, points: x('atl'), width: 1.8 }] });

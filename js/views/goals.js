@@ -3,12 +3,13 @@ import * as F from '../format.js';
 import { SPORTS } from '../sports.js';
 import { saveSettings, state } from '../state.js';
 import { card, progress } from '../ui.js';
+import { raceSection } from './race.js';
 import { h } from '../util.js';
 
 const unitKm = (km) => (F.isImperial() ? km * 1.609344 : km);
 const toKm = (v) => (F.isImperial() ? v / 1.609344 : v);
 
-export function goals(root) {
+export function goals(root, { rerender } = {}) {
   const now = new Date();
   const y = now.getFullYear();
   const yStart = new Date(y, 0, 1), yEnd = new Date(y + 1, 0, 1);
@@ -42,6 +43,8 @@ export function goals(root) {
         mk(new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(now), g2.month, mStart, mEnd, 'mensuel')
       );
     };
+    const lastYearKm = acts.filter((a) => new Date(a.ts).getFullYear() === y - 1).reduce((t, a) => t + a.dist, 0) / 1000;
+    const suggest = Math.round((lastYearKm * 1.05) / 50) * 50;
     const input = (key, label) =>
       h('label', { class: 'field' }, label,
         h('input', {
@@ -55,11 +58,15 @@ export function goals(root) {
     rows();
     return card(SPORTS[sp].label, null,
       h('div', { class: 'grid cols-2', style: 'margin-bottom:16px' }, input('year', `Objectif annuel (${F.distUnit()})`), input('month', `Objectif mensuel (${F.distUnit()})`)),
+      suggest > 0 && !g.year && h('p', { style: 'margin:-6px 0 14px;font-size:13px' },
+        `L’an dernier : ${F.num(F.distVal(lastYearKm * 1000), 0)} ${F.distUnit()}. `,
+        h('button', { class: 'btn sm', onclick: () => { saveSettings({ goals: { ...state.settings.goals, [sp]: { year: suggest, month: Math.round(suggest / 12 / 5) * 5 } } }); rerender && rerender(); } }, `Viser ${F.num(unitKm(suggest), 0)} ${F.distUnit()} (+5 %)`)),
       out
     );
   };
 
   root.append(
+    raceSection(),
     h('p', { class: 'muted' }, 'Le trait vertical sur la barre indique où tu devrais en être aujourd’hui pour tenir l’objectif de façon régulière.'),
     h('div', { class: 'grid cols-3' }, ['run', 'ride', 'swim'].map(block))
   );

@@ -26,10 +26,16 @@ export const tip = {
 function mount(container, render) {
   let last = 0;
   const draw = () => {
+    if (!container.isConnected) return container._ro?.disconnect();
     const w = Math.floor(container.clientWidth);
     if (!w || w === last) return;
     last = w;
-    container.replaceChildren(render(w));
+    const el = render(w);
+    if (el.setAttribute && !el.getAttribute('aria-label')) {
+      const t = container.closest('.card')?.querySelector('h2, .card-h');
+      el.setAttribute('aria-label', (t && t.textContent) || 'Graphique');
+    }
+    container.replaceChildren(el);
   };
   container._ro?.disconnect();
   draw();
@@ -60,7 +66,7 @@ const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 // ---------- Barres ----------
 // data: [{label, value, parts?: [{name,value,color}], tip?: html}]
-export function barChart(container, { data, height = 200, format = (v) => v, tickFormat, color = 'var(--accent)', goal, labelEvery }) {
+export function barChart(container, { data, height = 200, format = (v) => v, tickFormat, color = 'var(--accent)', goal, labelEvery, onSelect }) {
   mount(container, (w) => {
     const m = { t: 10, r: 6, b: 24, l: 38 };
     const iw = w - m.l - m.r, ih = height - m.t - m.b;
@@ -91,6 +97,10 @@ export function barChart(container, { data, height = 200, format = (v) => v, tic
       const html = d.tip || `<b>${esc(d.label)}</b><br>${esc(format(d.value))}`;
       hit.addEventListener('mousemove', (e) => tip.show(html, e.clientX, e.clientY));
       hit.addEventListener('mouseleave', () => tip.hide());
+      if (onSelect) {
+        hit.style.cursor = 'pointer';
+        hit.addEventListener('click', () => onSelect(d, i));
+      }
       hit.addEventListener('mouseenter', () => g.classList.add('on'));
       hit.addEventListener('mouseleave', () => g.classList.remove('on'));
       g.append(hit);
@@ -105,7 +115,7 @@ export function barChart(container, { data, height = 200, format = (v) => v, tic
 
 // ---------- Courbes ----------
 // series: [{name,color,points:[{x,y}],area?,dash?,width?}]
-export function lineChart(container, { series, height = 220, xFormat = (x) => x, yFormat = (v) => v, xTicks, yMin, yMax, zeroLine, tipX, yInvert }) {
+export function lineChart(container, { series, height = 220, xFormat = (x) => x, yFormat = (v) => v, xTicks, yMin, yMax, zeroLine, tipX, yInvert, onHover }) {
   mount(container, (w) => {
     const m = { t: 10, r: 10, b: 24, l: 44 };
     const iw = w - m.l - m.r, ih = height - m.t - m.b;
@@ -165,6 +175,7 @@ export function lineChart(container, { series, height = 220, xFormat = (x) => x,
         dots[i].setAttribute('visibility', 'visible');
         html += `<br><span class="dot" style="background:${sr.color}"></span>${esc(sr.name)} <b>${esc(yFormat(best.y, true))}</b>`;
       });
+      onHover?.(xv);
       if (cx != null) {
         cross.setAttribute('x1', cx);
         cross.setAttribute('x2', cx);
@@ -174,6 +185,7 @@ export function lineChart(container, { series, height = 220, xFormat = (x) => x,
     });
     hit.addEventListener('mouseleave', () => {
       tip.hide();
+      onHover?.(null);
       cross.setAttribute('visibility', 'hidden');
       dots.forEach((d) => d.setAttribute('visibility', 'hidden'));
     });
@@ -220,6 +232,8 @@ export function calendarChart(container, { values, start, weeks, format, keyOf }
 export function donut(container, { slices, size = 150, center, format = (v) => v }) {
   const total = slices.reduce((a, b) => a + b.value, 0);
   const svg = s('svg', { viewBox: '0 0 100 100', width: size, height: size, class: 'chart', role: 'img' });
+  const heading = container.closest('.card')?.querySelector('h2, .card-h');
+  svg.setAttribute('aria-label', `${(heading && heading.textContent) || 'Répartition'} : ${slices.filter((x) => x.value > 0).map((x) => `${x.label} ${Math.round((x.value / (total || 1)) * 100)} %`).join(', ') || 'aucune donnée'}`);
   if (!total) {
     svg.append(s('circle', { cx: 50, cy: 50, r: 38, fill: 'none', stroke: 'var(--surface-2)', 'stroke-width': 14 }));
   } else {

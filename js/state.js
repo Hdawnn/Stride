@@ -10,8 +10,8 @@ export const DEFAULTS = {
   enrich: true,
   ftp: 0,
   goals: {
-    run: { year: 1200, month: 100 },
-    ride: { year: 4000, month: 350 },
+    run: { year: 0, month: 0 },
+    ride: { year: 0, month: 0 },
     swim: { year: 0, month: 0 },
   },
 };
@@ -37,6 +37,9 @@ export const state = {
   settings: load(),
   syncing: false,
   syncLabel: '',
+  syncError: '',
+  authExpired: false,
+  lastSync: 0,
 };
 
 setUnits(state.settings.units);

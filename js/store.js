@@ -64,3 +64,10 @@ export async function metaSet(key, value) {
   mem.meta.set(key, value);
   await run('meta', 'readwrite', (s) => s.put(value, key));
 }
+
+export async function removeMany(store, ids) {
+  ids.forEach((id) => mem[store].delete(id));
+  await run(store, 'readwrite', (s) => {
+    ids.forEach((id) => s.delete(id));
+  });
+}

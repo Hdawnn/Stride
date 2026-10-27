@@ -1,5 +1,6 @@
 import * as F from './format.js';
 import { SPORTS, typeLabel } from './sports.js';
+import { decode } from './polyline.js';
 import { fmtDate, h } from './util.js';
 
 export const dot = (sport) => h('span', { class: 'dot', style: `background:${SPORTS[sport]?.color || '#999'}` });
@@ -28,11 +29,40 @@ export function sub(a) {
   return `${fmtDate(a.ts, 'short')} · ${typeLabel(a.type)}`;
 }
 
+const thumbCache = new Map();
+
+// Vignette du tracé (SVG) à partir de la polyligne résumée de Strava.
+export function thumb(a, w = 54, hh = 40) {
+  if (!a.poly) return null;
+  let d = thumbCache.get(a.id);
+  if (d === undefined) {
+    const pts = decode(a.poly);
+    d = '';
+    if (pts.length > 1) {
+      const k = Math.cos((pts[0][0] * Math.PI) / 180);
+      const xy = pts.map(([la, ln]) => [ln * k, -la]);
+      const xs = xy.map((p) => p[0]), ys = xy.map((p) => p[1]);
+      const x0 = Math.min(...xs), y0 = Math.min(...ys);
+      const sc = Math.min((w - 6) / (Math.max(...xs) - x0 || 1), (hh - 6) / (Math.max(...ys) - y0 || 1));
+      const ox = (w - (Math.max(...xs) - x0) * sc) / 2, oy = (hh - (Math.max(...ys) - y0) * sc) / 2;
+      const step = Math.max(1, Math.floor(xy.length / 60));
+      d = xy.filter((_, i) => i % step === 0 || i === xy.length - 1).map(([x, y], i) => `${i ? 'L' : 'M'}${(ox + (x - x0) * sc).toFixed(1)},${(oy + (y - y0) * sc).toFixed(1)}`).join('');
+    }
+    thumbCache.set(a.id, d);
+  }
+  if (!d) return null;
+  const el = h('span', { class: 'thumb', html: `<svg viewBox="0 0 ${w} ${hh}" width="${w}" height="${hh}" aria-hidden="true"><path d="${d}" fill="none" stroke="${SPORTS[a.sport]?.color || '#999'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>` });
+  return el;
+}
+
+export const stravaLink = (id) =>
+  h('a', { class: 'strava-link', href: `https://www.strava.com/activities/${id}`, target: '_blank', rel: 'noopener' }, 'Voir sur Strava ↗');
+
 export function activityItem(a) {
   return h(
     'a',
     { class: 'item', href: `#/activite/${a.id}` },
-    dot(a.sport),
+    thumb(a) || h('span', { class: 'thumb' }, dot(a.sport)),
     h('div', null, h('div', { class: 't' }, a.name), h('div', { class: 's' }, sub(a))),
     h('div', { class: 'r' }, a.dist > 0 ? F.dist(a.dist, a.sport === 'swim' ? 2 : 1) : F.hm(a.moving), h('small', null, a.dist > 0 ? `${F.clock(a.moving)} · ${F.speed(a.speed, a.sport)}` : `${a.hr ? Math.round(a.hr) + ' bpm' : ''}`))
   );

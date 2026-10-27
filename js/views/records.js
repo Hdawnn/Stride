@@ -1,7 +1,7 @@
-import { records } from '../analytics.js';
+import { RUN_WINDOWS, records } from '../analytics.js';
 import { lineChart } from '../charts.js';
 import * as F from '../format.js';
-import { EFFORTS, bestEfforts, currentVdot, timeForVdot, trainingPaces } from '../running.js';
+import { EFFORTS, bestEfforts, currentVdot, timeForVdot, trainingPaces, vdotOf, vdotTimeline } from '../running.js';
 import { state, visible } from '../state.js';
 import { card, empty, seg } from '../ui.js';
 import { fmtDate, h } from '../util.js';
@@ -24,7 +24,9 @@ export function recordsView(root) {
   if (runs.length && showRun) {
     const be = bestEfforts(state.all, state.details);
     const analysed = runs.filter((a) => (state.details.get(a.id) || {}).full).length;
-    root.append(levelCard(), effortsCard(be, analysed, runs.length));
+    root.append(levelCard(), timelineCard(), racesCard(runs), effortsCard(be, analysed, runs.length));
+  } else if (acts.some((a) => a.race)) {
+    root.append(racesCard(acts));
   }
 
   root.append(
@@ -54,13 +56,19 @@ function levelCard() {
   ];
   const range = (p) => `${F.speed(p.slow, 'run', false)} – ${F.speed(p.fast, 'run', false)} /${F.distUnit()}`;
   const targets = [['5 km', 5000], ['10 km', 10000], ['Semi-marathon', 21097.5], ['Marathon', 42195]];
+  const source = v.source === 'effort'
+    ? `D’après ton meilleur effort récent : ${EFFORTS.find((e) => e.name === v.effort.name)?.label || v.effort.name} en ${F.clock(v.effort.elapsed_time)} le ${fmtDate(v.from.ts, 'med')}`
+    : v.source === 'race'
+      ? `D’après ta compétition « ${v.from.name} » le ${fmtDate(v.from.ts, 'med')}`
+      : 'Estimation d’après tes sorties entières (l’analyse approfondie affinera ce chiffre)';
   return h('div', { class: 'grid cols-2' },
-    card('Niveau de course (VDOT)', v.source === 'effort'
-      ? `D’après ton meilleur effort récent : ${EFFORTS.find((e) => e.name === v.effort.name)?.label || v.effort.name} en ${F.clock(v.effort.elapsed_time)} le ${fmtDate(v.from.ts, 'med')}`
-      : 'Estimation d’après tes sorties entières (analyse approfondie en cours pour plus de précision)',
-      h('div', { style: 'display:flex;align-items:baseline;gap:10px;margin-bottom:14px' }, h('span', { style: 'font-size:44px;font-weight:850;letter-spacing:-.03em' }, v.v.toFixed(1).replace('.', ',')), h('span', { class: 'muted' }, 'VDOT')),
+    card('Niveau de course (VDOT)', source,
+      h('div', { style: 'display:flex;align-items:baseline;gap:10px;margin-bottom:14px' }, h('span', { style: 'font-size:44px;font-weight:850;letter-spacing:-.03em' }, F.num(v.v, 1)), h('span', { class: 'muted' }, 'VDOT')),
       h('h3', { class: 'card-h' }, 'Temps équivalents'),
-      h('div', { class: 'grid cols-2', style: 'margin-top:6px' }, targets.map(([l, d]) => h('div', { class: 'rec' }, h('span', { class: 'k' }, l), h('span', { class: 'v' }, F.clock(timeForVdot(v.v, d))), h('span', { class: 'w' }, F.speed(d / timeForVdot(v.v, d), 'run'))))),
+      h('div', { class: 'grid cols-2', style: 'margin-top:6px' }, targets.map(([l, d]) => {
+        const t = timeForVdot(v.v, d);
+        return h('div', { class: 'rec' }, h('span', { class: 'k' }, l), h('span', { class: 'v' }, F.clock(t)), h('span', { class: 'w' }, F.speed(d / t, 'run')));
+      })),
       h('p', { class: 'muted', style: 'font-size:12.5px;margin-top:10px' }, 'Modèle de Jack Daniels. Les équivalences supposent un entraînement adapté à la distance : confiance bonne du 5 km au semi, plus faible au marathon.')
     ),
     card('Allures d’entraînement', 'Calculées pour ton VDOT',
@@ -68,6 +76,40 @@ function levelCard() {
       h('p', { class: 'muted', style: 'font-size:12.5px;margin-top:10px' }, 'À ajuster selon le terrain, la chaleur, la fatigue. Le ressenti prime sur l’allure en côte ou par vent fort.')
     )
   );
+}
+
+function timelineCard() {
+  const pts = vdotTimeline(state.all, state.details);
+  if (pts.length < 3) return null;
+  const box = h('div');
+  requestAnimationFrame(() =>
+    lineChart(box, {
+      height: 200, series: [{ name: 'VDOT', color: '#fc4c02', points: pts, area: true }],
+      xFormat: (t) => new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit' }).format(new Date(t)),
+      yFormat: (v) => F.num(v, 1),
+    })
+  );
+  const first = pts[0].y, last = pts[pts.length - 1].y;
+  return card('Évolution du niveau', `Meilleur VDOT glissant sur 90 jours : ${last >= first ? '+' : '−'}${F.num(Math.abs(last - first), 1)} point${Math.abs(last - first) >= 2 ? 's' : ''} sur la période${pts.estimated ? ' (estimation d’après tes sorties entières, affinée par l’analyse approfondie)' : ''}`, box);
+}
+
+function racesCard(list) {
+  const races = list.filter((a) => a.race).sort((x, y) => y.ts - x.ts);
+  if (!races.length) {
+    return card('Compétitions', null, h('p', { class: 'muted', style: 'font-size:13.5px' }, 'Aucune course marquée « Compétition » dans Strava. Choisis ce type de course dans l’activité sur Strava pour la retrouver ici, avec ton niveau estimé.'));
+  }
+  const cls = (a) => RUN_WINDOWS.find((w) => a.dist >= w.min && a.dist <= w.max)?.label || null;
+  const bestOf = {};
+  for (const a of races) {
+    const k = cls(a);
+    if (k && (!bestOf[k] || a.speed > bestOf[k].speed)) bestOf[k] = a;
+  }
+  return card('Compétitions', `${races.length} course${races.length > 1 ? 's' : ''} marquée${races.length > 1 ? 's' : ''} « Compétition » sur Strava`,
+    races.slice(0, 12).map((a) => h('a', { class: 'item', href: `#/activite/${a.id}` },
+      h('div', null,
+        h('div', { class: 't' }, a.name, bestOf[cls(a)] === a && h('span', { class: 'pill good', style: 'margin-left:8px' }, `Record ${cls(a)}`)),
+        h('div', { class: 's' }, `${fmtDate(a.ts, 'med')} · ${F.dist(a.dist, 2)}${a.sport === 'run' ? ` · VDOT ${F.num(vdotOf(a.dist, a.moving), 1)}` : ''}`)),
+      h('div', { class: 'r' }, F.clock(a.moving), h('small', null, F.speed(a.speed, a.sport))))));
 }
 
 function effortsCard(be, analysed, total) {

@@ -1,4 +1,4 @@
-import { logout, resetCache } from '../api.js';
+import { logout, rate, resetCache } from '../api.js';
 import { cancelEnrich, enrich } from '../enrich.js';
 import { profile, saveSettings, state } from '../state.js';
 import { card } from '../ui.js';
@@ -21,6 +21,13 @@ export function settings(root, { resync, rerender }) {
     download('stride-activites.csv', [head, ...rows].map((r) => r.join(',')).join('\n'));
   };
 
+  const signOut = async (revoke) => {
+    if (revoke && !confirm('Révoquer l’accès de Stride à ton compte Strava ? Tu devras te reconnecter pour réutiliser le site.')) return;
+    await logout(revoke);
+    await resetCache();
+    try { localStorage.removeItem('stride.seen'); } catch {}
+    location.href = '/';
+  };
   const e = state.enrichment;
   root.append(
     h('div', { class: 'grid cols-2' },
@@ -45,10 +52,13 @@ export function settings(root, { resync, rerender }) {
       h('div', { class: 'toolbar' },
         h('button', { class: 'btn', onclick: () => resync(true) }, 'Tout resynchroniser'),
         h('button', { class: 'btn', onclick: csv, disabled: !state.all.length }, 'Exporter en CSV'),
-        h('button', { class: 'btn danger', onclick: async () => { await logout(); await resetCache(); try { localStorage.removeItem('stride.seen'); } catch {} location.href = '/'; } }, 'Se déconnecter')
+        h('button', { class: 'btn', onclick: () => signOut(false) }, 'Se déconnecter'),
+        h('button', { class: 'btn danger', onclick: () => signOut(true) }, 'Déconnecter et révoquer l’accès Strava')
       ),
       h('p', { class: 'muted', style: 'font-size:12.5px;margin-top:12px' }, 'La synchronisation est incrémentale : seules les nouvelles activités sont demandées à Strava. « Tout resynchroniser » repart de zéro (utile après la suppression ou la modification d’anciennes activités).')
     ),
+    card('Quota Strava', 'Strava limite le nombre de requêtes de lecture. Stride garde une réserve pour ton usage.',
+      h('p', { style: 'font-size:14px' }, `${rate.u15} / ${rate.l15} sur 15 minutes · ${rate.uDay} / ${rate.lDay} aujourd’hui`)),
     card('À propos', null,
       h('p', { style: 'font-size:13.5px' }, 'Stride lit tes activités via l’API officielle Strava (lecture seule). Le secret de l’application reste sur le serveur ; la session est stockée dans un cookie chiffré httpOnly. Les calculs se font dans ton navigateur. Données Strava affichées pour ton compte uniquement.')
     )
