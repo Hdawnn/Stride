@@ -1,5 +1,6 @@
 import { fitnessSeries, formAdvice, weekBuckets } from '../analytics.js';
 import { barChart, lineChart } from '../charts.js';
+import * as F from '../format.js';
 import { profile, state } from '../state.js';
 import { card, empty, kpi, legend, seg } from '../ui.js';
 import { fmtDate, h } from '../util.js';
@@ -24,7 +25,7 @@ export function load(root) {
     const view = series.filter((p) => p.t >= cut);
     const x = (k) => view.map((p) => ({ x: p.t, y: p[k] }));
     const f1 = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(0));
-    const common = { xFormat: (t) => fmtDate(new Date(t), 'short'), yFormat: (v, tt) => (tt ? v.toFixed(1) : f1(v)) };
+    const common = { xFormat: (t) => fmtDate(new Date(t), 'short'), yFormat: (v, tt) => (tt ? F.num(v, 1) : f1(v)) };
     const a = h('div'), b = h('div'), c = h('div');
     charts.replaceChildren(
       h('h2', { class: 'card-h' }, 'Fitness, fatigue et fraîcheur'),
@@ -52,7 +53,7 @@ export function load(root) {
 
   root.append(
     h('div', { class: 'grid cols-4' },
-      kpi({ label: 'Fitness (CTL)', value: Math.round(last.ctl), sub: h('span', { class: 'delta ' + (last.ctl >= wk.ctl ? 'up' : 'down') }, `${last.ctl >= wk.ctl ? '▲' : '▼'} ${Math.abs(last.ctl - wk.ctl).toFixed(1)} sur 7 j`) }),
+      kpi({ label: 'Fitness (CTL)', value: Math.round(last.ctl), sub: h('span', { class: 'delta ' + (last.ctl >= wk.ctl ? 'up' : 'down') }, `${last.ctl >= wk.ctl ? '↑' : '↓'} ${F.num(Math.abs(last.ctl - wk.ctl), 1)} sur 7 j`) }),
       kpi({ label: 'Fatigue (ATL)', value: Math.round(last.atl), sub: h('span', { class: 'delta flat' }, 'moyenne 7 jours') }),
       kpi({ label: 'Fraîcheur (TSB)', value: `${last.tsb > 0 ? '+' : ''}${Math.round(last.tsb)}`, sub: h('span', { class: `pill ${adv.tone}` }, adv.title) }),
       kpi({ label: 'Ratio aigu/chronique', value: acwr.toFixed(2).replace('.', ','), sub: h('span', { class: `pill ${risk[0]}` }, risk[1]) })

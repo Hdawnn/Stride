@@ -1,7 +1,7 @@
 import * as F from '../format.js';
 import { TYPE_LABELS, typeLabel } from '../sports.js';
 import { state, visible } from '../state.js';
-import { card, dot, empty, thumb } from '../ui.js';
+import { activityItem, card, dot, empty, thumb } from '../ui.js';
 import { fmtDate, h, icon } from '../util.js';
 
 const PAGE = 50;
@@ -30,6 +30,9 @@ export function activities(root) {
     const tot = rows.reduce((s, a) => s + a.dist, 0);
     count.textContent = `${rows.length} activité${rows.length > 1 ? 's' : ''} · ${F.dist(tot, 0)}`;
     if (!rows.length) return list.replaceChildren(empty('Aucune activité ne correspond aux filtres.'));
+    const more = rows.length > limit && h('div', { class: 'more' }, h('button', { class: 'btn', onclick: () => render(limit + PAGE) }, `Afficher plus (${rows.length - limit})`));
+    // Petit écran : liste à vignettes plutôt qu'un tableau trop large.
+    if (narrow.matches) return list.replaceChildren(h('div', null, rows.slice(0, limit).map(activityItem)), more);
     const showHr = rows.some((a) => a.hr);
     const table = h('table', { class: 'acts' },
       h('thead', null, h('tr', null, h('th', null, 'Activité'), h('th', null, 'Distance'), h('th', null, 'Durée'), h('th', null, 'Allure / vitesse'), h('th', { class: 'hide-s' }, 'Dénivelé'), showHr && h('th', { class: 'hide-s' }, 'FC moy.'), h('th', { class: 'hide-s' }, 'Charge'))),
@@ -45,8 +48,11 @@ export function activities(root) {
         )
       ))
     );
-    list.replaceChildren(table, rows.length > limit && h('div', { class: 'more' }, h('button', { class: 'btn', onclick: () => render(limit + PAGE) }, `Afficher plus (${rows.length - limit})`)));
+    list.replaceChildren(table, more);
   };
+  const narrow = matchMedia('(max-width: 820px)');
+  const onResize = () => (list.isConnected ? render() : narrow.removeEventListener('change', onResize));
+  narrow.addEventListener('change', onResize);
 
   const sel = (opts, value, onChange, label) =>
     h('select', { 'aria-label': label, onchange: (e) => { onChange(e.target.value); render(); } }, opts.map(([v, l]) => h('option', { value: v, selected: v === value }, l)));
