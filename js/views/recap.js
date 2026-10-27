@@ -4,7 +4,7 @@ import * as F from '../format.js';
 import { SPORTS } from '../sports.js';
 import { visible } from '../state.js';
 import { activityItem, card, delta, empty, kpi, seg } from '../ui.js';
-import { addDays, dayKey, fmtDate, h, startOfWeek, toast } from '../util.js';
+import { addDays, dayKey, fmtDate, h, icon, startOfWeek, toast } from '../util.js';
 
 let kind = 'month';
 let offset = 0;
@@ -116,7 +116,7 @@ export function recap(root) {
               h('p', { style: 'margin-bottom:8px' }, h('b', null, activeDays), ` jour${activeDays > 1 ? 's' : ''} actif${activeDays > 1 ? 's' : ''}`),
               longest && h('p', { style: 'margin-bottom:8px' }, 'Plus longue sortie : ', h('a', { href: `#/activite/${longest.id}` }, longest.name), ` (${F.dist(longest.dist, 1)})`),
               climb && climb.elev > 0 && h('p', { style: 'margin-bottom:8px' }, 'Plus gros dénivé : ', h('a', { href: `#/activite/${climb.id}` }, climb.name), ` (${F.elev(climb.elev)})`),
-              prs > 0 && h('p', { style: 'margin-bottom:8px' }, `🏅 ${prs} record${prs > 1 ? 's' : ''} Strava battu${prs > 1 ? 's' : ''}`),
+              prs > 0 && h('p', { style: 'margin-bottom:8px', html: `<span style="color:var(--warn-text)">${icon('medal', 14)}</span> <b>${prs}</b> record${prs > 1 ? 's' : ''} Strava battu${prs > 1 ? 's' : ''}` }),
               h('div', { class: 'legend', style: 'margin-top:12px' }, bySport.map((x) => h('span', null, h('span', { class: 'dot', style: `background:${SPORTS[x.s].color}` }), `${SPORTS[x.s].label} · ${x.count} · ${F.dist(x.dist, 0)}`))))
           ),
           card('Séances les plus intenses', 'Classées par charge estimée', top.map(activityItem))

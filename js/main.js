@@ -5,8 +5,8 @@ import { enrich } from './enrich.js';
 import { openPalette } from './palette.js';
 import { SPORTS } from './sports.js';
 import { estimateHrMax, profile, saveSettings, state } from './state.js';
-import { seg } from './ui.js';
-import { $, $$, h, icon, toast } from './util.js';
+import { animateCounts, seg, topo } from './ui.js';
+import { $, $$, fmtDate, h, icon, toast } from './util.js';
 import { activities } from './views/activities.js';
 import { activityModal } from './views/activity.js';
 import { dashboard } from './views/dashboard.js';
@@ -19,18 +19,20 @@ import { recordsView } from './views/records.js';
 import { settings } from './views/settings.js';
 import { tools } from './views/tools.js';
 
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const ROUTES = {
-  '': ['Tableau de bord', 'home', dashboard],
-  activites: ['Activités', 'list', activities],
-  bilans: ['Bilans', 'cal', recap],
-  charge: ['Charge', 'pulse', load],
-  records: ['Records', 'award', recordsView],
-  carte: ['Carte', 'map', mapView],
-  objectifs: ['Objectifs', 'target', goals],
-  analyses: ['Analyses', 'chart', insights],
-  outils: ['Outils', 'calc', tools],
-  reglages: ['Réglages', 'sliders', settings],
+  '': { label: 'Tableau de bord', short: 'Accueil', icon: 'home', group: 'Principal', view: dashboard, sub: () => cap(fmtDate(new Date(), 'full')) },
+  activites: { label: 'Activités', icon: 'list', group: 'Principal', view: activities, sub: () => 'Toutes tes sorties, filtrables et détaillées' },
+  bilans: { label: 'Bilans', icon: 'cal', group: 'Principal', view: recap, sub: () => 'Une semaine, un mois ou une année en un coup d’œil' },
+  charge: { label: 'Charge', nofilter: true, icon: 'pulse', group: 'Analyse', view: load, sub: () => 'Forme, fatigue et fraîcheur au fil du temps' },
+  records: { label: 'Records', icon: 'award', group: 'Analyse', view: recordsView, sub: () => 'Niveau de course, compétitions et meilleurs efforts' },
+  analyses: { label: 'Analyses', icon: 'chart', group: 'Analyse', view: insights, sub: () => 'Régularité, tendances et matériel' },
+  carte: { label: 'Carte', icon: 'map', group: 'Analyse', view: mapView, sub: () => 'Tous tes parcours superposés' },
+  objectifs: { label: 'Objectifs', nofilter: true, icon: 'target', group: 'Préparation', view: goals, sub: () => 'Ta prochaine course, ton plan et tes kilomètres' },
+  outils: { label: 'Outils', nofilter: true, icon: 'calc', group: 'Préparation', view: tools, sub: () => 'Allures, équivalences et zones de fréquence' },
+  reglages: { label: 'Réglages', nofilter: true, icon: 'sliders', group: 'Compte', view: settings, sub: () => 'Profil, affichage et données' },
 };
+const PRIMARY = ['', 'activites', 'bilans', 'records'];
 
 const app = $('#app');
 let viewEl = null;
@@ -64,26 +66,30 @@ const AUTH_MESSAGES = {
   error: 'Erreur lors de la connexion à Strava, réessaie.',
 };
 
-const stravaCredit = () => h('a', { class: 'muted', href: 'https://www.strava.com', target: '_blank', rel: 'noopener', style: 'font-size:12px' }, 'Powered by Strava');
+const stravaCredit = () => h('a', { class: 'credit', href: 'https://www.strava.com', target: '_blank', rel: 'noopener' }, 'Powered by Strava');
+const logo = () => h('div', { class: 'brand' }, h('img', { src: 'assets/icon.svg', alt: '' }), h('span', null, 'Stride'));
 
 function landing(authError) {
-  const feat = (t, d) => h('div', { class: 'card' }, h('h2', null, t), h('p', null, d));
+  const feat = (ic, t, d) => h('div', { class: 'card' }, h('div', { class: 'ficon', html: icon(ic, 22) }), h('h2', null, t), h('p', null, d));
+  const trust = (ic, t) => h('span', { html: `${icon(ic, 15)}${t}` });
   app.replaceChildren(
     h('main', { class: 'welcome' },
+      topo(4, 16),
       h('div', { class: 'welcome-in' },
         h('div', { class: 'hero' },
-          h('div', { class: 'brand' }, h('img', { src: 'assets/icon.svg', alt: '' }), 'Stride'),
-          h('h1', null, 'Comprends enfin ', h('em', null, 'ton entraînement'), '.'),
-          h('p', null, 'Connecte Strava : forme et fatigue, vrais records par distance, niveau de course, plan jusqu’à ta prochaine course, séance conseillée, heatmap, bilans et objectifs.'),
-          authError && h('div', { class: 'callout bad', style: 'max-width:560px' }, AUTH_MESSAGES[authError] || AUTH_MESSAGES.error),
-          h('div', { class: 'cta' }, h('a', { class: 'btn primary', href: '/api/login' }, 'Se connecter avec Strava')),
-          h('p', { class: 'muted', style: 'font-size:12.5px' }, 'Lecture seule · tes données restent dans ton navigateur')
+          logo(),
+          h('span', { class: 'pill-eyebrow' }, h('span', { class: 'dot' }), 'Pour celles et ceux qui s’entraînent avec Strava'),
+          h('h1', { html: 'Comprends enfin <em>ton entraînement</em>.' }),
+          h('p', null, 'Forme et fatigue, vrais records, niveau de course, plan jusqu’à ta prochaine compétition, séance conseillée, heatmap et bilans : tout ce que ton historique Strava peut te dire.'),
+          authError && h('div', { class: 'callout bad', style: 'max-width:560px;text-align:left' }, AUTH_MESSAGES[authError] || AUTH_MESSAGES.error),
+          h('div', { class: 'cta' }, h('a', { class: 'btn primary lg', href: '/api/login' }, 'Se connecter avec Strava')),
+          h('div', { class: 'trust' }, trust('lock', 'Lecture seule'), trust('shield', 'Données conservées dans ton navigateur'), trust('bolt', 'Analyses instantanées'))
         ),
         h('div', { class: 'feat' },
-          feat('Forme & séance conseillée', 'Fitness, fatigue, fraîcheur, et ce qu’il vaut mieux faire aujourd’hui avec les allures cibles.'),
-          feat('Records réels & VDOT', 'Tes meilleurs temps sur 400 m → marathon, leur progression, ton niveau de course et tes compétitions.'),
-          feat('Analyse de chaque sortie', 'Carte synchronisée, allure ajustée au dénivelé, zones, dérive cardiaque, tours, parcours similaires.'),
-          feat('Plan de course & bilans', 'Objectif, plan semaine par semaine, bilans de période et suivi de tes kilomètres.')
+          feat('pulse', 'Forme & séance conseillée', 'Fitness, fatigue, fraîcheur, et ce qu’il vaut mieux faire aujourd’hui avec les allures cibles.'),
+          feat('award', 'Records réels & niveau', 'Tes meilleurs temps de 400 m au marathon, leur progression, ton VDOT et tes compétitions.'),
+          feat('route', 'Analyse de chaque sortie', 'Carte synchronisée, allure ajustée au dénivelé, zones, dérive cardiaque, tours, parcours similaires.'),
+          feat('target', 'Plan de course & bilans', 'Un objectif, un plan semaine par semaine, des bilans de période et le suivi de tes kilomètres.')
         ),
         h('p', { style: 'text-align:center' }, stravaCredit())
       )
@@ -95,15 +101,16 @@ function setupScreen() {
   const code = (t) => h('code', null, t);
   app.replaceChildren(
     h('main', { class: 'welcome' },
+      topo(9, 14),
       h('div', { class: 'welcome-in', style: 'max-width:680px' },
-        h('div', { class: 'hero' }, h('div', { class: 'brand' }, h('img', { src: 'assets/icon.svg', alt: '' }), 'Stride'), h('h1', null, 'Dernière ', h('em', null, 'étape'), '.'), h('p', null, 'Le serveur n’a pas encore les clés Strava. Cela prend deux minutes.')),
+        h('div', { class: 'hero' }, logo(), h('h1', { html: 'Dernière <em>étape</em>.', style: 'font-size:clamp(38px,6vw,56px)' }), h('p', null, 'Le serveur n’a pas encore les clés Strava. Cela prend deux minutes.')),
         h('div', { class: 'card' },
           h('ol', { class: 'steps' },
             h('li', null, 'Ouvre ', h('a', { href: 'https://www.strava.com/settings/api', target: '_blank', rel: 'noopener' }, 'strava.com/settings/api'), ' et crée une application. « Authorization Callback Domain » : ', code(location.hostname), '.'),
             h('li', null, 'Ajoute ces variables d’environnement (fichier ', code('.env'), ' en local, ou réglages du projet sur Vercel) : ', code('STRAVA_CLIENT_ID'), ', ', code('STRAVA_CLIENT_SECRET'), ' et ', code('SESSION_SECRET'), ' (une chaîne aléatoire de 16 caractères minimum, par ex. ', code('openssl rand -hex 32'), ').'),
             h('li', null, 'Redémarre / redéploie, puis recharge cette page.')
           ),
-          h('div', { class: 'cta', style: 'margin-top:16px' }, h('button', { class: 'btn primary', onclick: () => location.reload() }, 'Recharger'))
+          h('div', { class: 'cta', style: 'margin-top:18px;display:flex' }, h('button', { class: 'btn primary', onclick: () => location.reload() }, 'Recharger'))
         )
       )
     )
@@ -112,31 +119,62 @@ function setupScreen() {
 
 // ---------- Coque de l'application ----------
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '');
+const THEMES = ['auto', 'light', 'dark'];
+const THEME_ICON = { auto: 'monitor', light: 'sun', dark: 'moon' };
+const THEME_LABEL = { auto: 'Thème automatique', light: 'Thème clair', dark: 'Thème sombre' };
+
+function cycleTheme() {
+  saveSettings({ theme: THEMES[(THEMES.indexOf(state.settings.theme) + 1) % THEMES.length] });
+  refresh();
+}
 
 function openSearch() {
   openPalette({
-    pages: Object.entries(ROUTES).map(([k, v]) => ({ label: v[0], hash: `#/${k}` })),
+    pages: Object.entries(ROUTES).map(([k, v]) => ({ label: v.label, hash: `#/${k}` })),
     actions: [
       { label: 'Synchroniser maintenant', run: () => resync(false) },
       { label: 'Tout resynchroniser depuis Strava', run: () => resync(true) },
-      { label: 'Changer de thème (automatique, sombre, clair)', run: () => { saveSettings({ theme: { auto: 'dark', dark: 'light', light: 'auto' }[state.settings.theme] || 'auto' }); refresh(); } },
+      { label: 'Changer de thème (automatique, clair, sombre)', run: cycleTheme },
     ],
   });
 }
 
+// Feuille « Plus » (mobile) : les pages hors barre principale.
+function openSheet() {
+  const prev = document.activeElement;
+  const close = () => {
+    document.removeEventListener('keydown', onKey);
+    back.remove();
+    sheet.remove();
+    if (prev && prev.isConnected) prev.focus();
+  };
+  const onKey = (e) => e.key === 'Escape' && close();
+  const back = h('div', { class: 'sheet-back', onclick: close });
+  const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Autres pages' },
+    h('div', { class: 'grab' }),
+    h('div', { class: 'sheet-grid' }, Object.entries(ROUTES).filter(([k]) => !PRIMARY.includes(k)).map(([k, v]) =>
+      h('a', { href: `#/${k}`, 'aria-current': baseRoute === k ? 'page' : null, onclick: close, html: `${icon(v.icon, 22)}<span>${v.label}</span>` }))));
+  document.addEventListener('keydown', onKey);
+  document.body.append(back, sheet);
+  sheet.querySelector('a').focus();
+}
+
 function shell() {
-  const link = (key, [label, ic]) => h('a', { href: `#/${key}`, 'data-r': key, html: `${icon(ic)}<span>${label}</span>` });
-  const entries = Object.entries(ROUTES);
+  const link = (key, v, short) => h('a', { href: `#/${key}`, 'data-r': key, title: v.label, html: `${icon(v.icon, short ? 22 : 19)}<span>${short ? v.short || v.label : v.label}</span>` });
   const a = state.athlete;
   const name = a ? [a.firstname, a.lastname].filter(Boolean).join(' ') : '';
+  const groups = [...new Set(Object.values(ROUTES).map((r) => r.group))];
   app.replaceChildren(
     h('button', { class: 'skip', type: 'button', onclick: () => viewEl && viewEl.focus() }, 'Aller au contenu'),
     h('div', { class: 'shell' },
       h('aside', { class: 'side' },
-        h('div', { class: 'brand' }, h('img', { src: 'assets/icon.svg', alt: '' }), 'Stride'),
-        h('nav', { class: 'nav', 'aria-label': 'Navigation principale' }, entries.map(([k, v]) => link(k, v))),
+        logo(),
+        h('nav', { class: 'nav', 'aria-label': 'Navigation principale' }, groups.map((g) => [
+          h('div', { class: 'nav-label' }, g),
+          Object.entries(ROUTES).filter(([, r]) => r.group === g).map(([k, v]) => link(k, v)),
+        ])),
         h('div', { class: 'side-foot' },
-          h('div', { class: 'who' }, h('div', { class: 'avatar' }, a && a.profile && a.profile.startsWith('http') ? h('img', { src: a.profile, alt: '', referrerpolicy: 'no-referrer' }) : (name || 'S')[0]), h('div', { style: 'font-weight:650' }, name || 'Athlète')),
+          h('div', { class: 'who' }, h('div', { class: 'avatar' }, a && a.profile && a.profile.startsWith('http') ? h('img', { src: a.profile, alt: '', referrerpolicy: 'no-referrer' }) : (name || 'S')[0]), h('div', { class: 'name' }, name || 'Athlète')),
           h('div', { class: 'sync', id: 'sync', 'aria-live': 'polite' }),
           h('div', { id: 'enrich' }),
           stravaCredit()
@@ -144,15 +182,18 @@ function shell() {
       ),
       h('div', { class: 'main' },
         h('header', { class: 'top' },
-          h('h1', { id: 'title' }),
-          h('button', { class: 'icon-btn', id: 'refresh-btn', type: 'button', title: 'Synchroniser avec Strava', 'aria-label': 'Synchroniser avec Strava', onclick: () => resync(false), html: icon('refresh', 18) }),
-          h('button', { class: 'search-btn', type: 'button', onclick: openSearch, 'aria-label': 'Rechercher', html: `${icon('search', 16)}<span>Rechercher</span><span class="kbd">${isMac ? '⌘' : 'Ctrl'} K</span>` }),
+          h('div', { class: 'top-title' }, h('h1', { id: 'title' }), h('p', { class: 'sub', id: 'subtitle' })),
           h('div', { id: 'filter' }),
+          h('button', { class: 'search-btn', type: 'button', onclick: openSearch, 'aria-label': 'Rechercher', html: `${icon('search', 16)}<span>Rechercher</span><span class="kbd">${isMac ? '⌘' : 'Ctrl'} K</span>` }),
+          h('button', { class: 'icon-btn theme-btn', type: 'button', title: THEME_LABEL[state.settings.theme], 'aria-label': `${THEME_LABEL[state.settings.theme]} (changer)`, onclick: cycleTheme, html: icon(THEME_ICON[state.settings.theme] || 'monitor', 18) }),
+          h('button', { class: 'icon-btn', id: 'refresh-btn', type: 'button', title: 'Synchroniser avec Strava', 'aria-label': 'Synchroniser avec Strava', onclick: () => resync(false), html: icon('refresh', 18) }),
           h('div', { class: 'sync', id: 'sync-top' })),
         h('div', { id: 'banner' }),
         h('main', { id: 'view', class: 'view', tabindex: '-1' })
       ),
-      h('nav', { class: 'tabbar', 'aria-label': 'Navigation' }, entries.map(([k, v]) => link(k, v)))
+      h('nav', { class: 'tabbar', 'aria-label': 'Navigation' },
+        PRIMARY.map((k) => link(k, ROUTES[k], true)),
+        h('button', { type: 'button', id: 'more-btn', 'aria-haspopup': 'dialog', onclick: openSheet, html: `${icon('more', 22)}<span>Plus</span>` }))
     )
   );
   viewEl = $('#view');
@@ -165,7 +206,12 @@ function renderFilter() {
   const present = ['run', 'ride', 'swim', 'walk', 'other'].filter((s) => state.all.some((a) => a.sport === s));
   const opts = [['all', 'Tout'], ...present.map((s) => [s, SPORTS[s].label.split(' ')[0]])];
   if (state.sport !== 'all' && !present.includes(state.sport)) state.sport = 'all';
-  $('#filter').replaceChildren(opts.length > 2 ? seg(opts, state.sport, (v) => { state.sport = v; render(); }) : '');
+  const box = $('#filter');
+  if (opts.length <= 2 || (ROUTES[baseRoute] || ROUTES['']).nofilter) return box.replaceChildren();
+  const key = opts.map(([v]) => v).join('|');
+  const cur = box.firstChild;
+  if (cur && cur.dataset.key === key) return cur.set(state.sport);
+  box.replaceChildren(seg(opts, state.sport, (v) => { state.sport = v; render(); }));
 }
 
 function updateStatus() {
@@ -179,8 +225,8 @@ function updateStatus() {
   const pct = Math.round((e.done / e.total) * 100);
   const label = e.state === 'waiting' ? 'Pause quota Strava…' : e.state === 'daily' ? 'Reprise demain (quota)' : e.state === 'paused' ? 'En pause' : 'Analyse approfondie';
   box.replaceChildren(
-    h('div', { class: 'muted', style: 'font-size:12px;margin-bottom:4px' }, `${label} · ${e.done}/${e.total}`),
-    h('div', { class: 'bar-track', style: 'height:6px' }, h('div', { class: 'bar-fill', style: `width:${pct}%` }))
+    h('div', { class: 'muted', style: 'font-size:12px;margin-bottom:5px' }, `${label} · ${e.done}/${e.total}`),
+    h('div', { class: 'bar-track', style: 'height:5px' }, h('div', { class: 'bar-fill', style: `width:${pct}%` }))
   );
 }
 
@@ -194,31 +240,49 @@ function updateBanner() {
 }
 
 // ---------- Routage ----------
+const sk = (height) => h('div', { class: 'sk', style: `height:${height}px;border-radius:20px` });
+
+function loadingView() {
+  return [
+    h('div', { class: 'sync', style: 'justify-content:center', 'aria-live': 'polite', html: `<span class="spin">${icon('refresh', 16)}</span> ${state.syncLabel || 'Chargement…'}` }),
+    sk(210),
+    h('div', { class: 'grid cols-32' }, h('div', { class: 'stack' }, sk(130), sk(320), sk(280)), h('div', { class: 'stack' }, sk(300), sk(200), sk(160))),
+  ];
+}
+
 function render() {
   if (!viewEl) return;
   tip.hide();
   const def = ROUTES[baseRoute] || ROUTES[''];
-  $('#title').textContent = def[0];
-  document.title = `${def[0]} — Stride`;
+  $('#title').textContent = def.label;
+  $('#subtitle').textContent = def.sub();
+  document.title = `${def.label} — Stride`;
   $$('[data-r]').forEach((a) => (a.dataset.r === baseRoute ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  const more = $('#more-btn');
+  if (more) (PRIMARY.includes(baseRoute) ? more.removeAttribute('aria-current') : more.setAttribute('aria-current', 'true'));
   renderFilter();
   viewEl.replaceChildren();
+  viewEl.classList.remove('enter');
   if (!state.all.length) {
     viewEl.append(
-      state.syncing
-        ? h('div', { class: 'loading' }, h('span', { class: 'spin', html: icon('refresh', 28) }), state.syncLabel || 'Chargement…')
-        : state.syncError
-          ? h('div', { class: 'card empty' }, h('p', null, 'Impossible de récupérer tes activités pour le moment.'), h('p', { style: 'margin-top:12px' }, h('button', { class: 'btn primary', onclick: () => resync(false) }, 'Réessayer')))
-          : h('div', { class: 'card empty' }, 'Aucune activité trouvée sur ce compte Strava. Enregistre une sortie puis recharge.')
+      ...(state.syncing
+        ? loadingView()
+        : [state.syncError
+          ? h('div', { class: 'card empty' }, h('p', null, 'Impossible de récupérer tes activités pour le moment.'), h('p', { style: 'margin-top:14px' }, h('button', { class: 'btn primary', onclick: () => resync(false) }, 'Réessayer')))
+          : h('div', { class: 'card empty' }, 'Aucune activité trouvée sur ce compte Strava. Enregistre une sortie puis recharge.')])
     );
     return;
   }
   try {
-    def[2](viewEl, { resync, rerender: refresh });
+    def.view(viewEl, { resync, rerender: refresh });
   } catch (e) {
     console.error(e);
     viewEl.append(h('div', { class: 'card empty' }, 'Une erreur est survenue lors de l’affichage de cette page.'));
   }
+  [...viewEl.children].slice(0, 14).forEach((c, i) => c.style.setProperty('--i', i));
+  void viewEl.offsetWidth;
+  viewEl.classList.add('enter');
+  animateCounts(viewEl);
 }
 
 function route() {
@@ -335,6 +399,7 @@ function shortcuts() {
       openSearch();
     }
   });
+  window.addEventListener('scroll', () => $('.top')?.classList.toggle('stuck', window.scrollY > 6), { passive: true });
 }
 
 async function boot() {

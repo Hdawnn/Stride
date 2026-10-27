@@ -17,6 +17,8 @@ Tableau de bord d'entraînement connecté à Strava. Aucune étape de build : HT
 | **Outils** | Calculateur d'allure, plan d'allure kilomètre par kilomètre (régulier, négatif, positif), équivalences, zones de FC |
 | **Réglages** | FC max/repos (estimées si vides), FTP, unités, thème, quota Strava, export CSV, déconnexion ou révocation d'accès |
 
+Design : système de design maison (jetons de couleur, typographie Inter + Instrument Serif auto-hébergées, thèmes clair/sombre soignés, anneaux de progression, graphiques lissés et animés, navigation latérale groupée sur ordinateur et barre flottante sur mobile, mouvement qui respecte `prefers-reduced-motion`).
+
 Transversal : recherche et navigation au clavier (**Ctrl/Cmd + K** ou **/**), thème clair/sombre/automatique, installable sur mobile (PWA) et consultable hors ligne, accessibilité clavier et lecteurs d'écran.
 
 ## Lancer en local
@@ -48,6 +50,10 @@ Cookie de session chiffré, `httpOnly`, `Secure`, `SameSite=Lax` ; vérification
 ## Tests
 
 `npm test` lance 39 tests (`node:test`, sans dépendance) : VDOT (valeurs des tables de Daniels), allures, plan d'allure, charge et forme, records, zones, dérive cardiaque, GAP, parcours similaires, plan de course, séance conseillée, session chiffrée, protection d'origine, polyligne. Un workflow GitHub Actions les exécute à chaque push.
+
+## Polices
+
+Inter (variable) et Instrument Serif sont auto-hébergées dans `assets/fonts/` sous licence SIL OFL 1.1 (textes de licence inclus).
 
 ## Modèles et limites
 

@@ -44,9 +44,9 @@ export function settings(root, { resync, rerender }) {
         ))
     ),
     card('Analyse approfondie', 'Récupère le détail de chaque course (meilleurs efforts réels, VDOT) en tâche de fond, dans la limite des quotas Strava.',
-      h('label', { style: 'display:flex;gap:10px;align-items:center;font-weight:600' },
-        h('input', { type: 'checkbox', checked: s.enrich, onchange: (ev) => { saveSettings({ enrich: ev.target.checked }); if (ev.target.checked) enrich(() => {}); else cancelEnrich(); rerender(); } }),
-        'Activer l’analyse en arrière-plan'),
+      h('label', { style: 'display:flex;gap:16px;align-items:center;justify-content:space-between;font-weight:600;padding:6px 0' },
+        'Activer l’analyse en arrière-plan',
+        h('input', { type: 'checkbox', class: 'switch', checked: s.enrich, onchange: (ev) => { saveSettings({ enrich: ev.target.checked }); if (ev.target.checked) enrich(() => {}); else cancelEnrich(); rerender(); } })),
       e && e.total > 0 && h('p', { class: 'muted', style: 'margin-top:8px;font-size:13px' }, `${e.done} / ${e.total} courses analysées.`, e.state === 'daily' ? ' Quota quotidien atteint : reprise demain.' : '')),
     card('Données', `${state.all.length} activités en cache local dans ton navigateur${state.all.length ? `, la plus ancienne du ${fmtDate(Math.min(...state.all.map((a) => a.ts)))}` : ''}.`,
       h('div', { class: 'toolbar' },

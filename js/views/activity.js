@@ -70,26 +70,28 @@ export function activityModal(id, close) {
   if (!a) {
     modal.append(closeBtn, h('h2', { id: 'modal-title' }, 'Activité'), empty('Activité introuvable.'));
     document.body.append(back);
-    modal.focus();
+    modal.focus({ preventScroll: true });
     return dispose;
   }
 
   const sp = a.sport;
   const d = new Date(a.ts);
   const stat = (k, v) => v && h('div', { class: 'stat' }, h('div', { class: 'k' }, k), h('div', { class: 'v' }, v));
+  const big = (k, v, unit) => h('div', { class: 'big-stat' }, h('div', { class: 'k' }, k), h('div', { class: 'v' }, v, unit && h('small', null, unit)));
+  const bigStats = h('div', { class: 'big-stats' },
+    ...(a.dist
+      ? [big('Distance', F.num(F.distVal(a.dist), 2), F.distUnit()), big('Durée', F.clock(a.moving)), big(`${F.speedLabel(sp)} moy.`, F.speed(a.speed, sp, false), F.speedUnit(sp))]
+      : [big('Durée', F.clock(a.moving)), a.hr > 0 ? big('FC moyenne', Math.round(a.hr), 'bpm') : big('Dénivelé +', F.num(F.elevVal(a.elev)), F.elevUnit()), big('Charge estimée', Math.round(a.load || 0), 'pts')]));
   const statsEl = h('div', { class: 'stats' },
-    stat('Distance', a.dist ? F.dist(a.dist, 2) : null),
-    stat('Durée', F.clock(a.moving)),
     a.elapsed - a.moving > 60 && stat('Temps total', F.clock(a.elapsed)),
-    stat(`${F.speedLabel(sp)} moy.`, a.dist ? F.speed(a.speed, sp) : null),
     a.maxSpeed > 0 && a.dist && stat(sp === 'run' || sp === 'walk' ? 'Allure max' : 'Vitesse max', F.speed(a.maxSpeed, sp)),
-    a.elev > 0 && stat('Dénivelé +', F.elev(a.elev)),
-    a.hr > 0 && stat('FC moyenne', `${Math.round(a.hr)} bpm`),
+    a.elev > 0 && a.dist && stat('Dénivelé +', F.elev(a.elev)),
+    a.hr > 0 && a.dist && stat('FC moyenne', `${Math.round(a.hr)} bpm`),
     a.maxHr > 0 && stat('FC max', `${Math.round(a.maxHr)} bpm`),
     a.cadence > 0 && stat('Cadence', `${Math.round(a.cadence)} ${sp === 'run' ? 'pas/min' : 'tr/min'}`),
     a.watts > 0 && stat('Puissance moy.', `${Math.round(a.watts)} W`),
     a.np > 0 && stat('Puissance norm.', `${Math.round(a.np)} W`),
-    stat('Charge estimée', `${Math.round(a.load || 0)} pts`),
+    a.dist > 0 && stat('Charge estimée', `${Math.round(a.load || 0)} pts`),
     a.kudos > 0 && stat('Kudos', a.kudos)
   );
   const mapEl = a.poly ? h('div', { class: 'map sm' }) : null;
@@ -97,24 +99,24 @@ export function activityModal(id, close) {
   const extra = h('div', { class: 'stack' }, h('p', { class: 'muted' }, 'Chargement des détails…'));
 
   modal.append(
-    closeBtn,
-    h('div', { class: 'nav-arrows', style: 'margin-bottom:12px' },
-      h('button', { class: 'btn sm', disabled: idx < 0 || idx >= list.length - 1, onclick: () => go(idx + 1), 'aria-label': 'Activité précédente' }, '← Précédente'),
-      h('button', { class: 'btn sm', disabled: idx <= 0, onclick: () => go(idx - 1), 'aria-label': 'Activité suivante' }, 'Suivante →')),
-    h('div', { style: 'margin-bottom:16px' },
+    h('div', { class: 'modal-bar' },
+      h('div', { class: 'nav-arrows' },
+        h('button', { class: 'btn sm', disabled: idx < 0 || idx >= list.length - 1, onclick: () => go(idx + 1), 'aria-label': 'Activité précédente' }, '← Précédente'),
+        h('button', { class: 'btn sm', disabled: idx <= 0, onclick: () => go(idx - 1), 'aria-label': 'Activité suivante' }, 'Suivante →')),
+      closeBtn),
+    h('div', { style: 'margin-top:6px' },
       h('h2', { id: 'modal-title' }, a.name),
       metaEl,
-      h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px' },
-        a.race && h('span', { class: 'pill good' }, '🏁 Compétition'),
-        a.prs > 0 && h('span', { class: 'pill warn' }, `🏅 ${a.prs} record${a.prs > 1 ? 's' : ''} Strava`),
+      h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px' },
+        a.race && h('span', { class: 'pill good', html: `${icon('flag', 12)} Compétition` }),
+        a.prs > 0 && h('span', { class: 'pill warn', html: `${icon('medal', 12)} ${a.prs} record${a.prs > 1 ? 's' : ''} Strava` }),
         stravaLink(a.id))
     ),
-    statsEl,
-    mapEl && h('div', { style: 'margin-top:16px' }, mapEl),
-    h('div', { style: 'margin-top:16px' }, extra)
+    h('div', { class: 'act-hero' }, h('div', null, bigStats, statsEl), mapEl),
+    h('div', { style: 'margin-top:18px' }, extra)
   );
   document.body.append(back);
-  modal.focus();
+  modal.focus({ preventScroll: true });
 
   // ----- carte & marqueur synchronisé avec les graphiques -----
   let map = null;
@@ -233,7 +235,7 @@ function detailBlocks(a, det) {
       h('div', { class: 'grid cols-4' }, be.map((b) => h('div', { class: 'rec' },
         h('span', { class: 'k' }, (EFFORTS.find((e) => e.name === b.name) || { label: b.name }).label),
         h('span', { class: 'v' }, F.clock(b.elapsed_time)),
-        h('span', { class: 'w' }, b.pr_rank === 1 ? '🏅 Record perso' : b.pr_rank ? `PR n°${b.pr_rank}` : F.speed(b.distance / b.elapsed_time, a.sport)))))));
+        b.pr_rank === 1 ? h('span', { class: 'w', style: 'color:var(--warn-text);font-weight:650', html: `${icon('medal', 12)} Record perso` }) : h('span', { class: 'w' }, b.pr_rank ? `PR n°${b.pr_rank}` : F.speed(b.distance / b.elapsed_time, a.sport)))))));
   }
 
   const sim = similarRoutes(a, state.all);

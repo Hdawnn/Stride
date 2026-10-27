@@ -4,7 +4,7 @@ import { RACE_TYPES, assessGoal, buildPlan, distributeWeek } from '../plan.js';
 import { currentVdot, timeForVdot } from '../running.js';
 import { saveSettings, state } from '../state.js';
 import { card, progress } from '../ui.js';
-import { addDays, dayKey, fmtDate, h, startOfDay, startOfWeek } from '../util.js';
+import { addDays, dayKey, fmtDate, h, icon, startOfDay, startOfWeek } from '../util.js';
 
 export function parseTime(str) {
   const p = String(str || '').trim().split(':').map((x) => Number(x.replace(',', '.')));
@@ -62,8 +62,8 @@ export function raceSection() {
     const pred = vdot ? timeForVdot(vdot.v, race.distance) : null;
     const cell = (k, v, s) => h('div', { class: 'stat' }, h('div', { class: 'k' }, k), h('div', { class: 'v' }, v), s && h('div', { class: 'muted', style: 'font-size:12px' }, s));
     const head = card(race.name, `${fmtDate(new Date(`${race.date}T00:00:00`), 'full')} · ${(RACE_TYPES.find((t) => t.d === race.distance) || { label: F.dist(race.distance, 1) }).label}`,
-      h('div', { class: 'stats', style: 'margin-bottom:14px' },
-        cell('Compte à rebours', days === 0 ? 'Aujourd’hui !' : `J−${days}`, `${plan.totalWeeks} semaine${plan.totalWeeks > 1 ? 's' : ''}`),
+      h('div', { class: 'stats stats-4', style: 'margin-bottom:16px' },
+        cell('Échéance', days === 0 ? 'Aujourd’hui !' : `J−${days}`, `${plan.totalWeeks} semaine${plan.totalWeeks > 1 ? 's' : ''}`),
         race.target ? cell('Objectif', F.clock(race.target), F.speed(race.distance / race.target, 'run')) : null,
         pred ? cell('Niveau actuel', F.clock(pred), `VDOT ${F.num(vdot.v, 1)}`) : null,
         cell('Volume actuel', `${plan.v0} km`, `${plan.freq} séances / sem.`)),
@@ -93,7 +93,7 @@ export function raceSection() {
           h('div', { class: 's' }, `Sortie longue ≈ ${w.long} km`),
           (cur || w.start.getTime() === now + 7 * 864e5) && h('div', { class: 's', style: 'margin-top:4px;color:var(--text)' }, schedule(w))),
         h('div', { class: 'r' },
-          past || cur ? [`${F.num(done, 0)} / ${w.km} km`, past ? (ok ? ' ✓' : '') : ''] : `${w.km} km`,
+          past || cur ? [`${F.num(done, 0)} / ${w.km} km`, past && ok ? h('span', { style: 'color:var(--good-text);margin-left:4px', html: icon('check', 13) }) : ''] : `${w.km} km`,
           h('div', { style: 'margin-top:5px' }, progress(Math.min(1, done / w.km))))
       );
     });

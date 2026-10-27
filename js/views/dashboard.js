@@ -1,13 +1,13 @@
 import { between, fitnessSeries, formAdvice, goalProgress, recentPRs, streaks, totals, weekBuckets } from '../analytics.js';
-import { barChart, sparkline } from '../charts.js';
+import { barChart, ring } from '../charts.js';
 import { nextSession } from '../coach.js';
+import * as F from '../format.js';
 import { buildPlan, currentPlanWeek } from '../plan.js';
 import { EFFORTS, currentVdot, timeForVdot } from '../running.js';
-import * as F from '../format.js';
 import { SPORTS } from '../sports.js';
 import { state, visible } from '../state.js';
-import { activityItem, card, delta, empty, kpi, legend, progress } from '../ui.js';
-import { addDays, dayKey, fmtDate, h, startOfDay, startOfWeek } from '../util.js';
+import { activityItem, card, empty, legend, progress, topo } from '../ui.js';
+import { addDays, dayKey, fmtDate, h, icon, startOfDay, startOfWeek } from '../util.js';
 
 export function formCard() {
   const series = fitnessSeries(state.all);
@@ -18,17 +18,20 @@ export function formCard() {
   const lastAct = state.all[0];
   const daysOff = lastAct ? Math.floor((Date.now() - lastAct.ts) / 864e5) : 0;
   const adv = formAdvice(last.tsb, acwr, daysOff);
-  const stat = (k, v, hint) => h('div', null, h('div', { class: 'muted', style: 'font-size:12.5px;font-weight:600' }, k), h('div', { style: 'font-size:24px;font-weight:800;letter-spacing:-.02em' }, v), h('div', { class: 'muted', style: 'font-size:12px' }, hint));
+  const stat = (k, v, hint) => h('div', null,
+    h('div', { class: 'muted', style: 'font-size:12.5px;font-weight:600' }, k),
+    h('div', { style: 'font-size:28px;font-weight:700;letter-spacing:-.045em;line-height:1.15;font-variant-numeric:tabular-nums' }, v),
+    h('div', { class: 'muted', style: 'font-size:12px' }, hint));
   return card(
     'Forme du jour',
     'Toutes disciplines confondues',
-    h('div', { class: 'grid cols-3', style: 'margin-bottom:14px' },
-      stat('Fitness', Math.round(last.ctl), `${last.ctl - wk.ctl >= 0 ? '+' : '−'}${Math.abs(last.ctl - wk.ctl).toFixed(1)} sur 7 j`),
+    h('div', { class: 'trio', style: 'margin-bottom:16px' },
+      stat('Fitness', Math.round(last.ctl), `${last.ctl - wk.ctl >= 0 ? '+' : '−'}${F.num(Math.abs(last.ctl - wk.ctl), 1)} sur 7 j`),
       stat('Fatigue', Math.round(last.atl), 'charge 7 j'),
       stat('Fraîcheur', `${last.tsb > 0 ? '+' : ''}${Math.round(last.tsb)}`, 'fitness − fatigue')
     ),
     h('div', { class: `callout ${adv.tone}` }, h('b', null, adv.title), h('span', null, adv.text), adv.flags.length > 0 && h('ul', null, adv.flags.map((f) => h('li', null, f)))),
-    h('p', { class: 'muted', style: 'font-size:12px;margin-top:10px' }, h('a', { href: '#/charge' }, 'Détails de la charge d’entraînement →'))
+    h('p', { class: 'muted', style: 'font-size:12.5px;margin-top:12px' }, h('a', { href: '#/charge' }, 'Détails de la charge d’entraînement →'))
   );
 }
 
@@ -41,10 +44,10 @@ function goalsCard(acts) {
     const done = acts.filter((a) => a.sport === sp && new Date(a.ts).getFullYear() === now.getFullYear()).reduce((s, a) => s + a.dist, 0);
     const p = goalProgress(done, g.year * 1000, new Date(now.getFullYear(), 0, 1), new Date(now.getFullYear() + 1, 0, 1), now);
     rows.push(
-      h('div', { style: 'margin-bottom:14px' },
-        h('div', { style: 'display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:6px' }, h('b', null, `${SPORTS[sp].label} ${now.getFullYear()}`), h('span', { class: 'num' }, `${F.num(F.distVal(done))} / ${F.num(F.distVal(g.year * 1000))} ${F.distUnit()}`)),
+      h('div', { style: 'margin-bottom:16px' },
+        h('div', { style: 'display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:8px;gap:8px' }, h('b', null, `${SPORTS[sp].label} ${now.getFullYear()}`), h('span', { class: 'num muted' }, `${F.num(F.distVal(done))} / ${F.num(F.distVal(g.year * 1000))} ${F.distUnit()}`)),
         progress(p.pct, p.expected / p.goal),
-        h('div', { class: 'muted', style: 'font-size:12.5px;margin-top:5px' }, `Rythme actuel : ${F.num(F.distVal(p.projected))} ${F.distUnit()} en fin d’année`)
+        h('div', { class: 'muted', style: 'font-size:12.5px;margin-top:6px' }, `Rythme actuel : ${F.num(F.distVal(p.projected))} ${F.distUnit()} en fin d’année`)
       )
     );
   }
@@ -78,10 +81,10 @@ function raceCard() {
   const vdot = currentVdot(state.all, state.details);
   const pred = vdot ? timeForVdot(vdot.v, r.distance) : null;
   return card(r.name, fmtDate(date, 'full'),
-    h('div', { style: 'display:flex;align-items:baseline;gap:10px;flex-wrap:wrap' },
-      h('span', { style: 'font-size:34px;font-weight:850;letter-spacing:-.03em' }, days === 0 ? 'Jour J' : `J−${days}`),
+    h('div', { style: 'display:flex;align-items:baseline;gap:12px;flex-wrap:wrap' },
+      h('span', { style: 'font-size:42px;line-height:1;font-weight:700;letter-spacing:-.05em;font-variant-numeric:tabular-nums' }, days === 0 ? 'Jour J' : `J−${days}`),
       h('span', { class: 'muted' }, [F.dist(r.distance, r.distance % 1000 ? 1 : 0), r.target ? `objectif ${F.clock(r.target)}` : pred ? `niveau actuel ${F.clock(pred)}` : ''].filter(Boolean).join(' · '))),
-    h('p', { style: 'margin-top:8px;font-size:13px' }, h('a', { href: '#/objectifs' }, 'Voir le plan d’entraînement →')));
+    h('p', { style: 'margin-top:12px;font-size:13px' }, h('a', { href: '#/objectifs' }, 'Voir le plan d’entraînement →')));
 }
 
 function prCard() {
@@ -89,19 +92,66 @@ function prCard() {
   if (!prs.length) return null;
   return card('Records récents', 'Meilleurs efforts battus ces 90 derniers jours',
     prs.map((p) => h('a', { class: 'item', href: `#/activite/${p.act.id}` },
-      h('div', null, h('div', { class: 't' }, `🏅 ${(EFFORTS.find((e) => e.name === p.name) || { label: p.name }).label} en ${F.clock(p.t)}`), h('div', { class: 's' }, `${fmtDate(p.act.ts, 'short')} · ${p.act.name}`)),
+      h('span', { class: 'thumb', style: 'color:var(--warn-text)', html: icon('medal', 20) }),
+      h('div', null, h('div', { class: 't' }, `${(EFFORTS.find((e) => e.name === p.name) || { label: p.name }).label} en ${F.clock(p.t)}`), h('div', { class: 's' }, `${fmtDate(p.act.ts, 'short')} · ${p.act.name}`)),
       h('div', { class: 'r' }, F.speed(p.d / p.t, 'run')))));
 }
 
-function coachCard() {
-  const vdot = currentVdot(state.all, state.details);
-  const race = state.settings.race;
-  const plan = race ? buildPlan({ race, acts: state.all, vdot }) : null;
-  const s = nextSession(state.all, vdot, new Date(), currentPlanWeek(plan));
+function coachCard(s) {
   if (!s) return null;
   return card('Séance conseillée aujourd’hui', 'Règles simples d’après ta fraîcheur, tes derniers jours et ta semaine',
     h('div', { class: `callout ${s.kind}` }, h('b', null, s.title), h('span', null, s.detail)),
-    h('p', { class: 'muted', style: 'font-size:12.5px;margin-top:10px' }, s.why.join(' · ')));
+    h('p', { class: 'muted', style: 'font-size:12.5px;margin-top:12px' }, s.why.join(' · ')));
+}
+
+function regularityCard(acts) {
+  const st = streaks(acts);
+  const last30 = acts.filter((a) => a.ts >= Date.now() - 30 * 864e5);
+  const cell = (v, k) => h('div', null, h('div', { style: 'font-size:30px;font-weight:700;letter-spacing:-.045em;line-height:1.15;font-variant-numeric:tabular-nums' }, v), h('div', { class: 'muted', style: 'font-size:12.5px' }, k));
+  return card('Régularité', null, h('div', { class: 'trio' }, cell(st.week, st.week > 1 ? 'semaines d’affilée' : 'semaine active'), cell(st.day, st.day > 1 ? 'jours d’affilée' : 'jour d’affilée'), cell(last30.length, 'séances / 30 j')));
+}
+
+// Héros : salutation, état du jour et anneaux de la semaine (objectif = moyenne des 4 semaines précédentes).
+function hero(acts, coach) {
+  const now = new Date();
+  const wk = weekBuckets(acts, 5, now);
+  const cur = wk[4];
+  const prev = wk.slice(0, 4);
+  const avg = (k) => prev.reduce((s, w) => s + w[k], 0) / 4;
+  const name = state.athlete && state.athlete.firstname;
+  const hour = now.getHours();
+  const week = (() => {
+    const t = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+    t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+    return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7);
+  })();
+  const series = fitnessSeries(state.all);
+  const last = series[series.length - 1];
+  const lastAct = state.all[0];
+  const adv = last ? formAdvice(last.tsb, last.ctl > 5 ? last.atl / last.ctl : 0, lastAct ? Math.floor((Date.now() - lastAct.ts) / 864e5) : 0) : null;
+
+  const sub = cur.count
+    ? `${cur.count} sortie${cur.count > 1 ? 's' : ''} cette semaine : ${F.dist(cur.dist, 1)}, ${F.hm(cur.moving)}${cur.elev ? `, ${F.elev(cur.elev)} de dénivelé` : ''}.`
+    : 'Aucune sortie cette semaine pour l’instant.';
+
+  const timeParts = cur.moving >= 3600 ? [`${Math.floor(cur.moving / 3600)}:${String(Math.round((cur.moving % 3600) / 60)).padStart(2, '0')}`, 'h'] : [String(Math.round(cur.moving / 60)), 'min'];
+  const item = (label, color, value, centerBig, centerSmall, target, targetText) =>
+    h('div', { class: 'ring-item' },
+      ring({ value: target > 0 ? value / target : cur.count ? 1 : 0, color, center: [centerBig, centerSmall] }),
+      h('div', { class: 'ring-label' }, label),
+      h('div', { class: 'ring-meta' }, target > 0 ? [h('span', null, `${Math.round((value / target) * 100)} % de ta moyenne`), h('span', null, `(${targetText} par semaine)`)] : h('span', null, 'pas encore de moyenne')));
+
+  return h('section', { class: 'card hero-card' },
+    topo(3, 12),
+    h('div', null,
+      h('div', { class: 'eyebrow' }, `Semaine ${week}`),
+      h('h2', { class: 'hello' }, hour >= 18 || hour < 4 ? 'Bonsoir' : 'Bonjour', name ? [' ', h('span', { class: 'serif' }, name)] : '', '.'),
+      adv && coach && h('a', { class: 'hero-note', href: '#/charge', html: `${icon('pulse', 16)}<span>Forme <b>${adv.title.toLowerCase()}</b> · ${coach.title.toLowerCase()} conseillée</span>` }),
+      h('p', { class: 'hero-sub' }, sub)),
+    h('div', { class: 'rings' },
+      item('Distance', 'var(--accent)', cur.dist, F.num(F.distVal(cur.dist), 1), F.distUnit(), avg('dist'), `${F.num(F.distVal(avg('dist')), 0)} ${F.distUnit()}`),
+      item('Temps', '#3b82f6', cur.moving, timeParts[0], timeParts[1], avg('moving'), F.hm(avg('moving'))),
+      item('Séances', '#10b0a0', cur.count, String(cur.count), cur.count > 1 ? 'séances' : 'séance', avg('count'), `${F.num(avg('count'), 1)}`)));
 }
 
 export function dashboard(root) {
@@ -110,29 +160,28 @@ export function dashboard(root) {
     root.append(card('Aucune activité', null, empty('Aucune activité dans cette discipline.')));
     return;
   }
-  const now = new Date();
-  const wStart = startOfWeek(now);
-  const pStart = addDays(wStart, -7);
-  const cur = totals(between(acts, wStart, addDays(wStart, 7)));
-  const prev = totals(between(acts, pStart, new Date(pStart.getTime() + (now - wStart))));
   const weeks = weekBuckets(acts, 12);
-  const sp = (f) => sparkline(weeks.map(f));
+  const vdot = currentVdot(state.all, state.details);
+  const race = state.settings.race;
+  const plan = race ? buildPlan({ race, acts: state.all, vdot }) : null;
+  const coach = nextSession(state.all, vdot, new Date(), currentPlanWeek(plan));
+  const side = Boolean(race) || recentPRs(state.all, state.details, 90).length > 0;
 
-  const side = Boolean(state.settings.race) || recentPRs(state.all, state.details, 90).length > 0;
   const volume = (() => {
     const box = h('div');
     const used = [...new Set(weeks.flatMap((w) => Object.keys(w.bySport)))];
     requestAnimationFrame(() =>
       barChart(box, {
-        height: 230,
+        height: 236,
         format: (v) => `${F.num(F.distVal(v), 1)} ${F.distUnit()}`,
         tickFormat: (v) => F.num(F.distVal(v)),
         data: weeks.map((w) => ({
           label: fmtDate(w.start, 'short'),
           value: w.dist,
           parts: used.map((s) => ({ value: w.bySport[s] || 0, color: SPORTS[s].color })),
-          tip: `<b>Semaine du ${fmtDate(w.start, 'short')}</b><br>${F.dist(w.dist)} · ${F.hm(w.moving)} · ${w.count} séance${w.count > 1 ? 's' : ''}` +
-            Object.entries(w.bySport).map(([s, v]) => `<br><span class="dot" style="background:${SPORTS[s].color}"></span>${SPORTS[s].label} ${F.dist(v)}`).join(''),
+          tip: `<div class="tt-h">Semaine du ${fmtDate(w.start, 'short')}</div>` +
+            Object.entries(w.bySport).map(([s, v]) => `<div class="tt-r"><span class="dot" style="background:${SPORTS[s].color}"></span>${SPORTS[s].label}<b>${F.dist(v)}</b></div>`).join('') +
+            `<div class="tt-r" style="margin-top:4px;opacity:.7">${F.hm(w.moving)} · ${w.count} séance${w.count > 1 ? 's' : ''}</div>`,
         })),
       })
     );
@@ -140,25 +189,13 @@ export function dashboard(root) {
   })();
 
   root.append(
-    h('div', { class: 'grid cols-4' },
-      kpi({ label: 'Distance (semaine)', value: F.num(F.distVal(cur.dist), 1), unit: F.distUnit(), sub: delta(cur.dist, prev.dist), spark: sp((w) => w.dist) }),
-      kpi({ label: 'Temps (semaine)', value: F.hm(cur.moving), sub: delta(cur.moving, prev.moving), spark: sp((w) => w.moving) }),
-      kpi({ label: 'Dénivelé (semaine)', value: F.num(F.elevVal(cur.elev)), unit: F.elevUnit(), sub: delta(cur.elev, prev.elev), spark: sp((w) => w.elev) }),
-      kpi({ label: 'Séances (semaine)', value: cur.count, sub: delta(cur.count, prev.count), spark: sp((w) => w.count) })
-    ),
+    hero(acts, coach),
     h('div', { class: 'grid cols-32', style: 'align-items:start' },
       h('div', { class: 'stack' },
         card('Cette semaine', null, weekStrip(acts)),
         card('Volume hebdomadaire', '12 dernières semaines', volume),
         card('Dernières activités', null, acts.slice(0, side ? 9 : 7).map(activityItem), h('div', { class: 'more' }, h('a', { class: 'btn sm', href: '#/activites' }, 'Toutes les activités')))),
-      h('div', { class: 'stack' }, formCard(), coachCard(), raceCard(), prCard(), regularityCard(acts), goalsCard(state.all))
+      h('div', { class: 'stack' }, formCard(), coachCard(coach), raceCard(), prCard(), regularityCard(acts), goalsCard(state.all))
     )
   );
-}
-
-function regularityCard(acts) {
-  const st = streaks(acts);
-  const last30 = acts.filter((a) => a.ts >= Date.now() - 30 * 864e5);
-  const cell = (v, k) => h('div', null, h('div', { style: 'font-size:24px;font-weight:800;letter-spacing:-.02em' }, v), h('div', { class: 'muted', style: 'font-size:12.5px' }, k));
-  return card('Régularité', null, h('div', { class: 'grid cols-3' }, cell(st.week, st.week > 1 ? 'semaines d’affilée' : 'semaine active'), cell(st.day, st.day > 1 ? 'jours d’affilée' : 'jour d’affilée'), cell(last30.length, 'séances / 30 j')));
 }

@@ -48,6 +48,12 @@ export function speed(ms, sport, withUnit = true) {
   return `${num(v, 1)}${withUnit ? ` ${imperial ? 'mph' : 'km/h'}` : ''}`;
 }
 
+// Unité affichée à côté d'une allure ou d'une vitesse.
+export const speedUnit = (sport) => {
+  const k = paceKind(sport);
+  return k === 'pace' ? `/${distUnit()}` : k === 'swim' ? '/100 m' : imperial ? 'mph' : 'km/h';
+};
+
 export const speedLabel = (sport) => (paceKind(sport) === 'speed' ? 'Vitesse' : 'Allure');
 
 export const signed = (v, d = 0, unit = '') => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(d)}${unit}`;

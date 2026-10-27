@@ -25,7 +25,7 @@ export function goals(root, { rerender } = {}) {
       const mk = (label, goalKm, s, e, period) => {
         if (!goalKm) return h('p', { class: 'muted' }, `Pas d’objectif ${period}.`);
         const p = goalProgress(sumIn(s, e), goalKm * 1000, s, e, now);
-        const status = p.done >= p.goal ? ['good', 'Objectif atteint 🎉'] : p.projected >= p.goal * 0.98 ? ['good', 'Dans les temps'] : p.projected >= p.goal * 0.85 ? ['warn', 'Légèrement en retard'] : ['bad', 'En retard'];
+        const status = p.done >= p.goal ? ['good', 'Objectif atteint'] : p.projected >= p.goal * 0.98 ? ['good', 'Dans les temps'] : p.projected >= p.goal * 0.85 ? ['warn', 'Légèrement en retard'] : ['bad', 'En retard'];
         return h('div', null,
           h('div', { style: 'display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;gap:8px;flex-wrap:wrap' },
             h('b', null, label), h('span', { class: `pill ${status[0]}` }, status[1])),
@@ -57,7 +57,7 @@ export function goals(root, { rerender } = {}) {
         }));
     rows();
     return card(SPORTS[sp].label, null,
-      h('div', { class: 'grid cols-2', style: 'margin-bottom:16px' }, input('year', `Objectif annuel (${F.distUnit()})`), input('month', `Objectif mensuel (${F.distUnit()})`)),
+      h('div', { class: 'grid cols-2', style: 'margin-bottom:16px' }, input('year', `Annuel (${F.distUnit()})`), input('month', `Mensuel (${F.distUnit()})`)),
       suggest > 0 && !g.year && h('p', { style: 'margin:-6px 0 14px;font-size:13px' },
         `L’an dernier : ${F.num(F.distVal(lastYearKm * 1000), 0)} ${F.distUnit()}. `,
         h('button', { class: 'btn sm', onclick: () => { saveSettings({ goals: { ...state.settings.goals, [sp]: { year: suggest, month: Math.round(suggest / 12 / 5) * 5 } } }); rerender && rerender(); } }, `Viser ${F.num(unitKm(suggest), 0)} ${F.distUnit()} (+5 %)`)),
