@@ -43,6 +43,7 @@ export function raceSection() {
           if (!date.value || new Date(`${date.value}T00:00:00`) < startOfDay(new Date())) return (err.textContent = 'Choisis une date à venir.');
           if (!(d >= 1000)) return (err.textContent = 'Distance invalide.');
           if (t === null) return (err.textContent = 'Temps invalide (format h:mm:ss ou mm:ss).');
+          if (t && (d / t > 8 || d / t < 1)) return (err.textContent = 'Ce temps semble irréaliste pour cette distance. Format attendu : h:mm:ss (ex. 1:30:00 pour 1 h 30).');
           saveSettings({ race: { name: name.value.trim() || 'Ma course', date: date.value, distance: d, target: t } });
           editing = false;
           draw();

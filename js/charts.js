@@ -273,7 +273,7 @@ export function lineChart(container, { series, height = 220, xFormat = (x) => x,
 }
 
 // ---------- Calendrier (type contributions) ----------
-export function calendarChart(container, { values, start, weeks, format, keyOf }) {
+export function calendarChart(container, { values, start, weeks, format, keyOf, onSelect }) {
   const monthFmt = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
   const dayFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   mount(container, (w) => {
@@ -300,6 +300,10 @@ export function calendarChart(container, { values, start, weeks, format, keyOf }
         const lvl = v ? Math.ceil((v / max) * 4) : 0;
         const rect = s('rect', { x: left + c * cell, y: top + r * cell, width: cell - gap, height: cell - gap, rx: 4, class: `cal l${lvl}` });
         onPoint(rect, (e) => tip.show(`<div class="tt-h">${esc(dayFmt.format(d))}</div><div class="tt-r"><b style="margin:0;padding:0">${v ? esc(format(v)) : 'Repos'}</b></div>`, e.clientX, e.clientY), tip.hide);
+        if (onSelect && v) {
+          rect.style.cursor = 'pointer';
+          rect.addEventListener('click', () => onSelect(keyOf(d)));
+        }
         svg.append(rect);
       }
     }

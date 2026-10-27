@@ -4,7 +4,7 @@ import { pref, setPref } from '../prefs.js';
 import { TYPE_LABELS, typeLabel } from '../sports.js';
 import { visible } from '../state.js';
 import { activityItem, card, dot, empty, thumb } from '../ui.js';
-import { fmtDate, h, icon, put } from '../util.js';
+import { fmtDate, fold, h, icon, put } from '../util.js';
 
 const PAGE = 50;
 const q = { text: '', type: '', period: pref('actPeriod', 'all'), sort: pref('actSort', 'date'), dir: pref('actDir', 'desc') };
@@ -30,26 +30,29 @@ function bounds() {
 
 // Met en évidence la partie du nom qui correspond à la recherche.
 function highlight(name) {
-  const t = q.text.trim();
+  const t = fold(q.text.trim());
   if (!t) return name;
-  const i = name.toLowerCase().indexOf(t.toLowerCase());
+  const f = fold(name);
+  const i = f.length === name.length ? f.indexOf(t) : -1;
   return i < 0 ? name : [name.slice(0, i), h('mark', null, name.slice(i, i + t.length)), name.slice(i + t.length)];
 }
 
 export function activities(root) {
   const acts = visible();
   const types = [...new Set(acts.map((a) => a.type))].sort();
+  // un type choisi avant de changer de sport peut ne plus exister : sans cette remise à zéro, la liste serait vide
+  if (q.type === '__race' ? !acts.some((a) => a.race) : q.type && !types.includes(q.type)) q.type = '';
   const list = h('div');
   const summary = h('div', { class: 'sum-line' });
   let selSort, dirBtn;
 
   const filtered = () => {
-    const text = q.text.trim().toLowerCase();
+    const text = fold(q.text.trim());
     const [from, to] = bounds();
     const f = SORTS[q.sort][1];
     const sign = q.dir === 'desc' ? 1 : -1;
     return acts
-      .filter((a) => a.ts >= from && a.ts < to && (!q.type || (q.type === '__race' ? a.race : a.type === q.type)) && (!text || `${a.name} ${typeLabel(a.type)}`.toLowerCase().includes(text)))
+      .filter((a) => a.ts >= from && a.ts < to && (!q.type || (q.type === '__race' ? a.race : a.type === q.type)) && (!text || fold(`${a.name} ${typeLabel(a.type)}`).includes(text)))
       .sort((a, b) => (f(b) - f(a)) * sign || b.ts - a.ts);
   };
 
@@ -73,16 +76,21 @@ export function activities(root) {
     dirBtn.setAttribute('aria-label', t);
   };
 
-  const render = (limit = PAGE) => {
+  const render = (limit = PAGE, focusAt = -1) => {
     const rows = filtered();
     const tot = rows.reduce((s, a) => ({ d: s.d + a.dist, t: s.t + a.moving, e: s.e + a.elev }), { d: 0, t: 0, e: 0 });
     summary.replaceChildren(h('span', null, h('b', null, rows.length), ` activité${rows.length > 1 ? 's' : ''}`), h('span', null, h('b', null, F.dist(tot.d, 0))), h('span', null, h('b', null, F.hm(tot.t))), h('span', null, h('b', null, F.elev(tot.e)), ' de dénivelé'));
     if (!rows.length) {
       return list.replaceChildren(h('div', { class: 'empty' }, h('p', null, 'Aucune activité ne correspond à ces filtres.'), h('p', { style: 'margin-top:12px' }, h('button', { class: 'btn sm', type: 'button', onclick: reset }, 'Réinitialiser les filtres'))));
     }
-    const more = rows.length <= limit ? null : h('div', { class: 'more' }, h('button', { class: 'btn', onclick: () => render(limit + PAGE) }, `Afficher plus (${rows.length - limit})`));
+    const more = rows.length <= limit ? null : h('div', { class: 'more' }, h('button', { class: 'btn', onclick: () => render(limit + PAGE, limit) }, `Afficher plus (${rows.length - limit})`));
     // Petit écran : liste à vignettes plutôt qu'un tableau trop large.
-    if (narrow.matches) return list.replaceChildren(...[h('div', null, rows.slice(0, limit).map(activityItem)), more].filter(Boolean));
+    // après « Afficher plus », le focus passe à la première ligne ajoutée (sinon il se perd avec le bouton remplacé)
+    const paint = (...kids) => {
+      list.replaceChildren(...kids.filter(Boolean));
+      if (focusAt >= 0) list.querySelectorAll('tbody tr, .item')[focusAt]?.focus();
+    };
+    if (narrow.matches) return paint(h('div', null, rows.slice(0, limit).map(activityItem)), more);
     const showHr = rows.some((a) => a.hr);
     const th = (label, key, cls) => h('th', { class: `sortable ${cls || ''}`, tabindex: '0', 'aria-sort': q.sort === key ? (q.dir === 'desc' ? 'descending' : 'ascending') : null, title: `Trier par ${label.toLowerCase()}`, onclick: () => sortBy(key), onkeydown: (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), sortBy(key)) }, label);
     const table = h('table', { class: 'acts' },
@@ -99,7 +107,7 @@ export function activities(root) {
         )
       ))
     );
-    list.replaceChildren(...[table, more].filter(Boolean));
+    paint(table, more);
   };
   const narrow = matchMedia('(max-width: 820px)');
   const onResize = () => (list.isConnected ? render() : narrow.removeEventListener('change', onResize));

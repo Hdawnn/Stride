@@ -29,6 +29,9 @@ export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const sum = (arr, f = (x) => x) => arr.reduce((s, x) => s + f(x), 0);
 export const pad = (n) => String(n).padStart(2, '0');
 
+// Minuscules sans accents, même longueur : « Fractionné » correspond à « fractionne ».
+export const fold = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
 // Dates : on travaille en heure locale ; start_date_local de Strava est déjà local.
 export const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 export const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);

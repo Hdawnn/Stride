@@ -7,7 +7,7 @@ Tableau de bord d'entraînement connecté à Strava. Aucune étape de build : HT
 | Page | Contenu |
 |---|---|
 | **Tableau de bord** | KPI de la semaine vs précédente, semaine jour par jour, volume sur 12 semaines, forme du jour, **séance conseillée** (alignée sur ton plan de course), compte à rebours, records récents, régularité, objectifs |
-| **Activités** | Recherche avec surlignage, filtres (type, compétitions, période dont « cette année » et « l'an dernier »), **tris par colonne** (date, distance, durée, vitesse, dénivelé, FC, charge), résumé de la sélection, **export CSV de la sélection**, vignettes de parcours, liste adaptée au mobile. Détail de chaque sortie : carte **synchronisée avec les graphiques**, allure + **allure ajustée au dénivelé (GAP)**, FC, altitude, **zones de FC**, **dérive cardiaque**, **tours** des séances, kilomètre par kilomètre, meilleurs efforts, **sorties similaires** (même parcours) |
+| **Activités** | Recherche avec surlignage, filtres (type, compétitions, période dont « cette année » et « l'an dernier »), **tris par colonne** (date, distance, durée, vitesse, dénivelé, FC, charge), résumé de la sélection, **export CSV de la sélection**, en-têtes de tableau qui restent visibles, vignettes de parcours, liste adaptée au mobile (recherche insensible aux accents). Détail de chaque sortie : carte **synchronisée avec les graphiques**, allure + **allure ajustée au dénivelé (GAP)**, FC, altitude, **zones de FC**, **dérive cardiaque**, **tours** des séances, kilomètre par kilomètre, meilleurs efforts, **sorties similaires** (même parcours) |
 | **Bilans** | Semaine, mois ou année comparés à la période précédente, calendrier du mois, zoom par clic (année → mois → semaine → séance), résumé à copier |
 | **Charge** | Fitness (CTL) / fatigue (ATL) / fraîcheur (TSB), ratio aigu/chronique, charge hebdomadaire |
 | **Records** | **Niveau de course (VDOT)** et son évolution, temps équivalents, **allures d'entraînement**, **compétitions**, **vrais meilleurs efforts** de 400 m au marathon et leur progression |
@@ -20,9 +20,9 @@ Tableau de bord d'entraînement connecté à Strava. Aucune étape de build : HT
 
 Design : système de design maison (jetons de couleur, typographie Inter + Instrument Serif auto-hébergées, thèmes clair/sombre soignés, anneaux de progression, graphiques lissés et animés, navigation latérale groupée sur ordinateur et barre flottante sur mobile, mouvement qui respecte `prefers-reduced-motion`).
 
-Transversal : recherche et commandes au clavier (**Ctrl/Cmd + K** ou **/**), navigation par séquences (**g** puis **d**, **a**, **b**, **c**, **r**, **m**, **o**, **u**, **s**, **h**) et **?** pour la liste des raccourcis, flèches ← → entre activités, thème clair/sombre/automatique, installable sur mobile (PWA) et consultable hors ligne, accessibilité clavier et lecteurs d'écran.
+Transversal : recherche et commandes au clavier (**Ctrl/Cmd + K** ou **/**), navigation par séquences (**g** puis **d**, **a**, **b**, **c**, **r**, **m**, **o**, **u**, **s**, **h**) et **?** pour la liste des raccourcis, flèches ← → (ou balayage sur mobile) entre activités, thème clair/sombre/automatique, installable sur mobile (PWA) et consultable hors ligne, accessibilité clavier et lecteurs d'écran.
 
-Confort d'usage : guide de prise en main sur le tableau de bord, bulles d'aide (?) sur les notions techniques, **préférences mémorisées** (filtre de sport, période, tri, plages des graphiques, carte), heure de dernière synchronisation, cartes **agrandissables** (plein écran sur la heatmap), annulation de la suppression d'un objectif course, carte d'installation de l'application, typographie française (espaces insécables), cibles tactiles élargies sur écran tactile et mode contraste forcé.
+Confort d'usage : la fermeture d'une fiche d'activité ou une synchronisation sans nouveauté ne redessinent pas la page (défilement, recherche et focus conservés), annonce des nouvelles activités, clic sur un jour du calendrier d'activité pour ouvrir la sortie, écran de démarrage et modules préchargés, impression des pages, guide de prise en main sur le tableau de bord, bulles d'aide (?) sur les notions techniques, **préférences mémorisées** (filtre de sport, période, tri, plages des graphiques, carte), heure de dernière synchronisation, cartes **agrandissables** (plein écran sur la heatmap), annulation de la suppression d'un objectif course, carte d'installation de l'application, typographie française (espaces insécables), cibles tactiles élargies sur écran tactile et mode contraste forcé.
 
 ## Lancer en local
 
@@ -44,15 +44,16 @@ Sans les trois variables, le site affiche un écran d'aide à la configuration.
 - `js/` : application (routage par hash), `analytics.js` (charge, records, GAP, dérive…), `running.js` (VDOT, allures, plan d'allure), `plan.js` (plan de course), `coach.js` (séance conseillée), graphiques SVG maison (`charts.js`), cache IndexedDB (`store.js`), vues dans `js/views/`.
 - **Synchronisation** : incrémentale (seules les nouvelles activités, 200 par requête). Toutes les 3 jours, relecture complète de la liste pour répercuter suppressions et modifications. Resynchronisation au retour sur l'onglet après 10 minutes. Affichage dès la première page reçue.
 - **Analyse approfondie** (`js/enrich.js`) : en tâche de fond, récupère le détail de chaque course (meilleurs efforts réels). Les quotas Strava sont lus dans les en-têtes de réponse ; l'analyse s'arrête à 75 % du quota 15 min et 85 % du quota journalier, attend la fenêtre suivante puis reprend. Les requêtes sont sérialisées (un seul renouvellement de jeton à la fois).
+- **Synchronisation robuste** : « Tout resynchroniser » ne vide le cache local qu'après réception des données (un échec réseau ne fait rien perdre) ; la synchronisation reprend au retour du réseau ; l'analyse approfondie s'interrompt après des échecs réseau répétés.
 - **Cache** : le format est versionné (`SCHEMA` dans `js/api.js`) ; changer d'athlète sur un même navigateur vide le cache.
 
 ## Sécurité
 
-Cookie de session chiffré, `httpOnly`, `Secure`, `SameSite=Lax` ; vérification du paramètre `state` OAuth ; liste blanche des endpoints relayés ; Content-Security-Policy stricte, HSTS, `X-Frame-Options`, `Permissions-Policy` (voir `vercel.json`, appliqués aussi par `dev-server.js`). « Déconnecter et révoquer l'accès Strava » dans les Réglages révoque l'autorisation et efface le cache local.
+Cookie de session chiffré, `httpOnly`, `Secure`, `SameSite=Lax` ; vérification du paramètre `state` OAuth ; liste blanche des endpoints relayés ; Content-Security-Policy stricte, intégrité (SRI) des fichiers Leaflet chargés depuis le CDN, lecture tolérante des cookies mal encodés, HSTS, `X-Frame-Options`, `Permissions-Policy` (voir `vercel.json`, appliqués aussi par `dev-server.js`). « Déconnecter et révoquer l'accès Strava » dans les Réglages révoque l'autorisation et efface le cache local.
 
 ## Tests
 
-`npm test` lance 41 tests (`node:test`, sans dépendance) : VDOT (valeurs des tables de Daniels), allures, plan d'allure, charge et forme, records, zones, dérive cardiaque, GAP, parcours similaires, plan de course, séance conseillée, session chiffrée, protection d'origine, polyligne. Un workflow GitHub Actions les exécute à chaque push.
+`npm test` lance 50 tests (`node:test`, sans dépendance) : VDOT (valeurs des tables de Daniels), allures, plan d'allure, charge et forme, records, zones, dérive cardiaque, GAP, parcours similaires, plan de course, séance conseillée, session chiffrée et cookies mal encodés, protection d’origine, polyligne, modules préchargés. Un workflow GitHub Actions les exécute à chaque push.
 
 ## Polices
 

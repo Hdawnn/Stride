@@ -87,8 +87,7 @@ export async function prepareCache(athleteId) {
 // Synchronisation : incrémentale (nouvelles activités) ; toutes les 3 jours, relecture complète de la liste
 // pour répercuter les suppressions et les modifications d'anciennes activités.
 export async function sync({ full = false, onProgress = () => {} } = {}) {
-  if (full) await resetCache();
-  const cached = full ? [] : await store.all('activities');
+  const cached = await store.all('activities');
   const lastFull = (await store.metaGet('lastFull')) || 0;
   const reconcile = full || !cached.length || Date.now() - lastFull > 3 * DAY;
   const latest = cached.reduce((m, a) => Math.max(m, a.ts), 0);
@@ -108,6 +107,11 @@ export async function sync({ full = false, onProgress = () => {} } = {}) {
       await store.removeMany('details', gone);
     }
     if (fresh.length) await store.putMany('activities', fresh);
+    if (full) {
+      // Les données ont bien été reçues : on peut jeter les détails, le matériel et les zones pour les relire.
+      await store.clear('details');
+      for (const k of ['gear', 'zones']) await store.metaSet(k, null);
+    }
     await store.metaSet('lastFull', Date.now());
     await store.metaSet('lastSyncAt', Date.now());
     return fresh;

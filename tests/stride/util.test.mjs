@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { GLOSSARY } from '../../js/glossary.js';
-import { relTime } from '../../js/util.js';
+import { fold, relTime } from '../../js/util.js';
 
 test('temps relatif en français', () => {
   const now = 1_700_000_000_000;
@@ -20,4 +20,17 @@ test('glossaire : chaque terme a un titre et une définition', () => {
     assert.ok(title.length > 2 && text.length > 40, k);
   }
   for (const k of ['ctl', 'atl', 'tsb', 'acwr', 'vdot', 'gap', 'drift', 'zones', 'efficiency', 'similar']) assert.ok(GLOSSARY[k], k);
+});
+
+test('fold : minuscules sans accents, même longueur', () => {
+  assert.equal(fold('Fractionné Été'), 'fractionne ete');
+  for (const t of ['Séance clé', 'İstanbul', 'Ça va ?', 'naïve']) assert.equal(fold(t).length, t.length);
+});
+
+test('index.html précharge chaque module JavaScript', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+  const list = (dir) => readdirSync(new URL(`../${dir}`, import.meta.url), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? list(`${dir}/${e.name}`) : e.name.endsWith('.js') ? [`${dir}/${e.name}`] : []));
+  const missing = list('js').filter((m) => !html.includes(`<link rel="modulepreload" href="${m}">`));
+  assert.deepEqual(missing, []);
 });

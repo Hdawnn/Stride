@@ -164,7 +164,7 @@ export { ring };
 let helpBound = false;
 export function help(key) {
   const [title, text] = GLOSSARY[key] || [key, ''];
-  const b = h('button', { class: 'help', type: 'button', 'aria-label': `Aide : ${title}`, html: '?' });
+  const b = h('button', { class: 'help', type: 'button', 'aria-label': `Aide : ${title}. ${text}`, html: '?' });
   const show = () => {
     const r = b.getBoundingClientRect();
     tip.show(`<div class="tt-h">${title}</div>${text}`, r.left + r.width / 2 - 12, r.top);

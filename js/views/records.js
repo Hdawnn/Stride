@@ -35,7 +35,7 @@ export function recordsView(root) {
         rec('Plus longue distance', r.longest ? F.dist(r.longest.dist, 2) : '', r.longest),
         rec('Plus longue durée', r.longestTime ? F.hm(r.longestTime.moving) : '', r.longestTime),
         rec('Plus gros dénivelé', r.climb ? F.elev(r.climb.elev) : '', r.climb),
-        rec(sport === 'ride' ? 'Vitesse moyenne max. (≥ 20 km)' : 'Meilleure allure (≥ 5 km)', r.fastest ? F.speed(r.fastest.speed, r.fastest.sport) : '', r.fastest),
+        rec(sport === 'ride' || (r.fastest && r.fastest.sport === 'ride') ? 'Vitesse moyenne max. (≥ 20 km)' : 'Meilleure allure (≥ 5 km)', r.fastest ? F.speed(r.fastest.speed, r.fastest.sport) : '', r.fastest),
         rec('Semaine la plus chargée', r.bestWeek ? F.dist(r.bestWeek.dist, 1) : '', r.bestWeek && r.bestWeek.dist ? r.bestWeek.items[0] : null, r.bestWeek ? `Semaine du ${fmtDate(r.bestWeek.start, 'med')} · ${r.bestWeek.count} séances` : ''),
         rec('Mois le plus chargé', r.bestMonth ? F.dist(r.bestMonth.dist, 0) : '', r.bestMonth && r.bestMonth.dist ? r.bestMonth.items[0] : null, r.bestMonth ? new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(r.bestMonth.start) : '')
       )

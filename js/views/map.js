@@ -28,8 +28,13 @@ export function mapView(root) {
     layer = L.layerGroup().addTo(map);
     const bounds = [];
     for (const a of rows) {
-      const pts = decode(a.poly);
+      let pts = decode(a.poly);
       if (pts.length < 2) continue;
+      // beaucoup de tracés : on allège chaque ligne pour garder une carte fluide
+      if (rows.length > 400) {
+        const step = Math.ceil(pts.length / 120);
+        if (step > 1) pts = pts.filter((_, i) => i % step === 0 || i === pts.length - 1);
+      }
       L.polyline(pts, { color: colorBySport ? SPORTS[a.sport].color : '#fc4c02', weight: 2.5, opacity: rows.length > 80 ? 0.32 : 0.55, interactive: false }).addTo(layer);
       bounds.push(...pts);
     }

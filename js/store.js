@@ -27,6 +27,7 @@ async function run(store, mode, fn) {
       const req = fn(t.objectStore(store));
       t.oncomplete = () => resolve(req ? req.result : undefined);
       t.onerror = () => reject(t.error);
+      t.onabort = () => reject(t.error || new Error('abort'));
     });
   } catch {
     return undefined;

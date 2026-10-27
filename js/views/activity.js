@@ -120,6 +120,20 @@ export function activityModal(id, close) {
   document.body.append(back);
   modal.focus({ preventScroll: true });
 
+  // Balayage horizontal (tactile) : sortie suivante ou précédente, hors graphiques, carte et tableaux défilables.
+  let swipe = null;
+  modal.addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    swipe = e.touches.length === 1 && !e.target.closest('svg.chart,.leaflet-container,.scroll-x,input,select') ? { x: t.clientX, y: t.clientY, at: Date.now() } : null;
+  }, { passive: true });
+  modal.addEventListener('touchend', (e) => {
+    if (!swipe) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - swipe.x, dy = t.clientY - swipe.y;
+    if (Math.abs(dx) > 90 && Math.abs(dx) > Math.abs(dy) * 2 && Date.now() - swipe.at < 600) go(dx < 0 ? idx - 1 : idx + 1);
+    swipe = null;
+  }, { passive: true });
+
   // ----- carte & marqueur synchronisé avec les graphiques -----
   let map = null;
   let marker = null;

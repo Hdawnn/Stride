@@ -38,10 +38,11 @@ export function tools(root) {
     if (!(c.d > 0)) return;
     if (from === 'time') {
       const t = parseTime(time.value);
-      if (t) { c.t = t; pace.value = F.clock(t / (c.d / 1000)); }
+      // saisie en cours (« 1:3 » lu comme 63 s) : un temps plus rapide que 43 km/h est ignoré
+      if (t && c.d / t <= 12) { c.t = t; pace.value = F.clock(t / (c.d / 1000)); }
     } else if (from === 'pace') {
       const p = parseTime(pace.value);
-      if (p) { c.t = p * (c.d / 1000); time.value = F.clock(c.t); }
+      if (p && 1000 / p <= 12) { c.t = p * (c.d / 1000); time.value = F.clock(c.t); }
     } else {
       pace.value = F.clock(c.t / (c.d / 1000));
     }

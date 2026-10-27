@@ -50,3 +50,12 @@ test('URL de base derrière un proxy', () => {
   assert.equal(lib.baseUrl(req({ 'x-forwarded-proto': 'https' })), 'https://stride.test');
   assert.equal(lib.baseUrl({ headers: { host: 'localhost:3000' } }), 'http://localhost:3000');
 });
+
+test('cookie mal encodé : ignoré sans faire échouer la requête', () => {
+  const res = fakeRes();
+  lib.setSession(req(), res, { athlete: { id: 9 } });
+  const good = res.h['Set-Cookie'].split(';')[0];
+  const parsed = lib.cookies({ headers: { cookie: `autre=%E0%A4%A; ${good}` } });
+  assert.equal(parsed.autre, '%E0%A4%A');
+  assert.equal(lib.getSession({ headers: { cookie: `autre=%E0%A4%A; ${good}` } }).athlete.id, 9);
+});

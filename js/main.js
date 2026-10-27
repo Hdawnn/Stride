@@ -204,6 +204,9 @@ function shell() {
     )
   );
   viewEl = $('#view');
+  // hauteur de la barre du haut : les en-têtes de tableau collants se placent juste dessous
+  const top = $('.top');
+  if ('ResizeObserver' in window) new ResizeObserver(() => document.documentElement.style.setProperty('--top-h', `${top.offsetHeight}px`)).observe(top);
   renderFilter();
   updateStatus();
   updateBanner();
@@ -266,8 +269,12 @@ function loadingView() {
   ];
 }
 
+// Vrai quand les données ont changé pendant qu'une fiche d'activité masquait la page.
+let dirty = false;
+
 function render() {
   if (!viewEl) return;
+  dirty = false;
   tip.hide();
   const def = ROUTES[baseRoute] || ROUTES[''];
   $('#title').textContent = def.label;
@@ -304,6 +311,7 @@ function render() {
 
 function route(focus = false) {
   const m = location.hash.replace(/^#\/?/, '').split('/');
+  const wasOpen = Boolean(closeModal);
   closeModal?.();
   closeModal = null;
   if (m[0] === 'activite' && m[1]) {
@@ -311,22 +319,46 @@ function route(focus = false) {
     closeModal = activityModal(m[1], () => (location.hash = `#/${baseRoute}`));
     return;
   }
-  baseRoute = ROUTES[m[0]] ? m[0] : '';
+  const next = ROUTES[m[0]] ? m[0] : '';
+  // Fermeture d'une fiche : la page dessous est conservée telle quelle (défilement, recherche, filtres).
+  if (wasOpen && next === baseRoute && !dirty && viewEl.childElementCount) return;
+  baseRoute = next;
   render();
   window.scrollTo(0, 0);
   if (focus) viewEl.focus({ preventScroll: true });
 }
 
+const FOCUSABLE = 'input,select,textarea,button,a[href],[tabindex]';
+
+// Reconstruit l'interface (thème, unités…) en rendant le focus au même contrôle : indispensable au clavier.
 function refresh() {
   state.hrMaxAuto = estimateHrMax(state.all);
   prepare(state.all, profile());
   const hash = location.hash;
+  const active = document.activeElement;
+  const idx = viewEl && active && viewEl.contains(active) ? [...viewEl.querySelectorAll(FOCUSABLE)].indexOf(active) : -1;
   shell();
   if (hash.startsWith('#/activite')) route();
   else render();
+  if (idx >= 0) [...viewEl.querySelectorAll(FOCUSABLE)][idx]?.focus({ preventScroll: true });
 }
 
 // ---------- Données ----------
+// Empreinte des données affichées : sans changement, la fin d'une synchronisation ne redessine pas la page
+// (le focus, la saisie en cours et le défilement restent en place).
+const signature = (rows) => rows.reduce((s, a) => (s * 31 + (a.id % 99991) + a.dist + a.moving * 3 + a.name.length * 7) % 1e12, rows.length + profile().hrMax);
+
+// Redessine la page, ou la marque à redessiner si une fiche d'activité la recouvre.
+const redraw = () => (closeModal ? (dirty = true) : render());
+
+function announceNew(known) {
+  if (!known.size) return;
+  const fresh = state.all.filter((a) => !known.has(a.id));
+  const n = fresh.length;
+  if (!n) return;
+  toast(`${n} nouvelle${n > 1 ? 's' : ''} activité${n > 1 ? 's' : ''} synchronisée${n > 1 ? 's' : ''}`, 7000, { label: 'Voir', run: () => (location.hash = n === 1 ? `#/activite/${fresh[0].id}` : '#/activites') });
+}
+
 async function resync(full = false) {
   if (state.syncing) return;
   state.syncing = true;
@@ -334,11 +366,10 @@ async function resync(full = false) {
   state.syncLabel = 'Synchronisation…';
   updateStatus();
   updateBanner();
+  const known = new Set(state.all.map((a) => a.id));
+  const before = signature(state.all);
+  let changed = full;
   try {
-    if (full) {
-      state.details = new Map();
-      state.enrichment = null;
-    }
     let shown = false;
     const rows = await sync({
       full,
@@ -354,10 +385,16 @@ async function resync(full = false) {
         }
       },
     });
+    if (full) {
+      state.details = new Map();
+      state.enrichment = null;
+    }
     state.hrMaxAuto = estimateHrMax(rows);
     state.all = prepare(rows, profile());
     [state.gear, state.zones] = await Promise.all([loadGear(), loadZones()]);
     state.lastSync = Date.now();
+    changed = changed || shown || signature(state.all) !== before;
+    announceNew(known);
     if (full) toast('Synchronisation complète terminée.');
   } catch (e) {
     if (e instanceof AuthError) {
@@ -379,15 +416,16 @@ async function resync(full = false) {
   updateStatus();
   updateBanner();
   renderFilter();
-  if (!closeModal) render();
+  if (changed || !state.all.length) redraw();
   if (state.syncError) return;
+  const analysed = state.details.size;
   enrich(updateStatus).then(() => {
     updateStatus();
     if (state.enrichment && state.enrichment.state === 'auth') {
       state.authExpired = true;
       updateBanner();
     }
-    if (!closeModal && ['records', ''].includes(baseRoute)) render();
+    if (state.details.size !== analysed && ['records', ''].includes(baseRoute)) redraw();
   });
 }
 
@@ -395,6 +433,8 @@ async function start(session) {
   state.athlete = session.athlete;
   markConnected(true);
   await prepareCache(session.athlete ? session.athlete.id : null);
+  // demande au navigateur de ne pas purger le cache local (flux détaillés des sorties) quand l'espace manque
+  navigator.storage?.persist?.().catch(() => {});
   const [rows, det] = await Promise.all([loadCached(), loadDetails()]);
   state.details = new Map(det.map((d) => [d.id, d]));
   state.lastSync = await getLastSync();
@@ -409,10 +449,16 @@ async function start(session) {
 const GO = { d: '', a: 'activites', b: 'bilans', c: 'charge', r: 'records', m: 'carte', o: 'objectifs', u: 'outils', s: 'reglages', h: 'aide' };
 let goPending = 0;
 
+let shortcutsOpen = false;
+
 function openShortcuts() {
+  if (shortcutsOpen) return;
+  shortcutsOpen = true;
   const prev = document.activeElement;
   const close = () => {
+    shortcutsOpen = false;
     document.removeEventListener('keydown', onKey, true);
+    window.removeEventListener('hashchange', close);
     back.remove();
     if (prev && prev.isConnected) prev.focus();
   };
@@ -428,32 +474,35 @@ function openShortcuts() {
     h('table', { class: 'sc-table' }, h('tbody', null, SHORTCUTS.map(([keys, d]) => h('tr', null, h('td', null, keys.map((k) => h('span', { class: 'kbd' }, k))), h('td', null, d))))));
   const back = h('div', { class: 'pal-back', onclick: (e) => e.target === back && close() }, box);
   document.addEventListener('keydown', onKey, true);
+  window.addEventListener('hashchange', close);
   document.body.append(back);
   box.focus();
 }
 
 function shortcuts() {
   document.addEventListener('keydown', (e) => {
-    if (!viewEl) return;
+    // la saisie automatique du navigateur envoie parfois des événements sans touche
+    const key = typeof e.key === 'string' ? e.key : '';
+    if (!viewEl || !key) return;
     const typing = e.target.closest && e.target.closest('input,select,textarea,[contenteditable]');
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    if ((e.ctrlKey || e.metaKey) && key.toLowerCase() === 'k') {
       e.preventDefault();
       openSearch();
     } else if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      if (e.key === '/') {
+      if (key === '/') {
         e.preventDefault();
         openSearch();
-      } else if (e.key === '?') {
+      } else if (key === '?') {
         e.preventDefault();
         openShortcuts();
       } else if (goPending && Date.now() - goPending < 1200) {
         goPending = 0;
-        const target = GO[e.key.toLowerCase()];
+        const target = GO[key.toLowerCase()];
         if (target !== undefined) {
           e.preventDefault();
           location.hash = `#/${target}`;
         }
-      } else if (e.key === 'g') {
+      } else if (key === 'g') {
         goPending = Date.now();
       }
     }
@@ -477,7 +526,11 @@ async function boot() {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && viewEl && !state.syncing && navigator.onLine && state.lastSync && Date.now() - state.lastSync > 10 * 60 * 1000) resync(false);
   });
-  window.addEventListener('online', updateBanner);
+  window.addEventListener('online', () => {
+    updateBanner();
+    // retour du réseau : on rattrape la synchronisation ratée ou trop ancienne
+    if (viewEl && !state.syncing && (state.syncError || Date.now() - state.lastSync > 5 * 60 * 1000)) resync(false);
+  });
   window.addEventListener('offline', updateBanner);
   shortcuts();
   const session = await getSession();

@@ -55,7 +55,7 @@ export function insights(root) {
   const longest = monthBuckets(runs, 12).map((m) => ({ label: new Intl.DateTimeFormat('fr-FR', { month: 'short' }).format(m.start), value: Math.max(0, ...m.items.map((a) => a.dist)), tip: m.items.length ? `<b>${new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(m.start)}</b><br>Plus longue : ${F.dist(Math.max(...m.items.map((a) => a.dist)), 1)}` : '' }));
 
   put(root, 
-    card('Régularité', 'Temps d’activité par jour sur les 12 derniers mois', h('div', { class: 'scroll-x', tabindex: '0', role: 'region', 'aria-label': 'Calendrier d’activité (défilable)' }, calBox)),
+    card('Régularité', 'Temps d’activité par jour sur les 12 derniers mois · clique un jour pour ouvrir la sortie', h('div', { class: 'scroll-x', tabindex: '0', role: 'region', 'aria-label': 'Calendrier d’activité (défilable)' }, calBox)),
     h('div', { class: 'grid cols-2' },
       card('Volume mensuel', '12 derniers mois', monthBox),
       card(`Cumul annuel (${F.distUnit()})`, 'Compare ton année en cours aux précédentes', cumBox, legend(cum.map((c, i) => [String(c.year), YEAR_COLORS[i]])))
@@ -76,7 +76,14 @@ export function insights(root) {
   );
 
   requestAnimationFrame(() => {
-    calendarChart(calBox, { values, start, weeks: 53, keyOf: dayKey, format: (v) => `${F.hm(v)} d’activité` });
+    calendarChart(calBox, {
+      values, start, weeks: 53, keyOf: dayKey, format: (v) => `${F.hm(v)} d’activité`,
+      // un clic sur un jour ouvre la première sortie de la journée
+      onSelect: (k) => {
+        const a = acts.find((x) => dayKey(x.ts) === k);
+        if (a) location.hash = `#/activite/${a.id}`;
+      },
+    });
     barChart(monthBox, {
       height: 200, format: (v) => `${F.num(F.distVal(v), 0)} ${F.distUnit()}`, tickFormat: (v) => F.num(F.distVal(v)),
       data: months.map((m) => ({ label: new Intl.DateTimeFormat('fr-FR', { month: 'short' }).format(m.start), value: m.dist, tip: `<b>${new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(m.start)}</b><br>${F.dist(m.dist, 0)} · ${F.hm(m.moving)} · ${m.count} séances` })),
