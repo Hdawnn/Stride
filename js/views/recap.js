@@ -23,8 +23,31 @@ function bounds() {
   return { s, e: new Date(s.getFullYear(), s.getMonth() + 1, 1), ps: new Date(s.getFullYear(), s.getMonth() - 1, 1), pe: s, label: new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(s) };
 }
 
+// Calendrier du mois : une case par jour, pastilles par sport et distance.
+function calendarCard(b, items) {
+  const today = dayKey(new Date());
+  const first = startOfWeek(b.s);
+  const days = [];
+  for (let d = first; d < b.e || d.getDay() !== 1; d = addDays(d, 1)) days.push(d);
+  return card('Calendrier', null,
+    h('div', { class: 'cal-grid' },
+      ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map((n) => h('div', { class: 'cal-h' }, n)),
+      days.map((d) => {
+        const its = between(items, d, addDays(d, 1));
+        const dist = its.reduce((t, a) => t + a.dist, 0);
+        const out = d < b.s || d >= b.e;
+        return h(its.length && !out ? 'a' : 'div', { class: `cal-d${out ? ' out' : ''}${dayKey(d) === today ? ' today' : ''}`, href: its.length && !out ? `#/activite/${its[0].id}` : null, title: its.map((a) => a.name).join(', ') },
+          !out && h('span', { class: 'n' }, d.getDate()),
+          !out && its.length > 0 && h('span', { class: 'dots' }, its.slice(0, 4).map((a) => h('span', { class: 'dot', style: `background:${SPORTS[a.sport].color}` }))),
+          !out && its.length > 0 && h('span', { class: 'k' }, dist ? F.num(F.distVal(dist), 1) : F.hm(its.reduce((t, a) => t + a.moving, 0))));
+      })));
+}
+
 export function recap(root) {
   const all = visible();
+  const wrap = h('div', { class: 'view' });
+  const body = h('div', { class: 'view' });
+
   const draw = () => {
     const b = bounds();
     const items = between(all, b.s, b.e);
@@ -38,10 +61,9 @@ export function recap(root) {
     const bySport = Object.keys(SPORTS).map((s) => ({ s, ...totals(items.filter((a) => a.sport === s)) })).filter((x) => x.count);
     const top = [...items].sort((x, y) => (y.load || 0) - (x.load || 0)).slice(0, 3);
 
-    // série pour le graphique
     const buckets = [];
     if (kind === 'week') for (let i = 0; i < 7; i++) buckets.push({ label: ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'][i], s: addDays(b.s, i), e: addDays(b.s, i + 1) });
-    else if (kind === 'month') for (let d = new Date(b.s); d < b.e; d = addDays(d, 7)) buckets.push({ label: fmtDate(d, 'short'), s: d, e: d > addDays(b.e, -7) ? b.e : addDays(d, 7) });
+    else if (kind === 'month') for (let d = new Date(b.s); d < b.e; d = addDays(d, 7)) buckets.push({ label: fmtDate(d, 'short'), s: d, e: addDays(d, 7) > b.e ? b.e : addDays(d, 7) });
     else for (let m = 0; m < 12; m++) buckets.push({ label: new Intl.DateTimeFormat('fr-FR', { month: 'short' }).format(new Date(b.s.getFullYear(), m, 1)), s: new Date(b.s.getFullYear(), m, 1), e: new Date(b.s.getFullYear(), m + 1, 1) });
     const chart = h('div');
 
@@ -51,6 +73,23 @@ export function recap(root) {
       longest ? `Plus longue sortie : ${longest.name}, ${F.dist(longest.dist, 1)}` : '',
       p.dist ? `${t.dist >= p.dist ? '+' : '−'}${Math.abs(Math.round(((t.dist - p.dist) / p.dist) * 100))} % de distance ${cmp}` : '',
     ].filter(Boolean).join('\n');
+
+    // Un clic sur une barre descend d'un niveau : année → mois → semaine → activité du jour.
+    const dive = (k) => {
+      if (kind === 'year') {
+        const now = new Date();
+        offset = (k.s.getFullYear() - now.getFullYear()) * 12 + (k.s.getMonth() - now.getMonth());
+        kind = 'month';
+      } else if (kind === 'month') {
+        offset = Math.round((startOfWeek(k.s) - startOfWeek(new Date())) / (7 * 864e5));
+        kind = 'week';
+      } else {
+        const its = between(all, k.s, k.e);
+        if (its.length) location.hash = `#/activite/${its[0].id}`;
+        return;
+      }
+      build();
+    };
 
     body.replaceChildren(
       h('div', { class: 'card-head' },
@@ -70,8 +109,9 @@ export function recap(root) {
             kpi({ label: 'Dénivelé', value: F.num(F.elevVal(t.elev)), unit: F.elevUnit(), sub: delta(t.elev, p.elev, cmp) }),
             kpi({ label: 'Séances', value: t.count, sub: delta(t.count, p.count, cmp) })
           ),
+          kind === 'month' && calendarCard(b, items),
           h('div', { class: 'grid cols-32' },
-            card('Répartition', 'Distance par ' + (kind === 'week' ? 'jour' : kind === 'month' ? 'semaine' : 'mois'), chart),
+            card('Répartition', `Distance par ${kind === 'week' ? 'jour' : kind === 'month' ? 'semaine' : 'mois'} · clique une barre pour zoomer`, chart),
             card('Faits marquants', null,
               h('p', { style: 'margin-bottom:8px' }, h('b', null, activeDays), ` jour${activeDays > 1 ? 's' : ''} actif${activeDays > 1 ? 's' : ''}`),
               longest && h('p', { style: 'margin-bottom:8px' }, 'Plus longue sortie : ', h('a', { href: `#/activite/${longest.id}` }, longest.name), ` (${F.dist(longest.dist, 1)})`),
@@ -86,18 +126,23 @@ export function recap(root) {
       requestAnimationFrame(() =>
         barChart(chart, {
           height: 210, format: (v) => `${F.num(F.distVal(v), 1)} ${F.distUnit()}`, tickFormat: (v) => F.num(F.distVal(v)),
+          onSelect: (d) => dive(d.k),
           data: buckets.map((k) => {
             const its = between(items, k.s, k.e);
-            return { label: k.label, value: totals(its).dist, tip: `<b>${k.label}</b><br>${F.dist(totals(its).dist, 1)} · ${its.length} séance${its.length > 1 ? 's' : ''}` };
+            return { k, label: k.label, value: totals(its).dist, tip: `<b>${k.label}</b><br>${F.dist(totals(its).dist, 1)} · ${its.length} séance${its.length > 1 ? 's' : ''}` };
           }),
         })
       );
     }
   };
-  const body = h('div', { class: 'view' });
-  root.append(
-    h('div', { class: 'toolbar' }, seg([['week', 'Semaine'], ['month', 'Mois'], ['year', 'Année']], kind, (v) => { kind = v; offset = 0; draw(); })),
-    card(null, null, body)
-  );
-  draw();
+
+  const build = () => {
+    wrap.replaceChildren(
+      h('div', { class: 'toolbar' }, seg([['week', 'Semaine'], ['month', 'Mois'], ['year', 'Année']], kind, (v) => { kind = v; offset = 0; draw(); })),
+      card(null, null, body)
+    );
+    draw();
+  };
+  root.append(wrap);
+  build();
 }

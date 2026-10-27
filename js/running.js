@@ -73,25 +73,75 @@ export function bestEfforts(acts, details) {
   return out;
 }
 
-// Niveau actuel : meilleur VDOT sur les efforts (1 mile → semi) des 180 derniers jours ; sinon estimation sur sorties entières.
-export function currentVdot(acts, details, now = Date.now()) {
-  const since = now - 180 * 864e5;
-  let best = null;
+const D = 864e5;
+
+// Événements « niveau » : meilleurs efforts réels et compétitions (fiables), sorties entières (minorants).
+function vdotEvents(acts, details) {
+  const out = [];
   const byId = new Map(acts.map((a) => [a.id, a]));
   for (const d of details.values()) {
     const a = byId.get(d.id);
-    if (!a || a.ts < since) continue;
+    if (!a) continue;
     for (const b of d.best_efforts || []) {
       if (!b.elapsed_time || b.distance < 1609 || b.distance > 21100) continue;
-      const v = vdotOf(b.distance, b.elapsed_time);
-      if (!best || v > best.v) best = { v, from: a, effort: b, source: 'effort' };
+      out.push({ ts: a.ts, v: vdotOf(b.distance, b.elapsed_time), from: a, effort: b, source: 'effort' });
     }
   }
-  if (best) return best;
   for (const a of acts) {
-    if (a.sport !== 'run' || a.ts < since || a.dist < 3000 || a.dist > 25000 || !a.moving) continue;
-    const v = vdotOf(a.dist, a.moving);
-    if (!best || v > best.v) best = { v, from: a, effort: null, source: 'activity' };
+    if (a.sport !== 'run' || a.dist < 3000 || a.dist > 45000 || !a.moving) continue;
+    out.push({ ts: a.ts, v: vdotOf(a.dist, a.moving), from: a, effort: null, source: a.race ? 'race' : 'activity' });
   }
-  return best;
+  return out.filter((e) => e.v >= 20 && e.v <= 85);
+}
+
+const best = (list) => list.reduce((b, e) => (!b || e.v > b.v ? e : b), null);
+const strong = (e) => e.source !== 'activity';
+
+// Niveau actuel : meilleur effort (180 j) ou compétition (270 j) ; à défaut, meilleure sortie entière (120 j).
+export function currentVdot(acts, details, now = Date.now()) {
+  const ev = vdotEvents(acts, details);
+  return (
+    best(ev.filter((e) => (e.source === 'effort' && e.ts >= now - 180 * D) || (e.source === 'race' && e.ts >= now - 270 * D))) ||
+    best(ev.filter((e) => e.source === 'activity' && e.ts >= now - 120 * D))
+  );
+}
+
+// Évolution du niveau : meilleur VDOT glissant sur 90 jours, un point par mois.
+export function vdotTimeline(acts, details, months = 24, now = new Date()) {
+  const all = vdotEvents(acts, details);
+  // Mélanger mesures fiables et estimations (sorties entières, toujours plus lentes qu'un vrai effort) fausserait la courbe :
+  // dès que 3 mois ont des mesures fiables, on n'utilise qu'elles.
+  const reliable = all.filter(strong);
+  const monthsWith = new Set(reliable.map((e) => new Date(e.ts).getFullYear() * 12 + new Date(e.ts).getMonth())).size;
+  const ev = monthsWith >= 3 ? reliable : all;
+  const out = [];
+  out.estimated = monthsWith < 3;
+  for (let i = months - 1; i >= 0; i--) {
+    const end = new Date(now.getFullYear(), now.getMonth() - i + 1, 0, 23, 59).getTime();
+    const win = ev.filter((e) => e.ts <= end && e.ts > end - 90 * D);
+    const e = best(win.filter(strong)) || best(win);
+    if (e) out.push({ x: Math.min(end, now.getTime()), y: e.v });
+  }
+  return out;
+}
+
+export const riegel = (t1, d1, d2) => t1 * (d2 / d1) ** 1.06;
+
+// Plan d'allure : temps par tronçon (unitM) pour un temps total visé. strategy : even | negative | positive.
+export function pacingPlan(distM, totalSec, strategy = 'even', unitM = 1000) {
+  const n = Math.ceil(distM / unitM - 1e-9);
+  const lens = Array.from({ length: n }, (_, i) => (i < n - 1 ? unitM : distM - unitM * (n - 1)));
+  const w = lens.map((_, i) => {
+    const f = n > 1 ? i / (n - 1) : 0.5;
+    return strategy === 'negative' ? 1.02 - 0.04 * f : strategy === 'positive' ? 0.98 + 0.04 * f : 1;
+  });
+  const raw = lens.reduce((t, l, i) => t + (l / unitM) * w[i], 0);
+  const base = totalSec / raw;
+  let cum = 0;
+  return lens.map((len, i) => {
+    const pace = base * w[i];
+    const t = pace * (len / unitM);
+    cum += t;
+    return { n: i + 1, len, pace, time: t, cum };
+  });
 }

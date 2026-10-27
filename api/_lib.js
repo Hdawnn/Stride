@@ -104,8 +104,23 @@ async function tokenRequest(params) {
       ...params,
     }),
   });
-  if (!r.ok) throw new Error(`Strava OAuth ${r.status}`);
+  if (!r.ok) throw Object.assign(new Error(`Strava OAuth ${r.status}`), { status: r.status });
   return r.json();
+}
+
+// Protège les actions d'écriture (déconnexion) contre les requêtes inter-sites.
+function sameOrigin(req) {
+  const site = req.headers['sec-fetch-site'];
+  if (site && site !== 'same-origin' && site !== 'none') return false;
+  const origin = req.headers.origin;
+  if (origin) {
+    try {
+      return new URL(origin).host === req.headers.host;
+    } catch {
+      return false;
+    }
+  }
+  return true;
 }
 
 module.exports = {
@@ -119,6 +134,7 @@ module.exports = {
   cookies,
   getSession,
   redirect,
+  sameOrigin,
   send,
   setSession,
   tokenRequest,

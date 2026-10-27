@@ -22,7 +22,16 @@ module.exports = async (req, res) => {
 
   try {
     if (session.expires_at < Date.now() / 1000 + 60) {
-      const t = await tokenRequest({ grant_type: 'refresh_token', refresh_token: session.refresh_token });
+      let t;
+      try {
+        t = await tokenRequest({ grant_type: 'refresh_token', refresh_token: session.refresh_token });
+      } catch (e) {
+        if (e.status === 400 || e.status === 401) {
+          clearSession(req, res);
+          return send(res, 401, { error: 'Autorisation Strava révoquée ou expirée.' });
+        }
+        throw e;
+      }
       session = { ...session, access_token: t.access_token, refresh_token: t.refresh_token, expires_at: t.expires_at };
       setSession(req, res, session);
     }
@@ -35,7 +44,7 @@ module.exports = async (req, res) => {
       clearSession(req, res);
       return send(res, 401, { error: 'Session Strava expirée.' });
     }
-    for (const name of ['x-ratelimit-usage', 'x-ratelimit-limit']) {
+    for (const name of ['x-ratelimit-usage', 'x-ratelimit-limit', 'x-readratelimit-usage', 'x-readratelimit-limit']) {
       const v = r.headers.get(name);
       if (v) res.setHeader(name, v);
     }

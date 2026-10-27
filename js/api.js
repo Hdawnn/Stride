@@ -3,7 +3,12 @@ import * as store from './store.js';
 
 export class AuthError extends Error {}
 
-export const rate = { u15: 0, uDay: 0 };
+// Incrémenter quand le format des données en cache change : le cache est alors reconstruit.
+export const SCHEMA = 3;
+const DAY = 864e5;
+
+// Quotas Strava (lecture) lus dans les en-têtes de chaque réponse.
+export const rate = { u15: 0, uDay: 0, l15: 100, lDay: 1000, windowMs: 15 * 60 * 1000 };
 
 export async function getSession() {
   try {
@@ -15,26 +20,45 @@ export async function getSession() {
   }
 }
 
-export async function strava(path, params = {}) {
-  const q = new URLSearchParams({ path, ...params });
-  const r = await fetch(`/api/strava?${q}`, { credentials: 'same-origin' });
-  const usage = r.headers.get('x-ratelimit-usage');
+function readRate(r) {
+  const usage = r.headers.get('x-readratelimit-usage') || r.headers.get('x-ratelimit-usage');
+  const limit = r.headers.get('x-readratelimit-limit') || r.headers.get('x-ratelimit-limit');
   if (usage) {
     const [a, b] = usage.split(',').map(Number);
     rate.u15 = a || 0;
     rate.uDay = b || 0;
   }
+  if (limit) {
+    const [a, b] = limit.split(',').map(Number);
+    if (a) rate.l15 = a;
+    if (b) rate.lDay = b;
+  }
+}
+
+async function request(path, params) {
+  const q = new URLSearchParams({ path, ...params });
+  const r = await fetch(`/api/strava?${q}`, { credentials: 'same-origin' });
+  readRate(r);
   if (r.status === 401) throw new AuthError('Session expirée');
   if (r.status === 429) {
-    rate.u15 = 100;
+    rate.u15 = rate.l15;
     throw Object.assign(new Error('Limite de requêtes Strava atteinte : réessaie dans quelques minutes.'), { rateLimited: true });
   }
   if (!r.ok) throw Object.assign(new Error(`Erreur Strava (${r.status})`), { status: r.status });
   return r.json();
 }
 
-export async function logout() {
-  await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+// Une requête à la fois : évite que deux appels renouvellent le jeton en parallèle.
+let chain = Promise.resolve();
+export function strava(path, params = {}) {
+  const run = () => request(path, params);
+  const p = chain.then(run, run);
+  chain = p.then(() => {}, () => {});
+  return p;
+}
+
+export async function logout(revoke = false) {
+  await fetch(`/api/logout${revoke ? '?revoke=1' : ''}`, { method: 'POST', credentials: 'same-origin' }).catch(() => {});
 }
 
 export const loadCached = () => store.all('activities');
@@ -43,22 +67,48 @@ export const loadDetails = () => store.all('details');
 export async function resetCache() {
   await store.clear('activities');
   await store.clear('details');
-  await store.metaSet('gear', null);
-  await store.metaSet('zones', null);
+  for (const k of ['gear', 'zones', 'lastFull']) await store.metaSet(k, null);
 }
 
-// Synchronisation incrémentale : seules les activités plus récentes que le cache sont demandées.
+// Reconstruit le cache si le format a changé ou si un autre athlète s'est connecté sur ce navigateur.
+export async function prepareCache(athleteId) {
+  if ((await store.metaGet('schema')) !== SCHEMA) {
+    await resetCache();
+    await store.metaSet('schema', SCHEMA);
+  }
+  if (athleteId != null) {
+    const prev = await store.metaGet('athleteId');
+    if (prev != null && prev !== athleteId) await resetCache();
+    await store.metaSet('athleteId', athleteId);
+  }
+}
+
+// Synchronisation : incrémentale (nouvelles activités) ; toutes les 3 jours, relecture complète de la liste
+// pour répercuter les suppressions et les modifications d'anciennes activités.
 export async function sync({ full = false, onProgress = () => {} } = {}) {
   if (full) await resetCache();
   const cached = full ? [] : await store.all('activities');
+  const lastFull = (await store.metaGet('lastFull')) || 0;
+  const reconcile = full || !cached.length || Date.now() - lastFull > 3 * DAY;
   const latest = cached.reduce((m, a) => Math.max(m, a.ts), 0);
-  const after = latest ? Math.floor(latest / 1000) - 2 * 86400 : 0;
+  const after = !reconcile && latest ? Math.floor(latest / 1000) - 2 * 86400 : 0;
   const fresh = [];
-  for (let page = 1; ; page++) {
+  for (let page = 1; page <= 200; page++) {
     const rows = await strava('/athlete/activities', { per_page: 200, page, ...(after ? { after } : {}) });
-    fresh.push(...rows.map(normalize));
-    onProgress(cached.length + fresh.length);
+    fresh.push(...rows.map(normalize).filter((a) => Number.isFinite(a.ts)));
+    onProgress((reconcile ? 0 : cached.length) + fresh.length, fresh);
     if (rows.length < 200) break;
+  }
+  if (reconcile) {
+    const keep = new Set(fresh.map((a) => a.id));
+    const gone = cached.filter((a) => !keep.has(a.id)).map((a) => a.id);
+    if (gone.length) {
+      await store.removeMany('activities', gone);
+      await store.removeMany('details', gone);
+    }
+    if (fresh.length) await store.putMany('activities', fresh);
+    await store.metaSet('lastFull', Date.now());
+    return fresh;
   }
   if (fresh.length) await store.putMany('activities', fresh);
   const map = new Map(cached.map((a) => [a.id, a]));
@@ -68,11 +118,13 @@ export async function sync({ full = false, onProgress = () => {} } = {}) {
 
 export async function loadGear() {
   const meta = await store.metaGet('gear');
-  if (meta && Date.now() - meta.at < 864e5) return meta.gear;
+  if (meta && Date.now() - meta.at < DAY) return meta.gear;
   try {
     const a = await strava('/athlete');
     const gear = {};
-    [...(a.shoes || []), ...(a.bikes || [])].forEach((g) => (gear[g.id] = { name: g.name || [g.brand_name, g.model_name].filter(Boolean).join(' ') || g.id, retired: g.retired }));
+    const add = (list, kind) => (list || []).forEach((g) => (gear[g.id] = { kind, name: g.name || [g.brand_name, g.model_name].filter(Boolean).join(' ') || g.id, retired: g.retired, km: Math.round((g.distance || 0) / 1000) }));
+    add(a.shoes, 'shoe');
+    add(a.bikes, 'bike');
     await store.metaSet('gear', { at: Date.now(), gear });
     return gear;
   } catch (e) {
@@ -84,7 +136,7 @@ export async function loadGear() {
 // Zones de FC définies dans Strava (nécessite profile:read_all).
 export async function loadZones() {
   const meta = await store.metaGet('zones');
-  if (meta && Date.now() - meta.at < 7 * 864e5) return meta.zones;
+  if (meta && Date.now() - meta.at < 7 * DAY) return meta.zones;
   try {
     const z = await strava('/athlete/zones');
     const zones = z && z.heart_rate && z.heart_rate.zones && z.heart_rate.zones.length >= 4 ? z.heart_rate.zones : null;
@@ -101,13 +153,16 @@ const slim = (d, extra = {}) => ({
   full: true,
   description: d.description || '',
   calories: d.calories || 0,
-  splits_metric: d.splits_metric || [],
+  device: d.device_name || '',
+  gear: d.gear && d.gear.name ? d.gear.name : '',
+  splits_metric: (d.splits_metric || []).map((s) => ({ split: s.split, moving_time: s.moving_time, elapsed_time: s.elapsed_time, average_speed: s.average_speed, average_heartrate: s.average_heartrate || 0, elevation_difference: s.elevation_difference || 0 })),
+  laps: (d.laps || []).map((l) => ({ i: l.lap_index, d: l.distance, t: l.moving_time, e: l.elapsed_time, v: l.average_speed, hr: l.average_heartrate || 0, mhr: l.max_heartrate || 0, cad: l.average_cadence || 0, elev: l.total_elevation_gain || 0 })),
   best_efforts: (d.best_efforts || []).map((b) => ({ name: b.name, distance: b.distance, elapsed_time: b.elapsed_time, pr_rank: b.pr_rank || null })),
   poly: (d.map && (d.map.polyline || d.map.summary_polyline)) || '',
   ...extra,
 });
 
-// Détail d'une activité (meilleurs efforts, splits). Utilisé par l'analyse approfondie.
+// Détail d'une activité (meilleurs efforts, tours, splits). Utilisé aussi par l'analyse approfondie.
 export async function fetchDetail(id) {
   const d = await strava(`/activities/${id}`);
   const prev = await store.get('details', id);
@@ -116,14 +171,14 @@ export async function fetchDetail(id) {
   return out;
 }
 
-// Détail + flux (FC, altitude, vitesse…) d'une activité, mis en cache.
+// Détail + flux (FC, altitude, vitesse, GPS, pente…) d'une activité, mis en cache.
 export async function activityDetail(act) {
   let det = await store.get('details', act.id);
   if (!det || !det.full) det = await fetchDetail(act.id);
   if (!det.streams) {
-    let flat = {};
+    const flat = {};
     try {
-      const streams = await strava(`/activities/${act.id}/streams`, { keys: 'time,distance,heartrate,altitude,velocity_smooth,cadence,watts', key_by_type: 'true' });
+      const streams = await strava(`/activities/${act.id}/streams`, { keys: 'time,distance,heartrate,altitude,velocity_smooth,cadence,watts,latlng,grade_smooth', key_by_type: 'true', series_type: 'distance', resolution: 'medium' });
       for (const [k, v] of Object.entries(streams || {})) if (v && v.data) flat[k] = v.data;
     } catch (e) {
       if (e instanceof AuthError || e.rateLimited) throw e;

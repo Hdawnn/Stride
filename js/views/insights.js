@@ -46,8 +46,16 @@ export function insights(root) {
   const eff = efficiencySeries(acts);
   const effBox = h('div');
 
+  // Course à pied : répartition des distances et plus longue sortie par mois
+  const runs = acts.filter((a) => a.sport === 'run');
+  const distBox = h('div');
+  const longBox = h('div');
+  const BINS = [['< 5 km', 0, 5], ['5–8', 5, 8], ['8–12', 8, 12], ['12–16', 12, 16], ['16–21', 16, 21], ['21–30', 21, 30], ['30+', 30, Infinity]];
+  const distBins = BINS.map(([label, lo, hi]) => ({ label, value: runs.filter((a) => a.dist / 1000 >= lo && a.dist / 1000 < hi).length }));
+  const longest = monthBuckets(runs, 12).map((m) => ({ label: new Intl.DateTimeFormat('fr-FR', { month: 'short' }).format(m.start), value: Math.max(0, ...m.items.map((a) => a.dist)), tip: m.items.length ? `<b>${new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(m.start)}</b><br>Plus longue : ${F.dist(Math.max(...m.items.map((a) => a.dist)), 1)}` : '' }));
+
   root.append(
-    card('Régularité', 'Temps d’activité par jour sur les 12 derniers mois', h('div', { class: 'scroll-x' }, calBox)),
+    card('Régularité', 'Temps d’activité par jour sur les 12 derniers mois', h('div', { class: 'scroll-x', tabindex: '0', role: 'region', 'aria-label': 'Calendrier d’activité (défilable)' }, calBox)),
     h('div', { class: 'grid cols-2' },
       card('Volume mensuel', '12 derniers mois', monthBox),
       card(`Cumul annuel (${F.distUnit()})`, 'Compare ton année en cours aux précédentes', cumBox, legend(cum.map((c, i) => [String(c.year), YEAR_COLORS[i]])))
@@ -61,6 +69,9 @@ export function insights(root) {
       card('Répartition de l’intensité', `D’après la FC moyenne de chaque sortie (FCmax ${profile().hrMax}) — approximation`, binTot ? binBox : empty('Aucune donnée de fréquence cardiaque.'))
     ),
     eff.length > 2 && card('Efficacité aérobie (course)', 'Vitesse (m/min) par battement de cœur, moyenne mensuelle. Une hausse indique que tu cours plus vite à la même FC.', effBox),
+    runs.length > 4 && h('div', { class: 'grid cols-2' },
+      card('Distances de course', 'Nombre de sorties par tranche de distance (km)', distBox),
+      card('Plus longue sortie par mois', 'Course à pied, 12 derniers mois', longBox)),
     gearCard(acts)
   );
 
@@ -84,6 +95,10 @@ export function insights(root) {
       donut(binBox, { slices: bins.map((b) => ({ label: b.label, color: b.color, value: b.sec })), format: F.hm, center: [`${Math.round(((bins[0].sec + bins[1].sec) / binTot) * 100)} %`, 'sous 80 % FCmax'] });
       binBox.append(h('ul', null, bins.map((b) => h('li', null, h('span', { class: 'dot', style: `background:${b.color}` }), `${b.label} `, h('span', { class: 'muted' }, b.hint), h('b', null, `${Math.round((b.sec / binTot) * 100)} %`)))));
     }
+    if (runs.length > 4) {
+      barChart(distBox, { height: 180, format: (v) => `${v} sorties`, tickFormat: (v) => v, data: distBins });
+      barChart(longBox, { height: 180, format: (v) => `${F.num(F.distVal(v), 1)} ${F.distUnit()}`, tickFormat: (v) => F.num(F.distVal(v)), data: longest });
+    }
     if (eff.length > 2) {
       lineChart(effBox, { height: 200, series: [{ name: 'Efficacité', color: '#2f80ed', points: eff, area: true }], xFormat: (t) => new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit' }).format(new Date(t)), yFormat: (v) => v.toFixed(2).replace('.', ',') });
     }
@@ -94,15 +109,22 @@ function gearCard(acts) {
   const map = new Map();
   for (const a of acts) if (a.gear) map.set(a.gear, (map.get(a.gear) || 0) + a.dist);
   if (!map.size) return null;
-  const rows = [...map.entries()].sort((a, b) => b[1] - a[1]);
-  const max = rows[0][1];
-  return card('Équipement', 'Kilométrage cumulé par chaussures / vélo (les chaussures s’usent vers 600–800 km)',
-    rows.map(([id, d]) => {
+  const rows = [...map.entries()]
+    .map(([id, d]) => {
       const g = state.gear[id];
-      const warn = g && !/Gravel|Canyon|vélo|bike/i.test(g.name) && d > 700000;
+      // Strava cumule aussi les kilomètres saisis à la main : on retient la plus grande des deux valeurs.
+      return { id, g, km: Math.max(d / 1000, (g && g.km) || 0), shoe: g ? g.kind === 'shoe' : id[0] === 'g' };
+    })
+    .sort((x, y) => y.km - x.km);
+  const max = rows[0].km || 1;
+  return card('Équipement', 'Kilométrage cumulé par paire de chaussures et par vélo (les chaussures s’usent vers 600–800 km)',
+    rows.map(({ id, g, km, shoe }) => {
+      const warn = shoe && km > 700;
       return h('div', { style: 'margin-bottom:12px' },
-        h('div', { style: 'display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px' }, h('b', null, g ? g.name : id), h('span', { class: 'num' }, F.dist(d, 0), warn && h('span', { class: 'pill warn', style: 'margin-left:8px' }, 'À remplacer ?'))),
-        h('div', { class: 'bar-track' }, h('div', { class: 'bar-fill', style: `width:${(d / max) * 100}%` })));
+        h('div', { style: 'display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px;gap:8px' },
+          h('b', null, g ? g.name : id, g && g.retired && h('span', { class: 'pill ok', style: 'margin-left:8px' }, 'Retiré')),
+          h('span', { class: 'num' }, F.dist(km * 1000, 0), warn && h('span', { class: 'pill warn', style: 'margin-left:8px' }, 'À remplacer ?'))),
+        h('div', { class: 'bar-track' }, h('div', { class: 'bar-fill', style: `width:${(km / max) * 100}%;${warn ? 'background:var(--warn)' : ''}` })));
     })
   );
 }

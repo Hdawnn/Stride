@@ -3,12 +3,14 @@ import { addDays, clamp, dayKey, daysInYear, dayOfYear, startOfDay, startOfWeek,
 
 export function normalize(a) {
   const type = a.sport_type || a.type || 'Workout';
+  const sport = groupOf(type);
   const local = String(a.start_date_local || a.start_date || '').replace('Z', '');
+  const ll = Array.isArray(a.start_latlng) && a.start_latlng.length === 2 ? a.start_latlng : null;
   return {
     id: a.id,
     name: a.name || 'Sans titre',
     type,
-    sport: groupOf(type),
+    sport,
     ts: Date.parse(local),
     dist: a.distance || 0,
     moving: a.moving_time || 0,
@@ -26,6 +28,12 @@ export function normalize(a) {
     prs: a.pr_count || 0,
     trainer: Boolean(a.trainer),
     commute: Boolean(a.commute),
+    lat: ll ? ll[0] : null,
+    lng: ll ? ll[1] : null,
+    // workout_type Strava : course 1 = compétition, 2 = sortie longue, 3 = séance ; vélo 11 = compétition, 12 = séance
+    race: (sport === 'run' && a.workout_type === 1) || (sport === 'ride' && a.workout_type === 11),
+    workout: (sport === 'run' && a.workout_type === 3) || (sport === 'ride' && a.workout_type === 12),
+    cadence: a.average_cadence ? (sport === 'run' ? a.average_cadence * 2 : a.average_cadence) : 0,
   };
 }
 
@@ -60,10 +68,15 @@ export function fitnessSeries(acts, now = new Date()) {
   }
   const kc = 1 - Math.exp(-1 / 42);
   const ka = 1 - Math.exp(-1 / 7);
-  let ctl = 0, atl = 0;
+  const start = startOfDay(new Date(first));
+  // Point de départ = charge moyenne des 28 premiers jours : sans cela, un historique court (ou récemment
+  // synchronisé) ferait apparaître une fatigue artificielle puisque la forme part de zéro.
+  let warm = 0;
+  for (let i = 0; i < 28; i++) warm += byDay.get(dayKey(addDays(start, i))) || 0;
+  let ctl = warm / 28, atl = warm / 28;
   const out = [];
   const end = startOfDay(now);
-  for (let d = startOfDay(new Date(first)); d <= end; d = addDays(d, 1)) {
+  for (let d = start; d <= end; d = addDays(d, 1)) {
     const load = byDay.get(dayKey(d)) || 0;
     out.push({ t: d.getTime(), load, ctl, atl, tsb: ctl - atl });
     ctl += (load - ctl) * kc;
@@ -283,7 +296,7 @@ export function zoneBounds(zones, hrMax) {
 export function timeInZones(hr, time, bounds) {
   const out = bounds.map(() => 0);
   for (let i = 1; i < hr.length; i++) {
-    const dt = Math.min(30, (time[i] ?? i) - (time[i - 1] ?? i - 1));
+    const dt = Math.min(60, (time[i] ?? i) - (time[i - 1] ?? i - 1));
     if (!(dt > 0) || !hr[i]) continue;
     const z = bounds.findIndex((b) => hr[i] >= b.min && hr[i] < b.max);
     if (z >= 0) out[z] += dt;
@@ -309,4 +322,56 @@ export function decoupling(st) {
   if (acc[0].n < 20 || acc[1].n < 20) return null;
   const e = acc.map((x) => x.v / x.n / (x.h / x.n));
   return { pct: ((e[0] - e[1]) / e[0]) * 100 };
+}
+
+// ---------- Séances intenses, parcours similaires, allure ajustée au dénivelé ----------
+export const isHard = (a, hrMax) => a.race || a.workout || (a.hr > 0 && a.hr / hrMax >= 0.84 && a.moving >= 900);
+
+export function haversine(lat1, lng1, lat2, lng2) {
+  const r = Math.PI / 180;
+  const dLat = (lat2 - lat1) * r, dLng = (lng2 - lng1) * r;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(a));
+}
+
+// Sorties du même sport, partant du même endroit (≤ 300 m) pour une distance proche (±12 %).
+export function similarRoutes(a, all) {
+  if (a.lat == null || !a.dist) return [];
+  return all.filter(
+    (b) => b.id !== a.id && b.sport === a.sport && b.lat != null && b.dist > 0 && Math.abs(b.dist - a.dist) / a.dist <= 0.12 && haversine(a.lat, a.lng, b.lat, b.lng) <= 300
+  );
+}
+
+// Coût énergétique relatif de la course selon la pente (Minetti et al. 2002), pente en fraction.
+export function gapFactor(grade) {
+  const g = clamp(grade, -0.3, 0.3);
+  const c = 155.4 * g ** 5 - 30.4 * g ** 4 - 43.3 * g ** 3 + 46.3 * g ** 2 + 19.5 * g + 3.6;
+  return c / 3.6;
+}
+
+// Vitesse ajustée au dénivelé (m/s) d'une sortie à partir de ses flux ; null si les flux manquent.
+export function gapSpeed(st) {
+  const { time, distance, grade_smooth: grade } = st || {};
+  if (!time || !distance || !grade || time.length < 10) return null;
+  let adj = 0, t = 0;
+  for (let i = 1; i < time.length; i++) {
+    const dt = time[i] - time[i - 1], dd = distance[i] - distance[i - 1];
+    if (!(dt > 0) || dt > 60 || dd / dt < 0.5) continue;
+    adj += dd * gapFactor(grade[i] / 100);
+    t += dt;
+  }
+  return t > 60 ? adj / t : null;
+}
+
+// Records récents : meilleurs efforts « PR » de Strava et activités ayant battu des records.
+export function recentPRs(acts, details, days = 90, now = Date.now()) {
+  const since = now - days * 864e5;
+  const byId = new Map(acts.map((a) => [a.id, a]));
+  const out = [];
+  for (const d of details.values()) {
+    const a = byId.get(d.id);
+    if (!a || a.ts < since) continue;
+    for (const b of d.best_efforts || []) if (b.pr_rank === 1 && b.elapsed_time) out.push({ act: a, name: b.name, t: b.elapsed_time, d: b.distance });
+  }
+  return out.sort((x, y) => y.act.ts - x.act.ts);
 }

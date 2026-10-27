@@ -3,15 +3,16 @@
 import { AuthError, fetchDetail, rate } from './api.js';
 import { state } from './state.js';
 
-const RESERVE_15 = 75;
-const RESERVE_DAY = 850;
+// Réserve : on s'arrête à 75 % du quota 15 min et 85 % du quota journalier pour garder de la marge à l'usage manuel.
+const reserve15 = () => Math.floor(rate.l15 * 0.75);
+const reserveDay = () => Math.floor(rate.lDay * 0.85);
 let running = false;
 let cancelled = false;
 
 export const cancelEnrich = () => (cancelled = true);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const nextWindow = () => Math.ceil((Date.now() + 1000) / 900000) * 900000;
+const nextWindow = () => Math.ceil((Date.now() + 1000) / rate.windowMs) * rate.windowMs;
 
 export async function enrich(onUpdate) {
   if (running || !state.settings.enrich) return;
@@ -28,14 +29,14 @@ export async function enrich(onUpdate) {
     set({ state: todo.length ? 'running' : 'done', done, total });
     for (const a of todo) {
       if (cancelled || !state.settings.enrich) break;
-      if (rate.u15 >= RESERVE_15) {
+      if (rate.u15 >= reserve15()) {
         const until = nextWindow();
         set({ state: 'waiting', until });
         while (Date.now() < until && !cancelled) await sleep(2000);
         rate.u15 = 0;
         if (cancelled) break;
       }
-      if (rate.uDay >= RESERVE_DAY) {
+      if (rate.uDay >= reserveDay()) {
         set({ state: 'daily', done, total });
         return;
       }
@@ -45,7 +46,10 @@ export async function enrich(onUpdate) {
         done++;
         set({ state: 'running', done, total });
       } catch (e) {
-        if (e instanceof AuthError) return;
+        if (e instanceof AuthError) {
+          set({ state: 'auth' });
+          return;
+        }
         if (e.rateLimited) {
           await sleep(20000);
           continue;

@@ -1,12 +1,13 @@
-import { between, fitnessSeries, formAdvice, goalProgress, streaks, totals, weekBuckets } from '../analytics.js';
+import { between, fitnessSeries, formAdvice, goalProgress, recentPRs, streaks, totals, weekBuckets } from '../analytics.js';
 import { barChart, sparkline } from '../charts.js';
 import { nextSession } from '../coach.js';
-import { currentVdot } from '../running.js';
+import { buildPlan, currentPlanWeek } from '../plan.js';
+import { EFFORTS, currentVdot, timeForVdot } from '../running.js';
 import * as F from '../format.js';
 import { SPORTS } from '../sports.js';
 import { state, visible } from '../state.js';
 import { activityItem, card, delta, empty, kpi, legend, progress } from '../ui.js';
-import { addDays, dayKey, fmtDate, h, startOfWeek } from '../util.js';
+import { addDays, dayKey, fmtDate, h, startOfDay, startOfWeek } from '../util.js';
 
 export function formCard() {
   const series = fitnessSeries(state.all);
@@ -60,7 +61,7 @@ function weekStrip(acts) {
     const items = between(acts, d, addDays(d, 1));
     const dist = items.reduce((t, a) => t + a.dist, 0);
     const future = d > now;
-    return h('div', { class: `wday ${dayKey(d) === today ? 'today' : ''} ${future ? 'future' : ''}`, title: items.map((a) => a.name).join(', ') },
+    return h(items.length ? 'a' : 'div', { class: `wday ${dayKey(d) === today ? 'today' : ''} ${future ? 'future' : ''}`, href: items.length ? `#/activite/${items[0].id}` : null, title: items.map((a) => a.name).join(', ') },
       h('span', { class: 'wn' }, names[i]),
       h('span', { class: 'wd' }, d.getDate()),
       h('span', { class: 'wdots' }, items.slice(0, 3).map((a) => h('span', { class: 'dot', style: `background:${SPORTS[a.sport].color}` }))),
@@ -68,9 +69,35 @@ function weekStrip(acts) {
   }));
 }
 
+function raceCard() {
+  const r = state.settings.race;
+  if (!r) return null;
+  const date = new Date(`${r.date}T00:00:00`);
+  const days = Math.round((date - startOfDay(new Date())) / 864e5);
+  if (days < 0) return null;
+  const vdot = currentVdot(state.all, state.details);
+  const pred = vdot ? timeForVdot(vdot.v, r.distance) : null;
+  return card(r.name, fmtDate(date, 'full'),
+    h('div', { style: 'display:flex;align-items:baseline;gap:10px;flex-wrap:wrap' },
+      h('span', { style: 'font-size:34px;font-weight:850;letter-spacing:-.03em' }, days === 0 ? 'Jour J' : `J−${days}`),
+      h('span', { class: 'muted' }, [F.dist(r.distance, r.distance % 1000 ? 1 : 0), r.target ? `objectif ${F.clock(r.target)}` : pred ? `niveau actuel ${F.clock(pred)}` : ''].filter(Boolean).join(' · '))),
+    h('p', { style: 'margin-top:8px;font-size:13px' }, h('a', { href: '#/objectifs' }, 'Voir le plan d’entraînement →')));
+}
+
+function prCard() {
+  const prs = recentPRs(state.all, state.details, 90).slice(0, 5);
+  if (!prs.length) return null;
+  return card('Records récents', 'Meilleurs efforts battus ces 90 derniers jours',
+    prs.map((p) => h('a', { class: 'item', href: `#/activite/${p.act.id}` },
+      h('div', null, h('div', { class: 't' }, `🏅 ${(EFFORTS.find((e) => e.name === p.name) || { label: p.name }).label} en ${F.clock(p.t)}`), h('div', { class: 's' }, `${fmtDate(p.act.ts, 'short')} · ${p.act.name}`)),
+      h('div', { class: 'r' }, F.speed(p.d / p.t, 'run')))));
+}
+
 function coachCard() {
   const vdot = currentVdot(state.all, state.details);
-  const s = nextSession(state.all, vdot);
+  const race = state.settings.race;
+  const plan = race ? buildPlan({ race, acts: state.all, vdot }) : null;
+  const s = nextSession(state.all, vdot, new Date(), currentPlanWeek(plan));
   if (!s) return null;
   return card('Séance conseillée aujourd’hui', 'Règles simples d’après ta fraîcheur, tes derniers jours et ta semaine',
     h('div', { class: `callout ${s.kind}` }, h('b', null, s.title), h('span', null, s.detail)),
@@ -91,6 +118,7 @@ export function dashboard(root) {
   const weeks = weekBuckets(acts, 12);
   const sp = (f) => sparkline(weeks.map(f));
 
+  const side = Boolean(state.settings.race) || recentPRs(state.all, state.details, 90).length > 0;
   const volume = (() => {
     const box = h('div');
     const used = [...new Set(weeks.flatMap((w) => Object.keys(w.bySport)))];
@@ -118,13 +146,12 @@ export function dashboard(root) {
       kpi({ label: 'Dénivelé (semaine)', value: F.num(F.elevVal(cur.elev)), unit: F.elevUnit(), sub: delta(cur.elev, prev.elev), spark: sp((w) => w.elev) }),
       kpi({ label: 'Séances (semaine)', value: cur.count, sub: delta(cur.count, prev.count), spark: sp((w) => w.count) })
     ),
-    h('div', { class: 'grid cols-32' },
-      h('div', { class: 'stack' }, card('Cette semaine', null, weekStrip(acts)), card('Volume hebdomadaire', '12 dernières semaines', volume)),
-      h('div', { class: 'stack' }, formCard(), coachCard())
-    ),
-    h('div', { class: 'grid cols-32' },
-      card('Dernières activités', null, acts.slice(0, 6).map(activityItem), h('div', { class: 'more' }, h('a', { class: 'btn sm', href: '#/activites' }, 'Toutes les activités'))),
-      h('div', { class: 'stack' }, regularityCard(acts), goalsCard(state.all))
+    h('div', { class: 'grid cols-32', style: 'align-items:start' },
+      h('div', { class: 'stack' },
+        card('Cette semaine', null, weekStrip(acts)),
+        card('Volume hebdomadaire', '12 dernières semaines', volume),
+        card('Dernières activités', null, acts.slice(0, side ? 9 : 7).map(activityItem), h('div', { class: 'more' }, h('a', { class: 'btn sm', href: '#/activites' }, 'Toutes les activités')))),
+      h('div', { class: 'stack' }, formCard(), coachCard(), raceCard(), prCard(), regularityCard(acts), goalsCard(state.all))
     )
   );
 }

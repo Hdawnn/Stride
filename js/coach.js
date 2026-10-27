@@ -1,7 +1,7 @@
 // Suggestion de la prochaine séance : règles simples et transparentes (pas de promesse médicale).
 import { trainingPaces } from './running.js';
 import * as F from './format.js';
-import { between, fitnessSeries } from './analytics.js';
+import { between, fitnessSeries, isHard } from './analytics.js';
 import { profile } from './state.js';
 
 const median = (a) => {
@@ -13,7 +13,7 @@ const median = (a) => {
 const range = (p, sport) => `${F.speed(p.slow, sport, false)}–${F.speed(p.fast, sport, false)} /${F.distUnit()}`;
 const isoWeek = (d) => Math.floor((d - new Date(d.getFullYear(), 0, 1)) / (7 * 864e5));
 
-export function nextSession(acts, vdot, now = new Date()) {
+export function nextSession(acts, vdot, now = new Date(), planWeek = null) {
   if (!acts.length) return null;
   const day = 864e5;
   const { hrMax } = profile();
@@ -30,7 +30,7 @@ export function nextSession(acts, vdot, now = new Date()) {
   const mine = recent.filter((a) => a.sport === sport);
   const avg = median(mine.map((a) => a.moving)) || 2700;
   const longest = Math.max(...mine.map((a) => a.moving));
-  const hard = (a) => a.hr && a.hr / hrMax >= 0.84 && a.moving >= 900;
+  const hard = (a) => isHard(a, hrMax);
   const hard7 = acts.filter((a) => a.ts >= now - 7 * day && hard(a));
   const lastHard = acts.find(hard);
   const sinceHard = lastHard ? Math.floor((now - lastHard.ts) / day) : 99;
@@ -53,8 +53,17 @@ export function nextSession(acts, vdot, now = new Date()) {
   if (sinceAny >= 3) {
     return { kind: 'good', title: 'Reprise en endurance', detail: `${dur(avg * 0.85)} faciles pour relancer la machine${paces ? `, ${range(paces.easy, 'run')}` : ''}.`, why };
   }
+  if (planWeek && sport === 'run' && longSince >= 5 && wd >= 4 && !planWeek.race) {
+    return { kind: 'good', title: 'Sortie longue du plan', detail: `≈ ${planWeek.long} km à allure facile${paces ? ` (${range(paces.easy, 'run')})` : ''}, comme prévu cette semaine.`, why: [...why, `Phase du plan : ${planWeek.phase.toLowerCase()}`] };
+  }
   if (longSince >= 8 && wd >= 4) {
     return { kind: 'good', title: 'Sortie longue', detail: `${dur(Math.min(longest * 1.1, avg * 1.9))} à allure facile, sans forcer${paces ? ` (${range(paces.easy, 'run')})` : ''}.`, why: [...why, `Dernière sortie longue il y a ${longSince >= 99 ? 'longtemps' : longSince + ' jours'}`] };
+  }
+  if (planWeek && planWeek.recovery) {
+    return { kind: 'good', title: 'Endurance facile', detail: `Semaine allégée du plan : ${dur(avg * 0.85)} faciles${paces ? ` (${range(paces.easy, 'run')})` : ''}.`, why };
+  }
+  if (planWeek && sport === 'run' && hard7.length === 0 && last.tsb >= -15) {
+    return { kind: 'good', title: 'Séance clé du plan', detail: planWeek.key, why: [...why, `Phase : ${planWeek.phase.toLowerCase()}`] };
   }
   if (hard7.length === 0 && last.tsb >= -15) {
     const threshold = isoWeek(now) % 2 === 0;

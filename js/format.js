@@ -9,7 +9,7 @@ export const MI = 1609.344;
 
 export const distUnit = () => (imperial ? 'mi' : 'km');
 export const distVal = (m) => (imperial ? m / MI : m / KM);
-export const dist = (m, d = 1) => `${distVal(m).toFixed(d)} ${distUnit()}`;
+export const dist = (m, d = 1) => `${num(distVal(m), d)} ${distUnit()}`;
 export const elevUnit = () => (imperial ? 'ft' : 'm');
 export const elevVal = (m) => (imperial ? m * 3.28084 : m);
 export const elev = (m) => `${Math.round(elevVal(m)).toLocaleString('fr-FR')} ${elevUnit()}`;
@@ -45,7 +45,7 @@ export function speed(ms, sport, withUnit = true) {
   }
   if (kind === 'swim') return `${clock(100 / ms)}${withUnit ? ' /100 m' : ''}`;
   const v = imperial ? (ms * 3.6) / 1.609344 : ms * 3.6;
-  return `${v.toFixed(1)}${withUnit ? ` ${imperial ? 'mph' : 'km/h'}` : ''}`;
+  return `${num(v, 1)}${withUnit ? ` ${imperial ? 'mph' : 'km/h'}` : ''}`;
 }
 
 export const speedLabel = (sport) => (paceKind(sport) === 'speed' ? 'Vitesse' : 'Allure');

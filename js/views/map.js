@@ -13,7 +13,8 @@ export function mapView(root) {
   const base = visible().filter((a) => a.poly);
   if (!base.length) return root.append(card('Carte', null, empty('Aucun tracé GPS disponible.')));
   const info = h('span', { class: 'muted' });
-  const el = h('div', { class: 'map' });
+  const dark = document.documentElement.dataset.theme === 'dark' || (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const el = h('div', { class: `map heat${dark ? ' dark' : ''}` });
   let handle = null;
   let layer = null;
 
@@ -28,7 +29,7 @@ export function mapView(root) {
     for (const a of rows) {
       const pts = decode(a.poly);
       if (pts.length < 2) continue;
-      L.polyline(pts, { color: colorBySport ? SPORTS[a.sport].color : '#fc4c02', weight: 2.5, opacity: rows.length > 80 ? 0.28 : 0.5, interactive: false }).addTo(layer);
+      L.polyline(pts, { color: colorBySport ? SPORTS[a.sport].color : '#fc4c02', weight: 2.5, opacity: rows.length > 80 ? 0.32 : 0.55, interactive: false }).addTo(layer);
       bounds.push(...pts);
     }
     info.textContent = `${rows.length} tracé${rows.length > 1 ? 's' : ''} · ${F.dist(rows.reduce((s, a) => s + a.dist, 0), 0)}`;
