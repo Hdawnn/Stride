@@ -4,7 +4,7 @@ import { SPORTS } from '../sports.js';
 import { saveSettings, state } from '../state.js';
 import { card, progress } from '../ui.js';
 import { raceSection } from './race.js';
-import { h } from '../util.js';
+import { h, put } from '../util.js';
 
 const unitKm = (km) => (F.isImperial() ? km * 1.609344 : km);
 const toKm = (v) => (F.isImperial() ? v / 1.609344 : v);
@@ -65,7 +65,7 @@ export function goals(root, { rerender } = {}) {
     );
   };
 
-  root.append(
+  put(root, 
     raceSection(),
     h('p', { class: 'muted' }, 'Le trait vertical sur la barre indique où tu devrais en être aujourd’hui pour tenir l’objectif de façon régulière.'),
     h('div', { class: 'grid cols-3' }, ['run', 'ride', 'swim'].map(block))

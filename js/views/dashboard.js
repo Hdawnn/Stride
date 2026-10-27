@@ -6,8 +6,9 @@ import { buildPlan, currentPlanWeek } from '../plan.js';
 import { EFFORTS, currentVdot, timeForVdot } from '../running.js';
 import { SPORTS } from '../sports.js';
 import { state, visible } from '../state.js';
-import { activityItem, card, empty, legend, progress, topo } from '../ui.js';
-import { addDays, dayKey, fmtDate, h, icon, startOfDay, startOfWeek } from '../util.js';
+import { pref, setPref } from '../prefs.js';
+import { activityItem, card, empty, labelWithHelp, legend, progress, topo } from '../ui.js';
+import { addDays, dayKey, fmtDate, h, icon, put, startOfDay, startOfWeek } from '../util.js';
 
 export function formCard() {
   const series = fitnessSeries(state.all);
@@ -26,9 +27,9 @@ export function formCard() {
     'Forme du jour',
     'Toutes disciplines confondues',
     h('div', { class: 'trio', style: 'margin-bottom:16px' },
-      stat('Fitness', Math.round(last.ctl), `${last.ctl - wk.ctl >= 0 ? '+' : '−'}${F.num(Math.abs(last.ctl - wk.ctl), 1)} sur 7 j`),
-      stat('Fatigue', Math.round(last.atl), 'charge 7 j'),
-      stat('Fraîcheur', `${last.tsb > 0 ? '+' : ''}${Math.round(last.tsb)}`, 'fitness − fatigue')
+      stat(labelWithHelp('Fitness', 'ctl'), Math.round(last.ctl), `${last.ctl - wk.ctl >= 0 ? '+' : '−'}${F.num(Math.abs(last.ctl - wk.ctl), 1)} sur 7 j`),
+      stat(labelWithHelp('Fatigue', 'atl'), Math.round(last.atl), 'charge 7 j'),
+      stat(labelWithHelp('Fraîcheur', 'tsb'), `${last.tsb > 0 ? '+' : ''}${Math.round(last.tsb)}`, 'fitness − fatigue')
     ),
     h('div', { class: `callout ${adv.tone}` }, h('b', null, adv.title), h('span', null, adv.text), adv.flags.length > 0 && h('ul', null, adv.flags.map((f) => h('li', null, f)))),
     h('p', { class: 'muted', style: 'font-size:12.5px;margin-top:12px' }, h('a', { href: '#/charge' }, 'Détails de la charge d’entraînement →'))
@@ -104,6 +105,31 @@ function coachCard(s) {
     h('p', { class: 'muted', style: 'font-size:12.5px;margin-top:12px' }, s.why.join(' · ')));
 }
 
+// Guide de démarrage : disparaît quand toutes les étapes sont faites ou sur demande.
+function onboardingCard() {
+  if (pref('onboardDone', false)) return null;
+  const g = state.settings.goals || {};
+  const steps = [
+    { label: 'Fixe ta prochaine course', hint: 'Plan semaine par semaine', href: '#/objectifs', done: Boolean(state.settings.race) },
+    { label: 'Définis tes objectifs de kilomètres', hint: 'Annuels et mensuels', href: '#/objectifs', done: ['run', 'ride', 'swim'].some((k) => g[k] && g[k].year > 0) },
+    { label: 'Vérifie ta FC max', hint: state.hrMaxAuto ? `Estimée à ${state.hrMaxAuto} bpm` : 'Pour des zones précises', href: '#/reglages', done: state.settings.hrMax > 0 },
+    { label: 'Ouvre l’une de tes sorties', hint: 'Carte, zones, parcours similaires', href: `#/activite/${state.all[0].id}`, done: pref('seenActivity', false) },
+  ];
+  const done = steps.filter((s) => s.done).length;
+  if (done === steps.length) {
+    setPref('onboardDone', true);
+    return null;
+  }
+  const c = card('Pour bien démarrer', `${done} étape${done > 1 ? 's' : ''} sur ${steps.length}`,
+    progress(done / steps.length),
+    h('div', { class: 'onboard-steps', style: 'margin-top:14px' }, steps.map((s) =>
+      h('a', { class: `ob-step${s.done ? ' done' : ''}`, href: s.href },
+        h('span', { class: 'tick-c', html: s.done ? icon('check', 14) : '' }),
+        h('span', null, s.label, h('small', null, s.hint))))),
+    h('div', { class: 'more', style: 'padding-top:12px' }, h('button', { class: 'btn sm', type: 'button', onclick: () => { setPref('onboardDone', true); c.remove(); } }, 'Masquer ce guide')));
+  return c;
+}
+
 function regularityCard(acts) {
   const st = streaks(acts);
   const last30 = acts.filter((a) => a.ts >= Date.now() - 30 * 864e5);
@@ -157,7 +183,7 @@ function hero(acts, coach) {
 export function dashboard(root) {
   const acts = visible();
   if (!acts.length) {
-    root.append(card('Aucune activité', null, empty('Aucune activité dans cette discipline.')));
+    put(root, card('Aucune activité', null, empty('Aucune activité dans cette discipline.')));
     return;
   }
   const weeks = weekBuckets(acts, 12);
@@ -188,8 +214,9 @@ export function dashboard(root) {
     return h('div', null, box, legend(used.map((s) => [SPORTS[s].label, SPORTS[s].color])));
   })();
 
-  root.append(
+  put(root, 
     hero(acts, coach),
+    ...[onboardingCard()].filter(Boolean),
     h('div', { class: 'grid cols-32', style: 'align-items:start' },
       h('div', { class: 'stack' },
         card('Cette semaine', null, weekStrip(acts)),

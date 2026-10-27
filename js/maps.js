@@ -36,3 +36,57 @@ export async function createMap(el, opts = {}) {
   }).addTo(map);
   return { L, map };
 }
+
+const EXPAND_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+
+// Bouton « agrandir » : mode 'full' = plein écran, 'tall' = carte plus haute sur toute la largeur.
+export function addExpand(L, map, el, mode = 'full') {
+  const cls = mode === 'full' ? 'map-full' : 'map-tall';
+  let onKey = null;
+  let btn;
+  let slot = null;
+  const off = () => set(false);
+  const set = (on) => {
+    // plein écran : la carte passe sous <body> (un parent animé ou flouté piégerait position: fixed)
+    if (mode === 'full' && on && !slot) {
+      slot = document.createComment('map');
+      el.replaceWith(slot);
+      document.body.append(el);
+    } else if (mode === 'full' && !on && slot) {
+      if (slot.parentNode) slot.replaceWith(el);
+      else el.remove();
+      slot = null;
+    }
+    el.classList.toggle(cls, on);
+    btn.title = btn.ariaLabel = on ? 'Réduire la carte' : 'Agrandir la carte';
+    btn.setAttribute('aria-label', btn.title);
+    if (on && mode === 'full') {
+      window.addEventListener('hashchange', off);
+      onKey = (e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          set(false);
+        }
+      };
+      document.addEventListener('keydown', onKey, true);
+    } else if (onKey) {
+      document.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('hashchange', off);
+      onKey = null;
+    }
+    setTimeout(() => map.invalidateSize(), 60);
+  };
+  const Ctl = L.Control.extend({
+    onAdd() {
+      btn = L.DomUtil.create('button', 'map-fs');
+      btn.type = 'button';
+      btn.innerHTML = EXPAND_SVG;
+      btn.title = 'Agrandir la carte';
+      btn.setAttribute('aria-label', 'Agrandir la carte');
+      L.DomEvent.disableClickPropagation(btn);
+      L.DomEvent.on(btn, 'click', () => set(!el.classList.contains(cls)));
+      return btn;
+    },
+  });
+  new Ctl({ position: 'topright' }).addTo(map);
+}

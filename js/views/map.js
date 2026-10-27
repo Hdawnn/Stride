@@ -1,17 +1,18 @@
 import * as F from '../format.js';
-import { createMap } from '../maps.js';
+import { addExpand, createMap } from '../maps.js';
+import { pref, setPref } from '../prefs.js';
 import { decode } from '../polyline.js';
 import { SPORTS } from '../sports.js';
 import { visible } from '../state.js';
 import { card, empty, seg } from '../ui.js';
-import { h } from '../util.js';
+import { h, put } from '../util.js';
 
-let period = 365;
-let colorBySport = false;
+let period = pref('mapPeriod', 365);
+let colorBySport = pref('mapColor', false);
 
 export function mapView(root) {
   const base = visible().filter((a) => a.poly);
-  if (!base.length) return root.append(card('Carte', null, empty('Aucun tracé GPS disponible.')));
+  if (!base.length) return put(root, card('Carte', null, empty('Aucun tracé GPS disponible.')));
   const info = h('span', { class: 'muted' });
   const dark = document.documentElement.dataset.theme === 'dark' || (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
   const el = h('div', { class: `map heat${dark ? ' dark' : ''}` });
@@ -36,13 +37,13 @@ export function mapView(root) {
     if (bounds.length) map.fitBounds(L.latLngBounds(bounds), { padding: [20, 20] });
   };
 
-  root.append(
+  put(root, 
     card(null, null,
       h('div', { class: 'card-head', style: 'margin-bottom:12px' },
         h('div', null, h('b', null, 'Heatmap personnelle'), h('div', { style: 'font-size:13px' }, info)),
         h('div', { class: 'toolbar' },
-          seg([[30, '30 j'], [90, '90 j'], [365, '12 mois'], [0, 'Tout']], period, (v) => { period = v; draw(); }),
-          seg([[false, 'Orange'], [true, 'Par sport']], colorBySport, (v) => { colorBySport = v; draw(); })
+          seg([[30, '30 j'], [90, '90 j'], [365, '12 mois'], [0, 'Tout']], period, (v) => { period = v; setPref('mapPeriod', v); draw(); }),
+          seg([[false, 'Orange'], [true, 'Par sport']], colorBySport, (v) => { colorBySport = v; setPref('mapColor', v); draw(); })
         )
       ),
       el,
@@ -52,6 +53,7 @@ export function mapView(root) {
   createMap(el)
     .then((m) => {
       handle = m;
+      addExpand(m.L, m.map, el, 'full');
       m.map.setView([46.6, 2.4], 6);
       draw();
     })

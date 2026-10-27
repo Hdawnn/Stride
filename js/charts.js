@@ -27,6 +27,20 @@ export const tip = {
     tipEl().hidden = true;
   },
 };
+// Survol à la souris, effleurement et glissement au doigt (le défilement vertical reste possible).
+function onPoint(el, handler, leave) {
+  el.style.touchAction = 'pan-y';
+  el.addEventListener('pointermove', handler);
+  el.addEventListener('pointerdown', handler);
+  const end = (e) => {
+    if (e.pointerType === 'touch') {
+      clearTimeout(el._t);
+      el._t = setTimeout(() => leave(e), 2600);
+    } else leave(e);
+  };
+  el.addEventListener('pointerleave', end);
+  el.addEventListener('pointercancel', end);
+}
 const ttRow = (color, name, value) => `<div class="tt-r"><span class="dot" style="background:${color}"></span>${esc(name)}<b>${esc(value)}</b></div>`;
 
 // Rend `render(largeur, premierDessin)` dans le conteneur et le redessine quand sa largeur change.
@@ -43,7 +57,7 @@ function mount(container, render) {
     const el = render(w, first);
     if (el.setAttribute && !el.getAttribute('aria-label')) {
       const t = container.closest('.card')?.querySelector('h2, .card-h');
-      el.setAttribute('aria-label', (t && t.textContent) || 'Graphique');
+      el.setAttribute('aria-label', ((t && (t.firstChild ? t.firstChild.textContent : t.textContent)) || 'Graphique').trim());
     }
     container.replaceChildren(el);
   };
@@ -151,8 +165,7 @@ export function barChart(container, { data, height = 200, format = (v) => v, tic
       if (i % every === 0 && (data.length - 1 - i >= every || i === data.length - 1 || every === 1)) g.append(s('text', { x: cx, y: height - 7, class: 'tick', 'text-anchor': 'middle' }, d.label));
       const hit = s('rect', { x: m.l + bw * i, y: m.t, width: bw, height: ih, fill: 'transparent' });
       const html = d.tip || `<div class="tt-h">${esc(d.label)}</div><div class="tt-r"><b style="margin:0;padding:0">${esc(format(d.value))}</b></div>`;
-      hit.addEventListener('mousemove', (e) => tip.show(html, e.clientX, e.clientY));
-      hit.addEventListener('mouseleave', tip.hide);
+      onPoint(hit, (e) => tip.show(html, e.clientX, e.clientY), tip.hide);
       if (onSelect) {
         hit.style.cursor = 'pointer';
         hit.addEventListener('click', () => onSelect(d, i));
@@ -167,7 +180,7 @@ export function barChart(container, { data, height = 200, format = (v) => v, tic
 
 // ---------- Courbes ----------
 // series: [{name,color,points:[{x,y}],area?,dash?,width?}]
-export function lineChart(container, { series, height = 220, xFormat = (x) => x, yFormat = (v) => v, xTicks, yMin, yMax, zeroLine, tipX, yInvert, onHover, smooth, endDot }) {
+export function lineChart(container, { series, height = 220, xFormat = (x) => x, yFormat = (v) => v, xTicks, yMin, yMax, zeroLine, tipX, yInvert, onHover, smooth, endDot, bands }) {
   mount(container, (w, first) => {
     const m = { t: 14, r: 14, b: 26, l: 46 };
     const iw = w - m.l - m.r, ih = height - m.t - m.b;
@@ -188,6 +201,14 @@ export function lineChart(container, { series, height = 220, xFormat = (x) => x,
     for (const t of ticksOf(rng)) {
       svg.append(s('line', { x1: m.l, x2: w - m.r, y1: Y(t), y2: Y(t), class: 'grid' }));
       svg.append(s('text', { x: m.l - 8, y: Y(t) + 3.5, class: 'tick', 'text-anchor': 'end' }, yFormat(t)));
+    }
+    // Bandes de référence (ex. zone de fraîcheur optimale), tracées derrière les courbes.
+    for (const b of bands || []) {
+      const lo = Math.max(b.from, rng.lo), hi = Math.min(b.to, rng.hi);
+      if (hi <= lo) continue;
+      const y1 = Math.min(Y(lo), Y(hi)), y2 = Math.max(Y(lo), Y(hi));
+      svg.append(s('rect', { x: m.l, y: y1, width: iw, height: y2 - y1, fill: b.color, 'fill-opacity': 0.1 }));
+      if (b.label) svg.append(s('text', { x: w - m.r - 6, y: y1 + 12, class: 'tick', 'text-anchor': 'end', style: `fill:${b.color};font-weight:600` }, b.label));
     }
     if (zeroLine && rng.lo < 0 && rng.hi > 0) svg.append(s('line', { x1: m.l, x2: w - m.r, y1: Y(0), y2: Y(0), class: 'zero' }));
     const nt = Math.max(2, Math.min(6, Math.floor(iw / 90)));
@@ -216,7 +237,7 @@ export function lineChart(container, { series, height = 220, xFormat = (x) => x,
     const dots = series.map((sr) => s('circle', { r: 4.5, fill: sr.color, stroke: 'var(--surface)', 'stroke-width': 2, visibility: 'hidden' }));
     svg.append(cross, ...dots);
     const hit = s('rect', { x: m.l, y: m.t, width: iw, height: ih, fill: 'transparent' });
-    hit.addEventListener('mousemove', (e) => {
+    const move = (e) => {
       const rect = svg.getBoundingClientRect();
       const xv = x0 + ((e.clientX - rect.left - m.l) / iw) * (x1 - x0);
       let html = `<div class="tt-h">${esc((tipX || xFormat)(xv))}</div>`;
@@ -238,13 +259,14 @@ export function lineChart(container, { series, height = 220, xFormat = (x) => x,
         cross.setAttribute('visibility', 'visible');
       }
       tip.show(html, e.clientX, e.clientY);
-    });
-    hit.addEventListener('mouseleave', () => {
+    };
+    const leave = () => {
       tip.hide();
       onHover?.(null);
       cross.setAttribute('visibility', 'hidden');
       dots.forEach((d) => d.setAttribute('visibility', 'hidden'));
-    });
+    };
+    onPoint(hit, move, leave);
     svg.append(hit);
     return svg;
   });
@@ -277,8 +299,7 @@ export function calendarChart(container, { values, start, weeks, format, keyOf }
         const v = values.get(keyOf(d)) || 0;
         const lvl = v ? Math.ceil((v / max) * 4) : 0;
         const rect = s('rect', { x: left + c * cell, y: top + r * cell, width: cell - gap, height: cell - gap, rx: 4, class: `cal l${lvl}` });
-        rect.addEventListener('mousemove', (e) => tip.show(`<div class="tt-h">${esc(dayFmt.format(d))}</div><div class="tt-r"><b style="margin:0;padding:0">${v ? esc(format(v)) : 'Repos'}</b></div>`, e.clientX, e.clientY));
-        rect.addEventListener('mouseleave', tip.hide);
+        onPoint(rect, (e) => tip.show(`<div class="tt-h">${esc(dayFmt.format(d))}</div><div class="tt-r"><b style="margin:0;padding:0">${v ? esc(format(v)) : 'Repos'}</b></div>`, e.clientX, e.clientY), tip.hide);
         svg.append(rect);
       }
     }
@@ -307,8 +328,7 @@ export function donut(container, { slices, size = 156, center, format = (v) => v
       const path = live.length === 1
         ? s('circle', { cx: 50, cy: 50, r: R, fill: 'none', stroke: sl.color, 'stroke-width': W, class: 'donut-arc' })
         : s('path', { class: 'donut-arc', d: `M${x0},${y0}A${R},${R} 0 ${frac * Math.PI * 2 - gap > Math.PI ? 1 : 0} 1 ${x1},${y1}`, fill: 'none', stroke: sl.color, 'stroke-width': W, 'stroke-linecap': 'round' });
-      path.addEventListener('mousemove', (e) => tip.show(`<div class="tt-h">${esc(sl.label)}</div><div class="tt-r"><b style="margin:0;padding:0">${esc(format(sl.value))} · ${Math.round(frac * 100)} %</b></div>`, e.clientX, e.clientY));
-      path.addEventListener('mouseleave', tip.hide);
+      onPoint(path, (e) => tip.show(`<div class="tt-h">${esc(sl.label)}</div><div class="tt-r"><b style="margin:0;padding:0">${esc(format(sl.value))} · ${Math.round(frac * 100)} %</b></div>`, e.clientX, e.clientY), tip.hide);
       svg.append(path);
       a0 = a1;
     }

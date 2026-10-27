@@ -1,16 +1,19 @@
-import { AuthError, getSession, loadCached, loadDetails, loadGear, loadZones, prepareCache, sync } from './api.js';
+import { AuthError, getLastSync, getSession, loadCached, loadDetails, loadGear, loadZones, prepareCache, sync } from './api.js';
 import { prepare } from './analytics.js';
 import { tip } from './charts.js';
 import { enrich } from './enrich.js';
+import { exportCsv } from './export.js';
 import { openPalette } from './palette.js';
+import { setPref } from './prefs.js';
 import { SPORTS } from './sports.js';
 import { estimateHrMax, profile, saveSettings, state } from './state.js';
 import { animateCounts, seg, topo } from './ui.js';
-import { $, $$, fmtDate, h, icon, toast } from './util.js';
+import { $, $$, fmtDate, h, icon, relTime, toast, typo } from './util.js';
 import { activities } from './views/activities.js';
 import { activityModal } from './views/activity.js';
 import { dashboard } from './views/dashboard.js';
 import { goals } from './views/goals.js';
+import { help, SHORTCUTS } from './views/help.js';
 import { insights } from './views/insights.js';
 import { load } from './views/load.js';
 import { mapView } from './views/map.js';
@@ -31,6 +34,7 @@ const ROUTES = {
   objectifs: { label: 'Objectifs', nofilter: true, icon: 'target', group: 'Préparation', view: goals, sub: () => 'Ta prochaine course, ton plan et tes kilomètres' },
   outils: { label: 'Outils', nofilter: true, icon: 'calc', group: 'Préparation', view: tools, sub: () => 'Allures, équivalences et zones de fréquence' },
   reglages: { label: 'Réglages', nofilter: true, icon: 'sliders', group: 'Compte', view: settings, sub: () => 'Profil, affichage et données' },
+  aide: { label: 'Aide', nofilter: true, icon: 'help', group: 'Compte', view: help, sub: () => 'Prise en main, glossaire, raccourcis et questions fréquentes' },
 };
 const PRIMARY = ['', 'activites', 'bilans', 'records'];
 
@@ -135,6 +139,9 @@ function openSearch() {
       { label: 'Synchroniser maintenant', run: () => resync(false) },
       { label: 'Tout resynchroniser depuis Strava', run: () => resync(true) },
       { label: 'Changer de thème (automatique, clair, sombre)', run: cycleTheme },
+      { label: 'Exporter mes activités en CSV', run: () => exportCsv() },
+      { label: 'Basculer entre kilomètres et miles', run: () => { saveSettings({ units: state.settings.units === 'metric' ? 'imperial' : 'metric' }); refresh(); } },
+      { label: 'Afficher les raccourcis clavier', run: openShortcuts },
     ],
   });
 }
@@ -211,13 +218,22 @@ function renderFilter() {
   const key = opts.map(([v]) => v).join('|');
   const cur = box.firstChild;
   if (cur && cur.dataset.key === key) return cur.set(state.sport);
-  box.replaceChildren(seg(opts, state.sport, (v) => { state.sport = v; render(); }));
+  box.replaceChildren(seg(opts, state.sport, (v) => { state.sport = v; setPref('sport', v); render(); }));
 }
 
 function updateStatus() {
-  const html = state.syncing ? `<span class="spin">${icon('refresh', 16)}</span> ${state.syncLabel}` : '';
-  $$('#sync, #sync-top').forEach((el) => (el.innerHTML = html));
-  $('#refresh-btn')?.classList.toggle('busy', state.syncing);
+  const html = state.syncing
+    ? `<span class="spin">${icon('refresh', 16)}</span> ${state.syncLabel}`
+    : state.lastSync ? `<span title="Dernière synchronisation avec Strava">${icon('check', 14)} Synchronisé ${relTime(state.lastSync)}</span>` : '';
+  const side = $('#sync');
+  if (side) side.innerHTML = html;
+  const top = $('#sync-top');
+  if (top) top.innerHTML = state.syncing ? html : '';
+  const rb = $('#refresh-btn');
+  if (rb) {
+    rb.classList.toggle('busy', state.syncing);
+    rb.title = state.lastSync ? `Synchroniser avec Strava (dernière synchro ${relTime(state.lastSync)})` : 'Synchroniser avec Strava';
+  }
   const e = state.enrichment;
   const box = $('#enrich');
   if (!box) return;
@@ -283,9 +299,10 @@ function render() {
   void viewEl.offsetWidth;
   viewEl.classList.add('enter');
   animateCounts(viewEl);
+  typo(viewEl);
 }
 
-function route() {
+function route(focus = false) {
   const m = location.hash.replace(/^#\/?/, '').split('/');
   closeModal?.();
   closeModal = null;
@@ -297,6 +314,7 @@ function route() {
   baseRoute = ROUTES[m[0]] ? m[0] : '';
   render();
   window.scrollTo(0, 0);
+  if (focus) viewEl.focus({ preventScroll: true });
 }
 
 function refresh() {
@@ -379,12 +397,39 @@ async function start(session) {
   await prepareCache(session.athlete ? session.athlete.id : null);
   const [rows, det] = await Promise.all([loadCached(), loadDetails()]);
   state.details = new Map(det.map((d) => [d.id, d]));
+  state.lastSync = await getLastSync();
   state.hrMaxAuto = estimateHrMax(rows);
   state.all = prepare(rows, profile());
   shell();
   route();
   if (session.offline) return;
   resync();
+}
+
+const GO = { d: '', a: 'activites', b: 'bilans', c: 'charge', r: 'records', m: 'carte', o: 'objectifs', u: 'outils', s: 'reglages', h: 'aide' };
+let goPending = 0;
+
+function openShortcuts() {
+  const prev = document.activeElement;
+  const close = () => {
+    document.removeEventListener('keydown', onKey, true);
+    back.remove();
+    if (prev && prev.isConnected) prev.focus();
+  };
+  const onKey = (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+    }
+  };
+  const box = h('div', { class: 'pal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Raccourcis clavier', tabindex: '-1', style: 'padding:22px 24px' },
+    h('h2', { style: 'font-size:18px;letter-spacing:-.03em;margin-bottom:10px' }, 'Raccourcis clavier'),
+    h('table', { class: 'sc-table' }, h('tbody', null, SHORTCUTS.map(([keys, d]) => h('tr', null, h('td', null, keys.map((k) => h('span', { class: 'kbd' }, k))), h('td', null, d))))));
+  const back = h('div', { class: 'pal-back', onclick: (e) => e.target === back && close() }, box);
+  document.addEventListener('keydown', onKey, true);
+  document.body.append(back);
+  box.focus();
 }
 
 function shortcuts() {
@@ -394,9 +439,23 @@ function shortcuts() {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       openSearch();
-    } else if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      e.preventDefault();
-      openSearch();
+    } else if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.key === '/') {
+        e.preventDefault();
+        openSearch();
+      } else if (e.key === '?') {
+        e.preventDefault();
+        openShortcuts();
+      } else if (goPending && Date.now() - goPending < 1200) {
+        goPending = 0;
+        const target = GO[e.key.toLowerCase()];
+        if (target !== undefined) {
+          e.preventDefault();
+          location.hash = `#/${target}`;
+        }
+      } else if (e.key === 'g') {
+        goPending = Date.now();
+      }
     }
   });
   window.addEventListener('scroll', () => $('.top')?.classList.toggle('stuck', window.scrollY > 6), { passive: true });
@@ -409,7 +468,12 @@ async function boot() {
   const authError = params.get('auth');
   if (authError) history.replaceState(null, '', location.pathname + location.hash);
 
-  window.addEventListener('hashchange', () => viewEl && route());
+  window.addEventListener('hashchange', () => viewEl && route(true));
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    window.__installPrompt = e;
+  });
+  setInterval(() => viewEl && updateStatus(), 30000);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && viewEl && !state.syncing && navigator.onLine && state.lastSync && Date.now() - state.lastSync > 10 * 60 * 1000) resync(false);
   });
