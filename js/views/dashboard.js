@@ -113,6 +113,7 @@ function onboardingCard() {
     { label: 'Fixe ta prochaine course', hint: 'Plan semaine par semaine', href: '#/objectifs', done: Boolean(state.settings.race) },
     { label: 'Définis tes objectifs de kilomètres', hint: 'Annuels et mensuels', href: '#/objectifs', done: ['run', 'ride', 'swim'].some((k) => g[k] && g[k].year > 0) },
     { label: 'Vérifie ta FC max', hint: state.hrMaxAuto ? `Estimée à ${state.hrMaxAuto} bpm` : 'Pour des zones précises', href: '#/reglages', done: state.settings.hrMax > 0 },
+    { label: 'Découvre ton niveau', hint: 'Questionnaire, indice sur 100, projections', href: '#/niveau', done: Boolean(state.settings.profileQ) },
     { label: 'Ouvre l’une de tes sorties', hint: 'Carte, zones, parcours similaires', href: `#/activite/${state.all[0].id}`, done: pref('seenActivity', false) },
   ];
   const done = steps.filter((s) => s.done).length;
