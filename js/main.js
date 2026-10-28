@@ -15,6 +15,7 @@ import { dashboard } from './views/dashboard.js';
 import { goals } from './views/goals.js';
 import { help, SHORTCUTS } from './views/help.js';
 import { insights } from './views/insights.js';
+import { level } from './views/level.js';
 import { load } from './views/load.js';
 import { mapView } from './views/map.js';
 import { recap } from './views/recap.js';
@@ -29,6 +30,7 @@ const ROUTES = {
   bilans: { label: 'Bilans', icon: 'cal', group: 'Principal', view: recap, sub: () => 'Une semaine, un mois ou une année en un coup d’œil' },
   charge: { label: 'Charge', nofilter: true, icon: 'pulse', group: 'Analyse', view: load, sub: () => 'Forme, fatigue et fraîcheur au fil du temps' },
   records: { label: 'Records', icon: 'award', group: 'Analyse', view: recordsView, sub: () => 'Niveau de course, compétitions et meilleurs efforts' },
+  niveau: { label: 'Mon niveau', short: 'Niveau', nofilter: true, icon: 'trend', group: 'Analyse', view: level, sub: () => 'Ton indice sur 100 par discipline, tes projections et des conseils' },
   analyses: { label: 'Analyses', icon: 'chart', group: 'Analyse', view: insights, sub: () => 'Régularité, tendances et matériel' },
   carte: { label: 'Carte', icon: 'map', group: 'Analyse', view: mapView, sub: () => 'Tous tes parcours superposés' },
   objectifs: { label: 'Objectifs', nofilter: true, icon: 'target', group: 'Préparation', view: goals, sub: () => 'Ta prochaine course, ton plan et tes kilomètres' },
@@ -446,7 +448,7 @@ async function start(session) {
   resync();
 }
 
-const GO = { d: '', a: 'activites', b: 'bilans', c: 'charge', r: 'records', m: 'carte', o: 'objectifs', u: 'outils', s: 'reglages', h: 'aide' };
+const GO = { d: '', a: 'activites', b: 'bilans', c: 'charge', n: 'niveau', r: 'records', m: 'carte', o: 'objectifs', u: 'outils', s: 'reglages', h: 'aide' };
 let goPending = 0;
 
 let shortcutsOpen = false;

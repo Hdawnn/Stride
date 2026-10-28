@@ -10,6 +10,7 @@ Tableau de bord d'entraînement connecté à Strava. Aucune étape de build : HT
 | **Activités** | Recherche avec surlignage, filtres (type, compétitions, période dont « cette année » et « l'an dernier »), **tris par colonne** (date, distance, durée, vitesse, dénivelé, FC, charge), résumé de la sélection, **export CSV de la sélection**, en-têtes de tableau qui restent visibles, vignettes de parcours, liste adaptée au mobile (recherche insensible aux accents). Détail de chaque sortie : carte **synchronisée avec les graphiques**, allure + **allure ajustée au dénivelé (GAP)**, FC, altitude, **zones de FC**, **dérive cardiaque**, **tours** des séances, kilomètre par kilomètre, meilleurs efforts, **sorties similaires** (même parcours) |
 | **Bilans** | Semaine, mois ou année comparés à la période précédente, calendrier du mois, zoom par clic (année → mois → semaine → séance), résumé à copier |
 | **Charge** | Fitness (CTL) / fatigue (ATL) / fraîcheur (TSB), ratio aigu/chronique, charge hebdomadaire |
+| **Mon niveau** | **Questionnaire** en trois étapes (âge, sexe, poids, ancienneté, objectif, blessure), puis **indice sur 100 par discipline** (course, vélo, natation, marche) avec curseurs, détail performance / volume / régularité, **projections** à 3, 6 et 12 mois (scénarios prudent et optimiste, temps de course projetés, palier suivant) et **conseils** personnalisés |
 | **Records** | **Niveau de course (VDOT)** et son évolution, temps équivalents, **allures d'entraînement**, **compétitions**, **vrais meilleurs efforts** de 400 m au marathon et leur progression |
 | **Carte** | Heatmap de tous tes tracés (clair et sombre) |
 | **Objectifs** | **Objectif course** (date, distance, temps visé) → réalisme, **plan semaine par semaine** avec répartition des séances ; objectifs annuels/mensuels avec suggestion d'après l'an dernier |
@@ -20,7 +21,7 @@ Tableau de bord d'entraînement connecté à Strava. Aucune étape de build : HT
 
 Design : système de design maison (jetons de couleur, typographie Inter + Instrument Serif auto-hébergées, thèmes clair/sombre soignés, anneaux de progression, graphiques lissés et animés, navigation latérale groupée sur ordinateur et barre flottante sur mobile, mouvement qui respecte `prefers-reduced-motion`).
 
-Transversal : recherche et commandes au clavier (**Ctrl/Cmd + K** ou **/**), navigation par séquences (**g** puis **d**, **a**, **b**, **c**, **r**, **m**, **o**, **u**, **s**, **h**) et **?** pour la liste des raccourcis, flèches ← → (ou balayage sur mobile) entre activités, thème clair/sombre/automatique, installable sur mobile (PWA) et consultable hors ligne, accessibilité clavier et lecteurs d'écran.
+Transversal : recherche et commandes au clavier (**Ctrl/Cmd + K** ou **/**), navigation par séquences (**g** puis **d**, **a**, **b**, **c**, **n**, **r**, **m**, **o**, **u**, **s**, **h**) et **?** pour la liste des raccourcis, flèches ← → (ou balayage sur mobile) entre activités, thème clair/sombre/automatique, installable sur mobile (PWA) et consultable hors ligne, accessibilité clavier et lecteurs d'écran.
 
 Confort d'usage : la fermeture d'une fiche d'activité ou une synchronisation sans nouveauté ne redessinent pas la page (défilement, recherche et focus conservés), annonce des nouvelles activités, clic sur un jour du calendrier d'activité pour ouvrir la sortie, écran de démarrage et modules préchargés, impression des pages, guide de prise en main sur le tableau de bord, bulles d'aide (?) sur les notions techniques, **préférences mémorisées** (filtre de sport, période, tri, plages des graphiques, carte), heure de dernière synchronisation, cartes **agrandissables** (plein écran sur la heatmap), annulation de la suppression d'un objectif course, carte d'installation de l'application, typographie française (espaces insécables), cibles tactiles élargies sur écran tactile et mode contraste forcé.
 
@@ -53,7 +54,7 @@ Cookie de session chiffré, `httpOnly`, `Secure`, `SameSite=Lax` ; vérification
 
 ## Tests
 
-`npm test` lance 50 tests (`node:test`, sans dépendance) : VDOT (valeurs des tables de Daniels), allures, plan d'allure, charge et forme, records, zones, dérive cardiaque, GAP, parcours similaires, plan de course, séance conseillée, session chiffrée et cookies mal encodés, protection d’origine, polyligne, modules préchargés. Un workflow GitHub Actions les exécute à chaque push.
+`npm test` lance 61 tests (`node:test`, sans dépendance) : VDOT (valeurs des tables de Daniels), allures, plan d'allure, charge et forme, records, zones, dérive cardiaque, GAP, parcours similaires, plan de course, séance conseillée, niveau par discipline et projections, session chiffrée et cookies mal encodés, protection d’origine, polyligne, modules préchargés. Un workflow GitHub Actions les exécute à chaque push.
 
 ## Polices
 
