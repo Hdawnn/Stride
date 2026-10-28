@@ -36,7 +36,7 @@ Confort d'usage : la fermeture d'une fiche d'activité ou une synchronisation sa
 
 1. Créer une application sur <https://www.strava.com/settings/api> avec **Authorization Callback Domain** = `localhost`.
 2. `cp .env.example .env` puis renseigner `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` et `SESSION_SECRET` (`openssl rand -hex 32`).
-3. `npm run dev` (Node ≥ 18) puis ouvrir <http://localhost:3000>.
+3. `npm run dev` (Node ≥ 18) puis ouvrir <http://localhost:3000/> (le serveur sert l'application).
 
 Sans les trois variables, le site affiche un écran d'aide à la configuration.
 
@@ -44,7 +44,7 @@ Sans les trois variables, le site affiche un écran d'aide à la configuration.
 
 1. Importer le dépôt (aucun build requis : `vercel.json` est prêt, dont les en-têtes de sécurité).
 2. Ajouter les trois variables d'environnement.
-3. Dans les réglages de l'app Strava, remplacer le callback domain par ton domaine Vercel (ex. `stride.vercel.app`).
+3. Dans les réglages de l'app Strava, remplacer le callback domain par ton domaine Vercel (ex. `projet-stride.vercel.app` ; l'URL de rappel reste `/api/callback`, puis Strava renvoie vers `/`).
 
 ## Architecture
 

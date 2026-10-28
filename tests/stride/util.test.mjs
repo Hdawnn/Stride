@@ -30,7 +30,7 @@ test('fold : minuscules sans accents, même longueur', () => {
 test('index.html précharge chaque module JavaScript', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
-  const list = (dir) => readdirSync(new URL(`../${dir}`, import.meta.url), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? list(`${dir}/${e.name}`) : e.name.endsWith('.js') ? [`${dir}/${e.name}`] : []));
+  const list = (dir) => readdirSync(new URL(`../../${dir}`, import.meta.url), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? list(`${dir}/${e.name}`) : e.name.endsWith('.js') ? [`${dir}/${e.name}`] : []));
   const missing = list('js').filter((m) => !html.includes(`<link rel="modulepreload" href="${m}">`));
   assert.deepEqual(missing, []);
 });

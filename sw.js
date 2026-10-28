@@ -1,11 +1,11 @@
 // Service worker minimal : l'interface reste disponible hors ligne (réseau d'abord, cache en secours).
-const CACHE = 'stride-v3';
+const CACHE = 'stride-v4';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) =>
   e.waitUntil(
     (async () => {
-      for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+      for (const k of await caches.keys()) if (k.startsWith('stride-') && k !== CACHE) await caches.delete(k);
       await self.clients.claim();
     })()
   )
@@ -22,7 +22,7 @@ self.addEventListener('fetch', (e) => {
         if (res.ok && !res.redirected) (await caches.open(CACHE)).put(r, res.clone());
         return res;
       } catch {
-        const hit = (await caches.match(r)) || (r.mode === 'navigate' ? await caches.match('/') : null);
+        const hit = (await caches.match(r)) || (r.mode === 'navigate' ? await caches.match(self.registration.scope) : null);
         if (hit) return hit;
         return new Response('Hors ligne', { status: 503 });
       }

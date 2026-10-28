@@ -170,8 +170,8 @@ function openSheet() {
   const back = h('div', { class: 'sheet-back', onclick: close });
   const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Autres pages' },
     h('div', { class: 'grab' }),
-    h('div', { class: 'sheet-grid' }, Object.entries(ROUTES).filter(([k]) => !PRIMARY.includes(k)).map(([k, v]) =>
-      h('a', { href: `#/${k}`, 'aria-current': baseRoute === k ? 'page' : null, onclick: close, html: `${icon(v.icon, 22)}<span>${v.label}</span>` }))));
+    h('div', { class: 'sheet-grid' }, [...Object.entries(ROUTES).filter(([k]) => !PRIMARY.includes(k)).map(([k, v]) =>
+      h('a', { href: `#/${k}`, 'aria-current': baseRoute === k ? 'page' : null, onclick: close, html: `${icon(v.icon, 22)}<span>${v.label}</span>` }))]));
   document.addEventListener('keydown', onKey);
   document.body.append(back, sheet);
   sheet.querySelector('a').focus();
@@ -525,7 +525,7 @@ function shortcuts() {
 
 async function boot() {
   saveSettings({});
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
   const params = new URLSearchParams(location.search);
   const authError = params.get('auth');
   if (authError) history.replaceState(null, '', location.pathname + location.hash);
