@@ -30,13 +30,13 @@ export function settings(root, { resync, rerender }) {
       if (revoke) ['stride.settings', 'stride.ui', 'stride.import'].forEach((k) => localStorage.removeItem(k));
     } catch {}
     if (revoke) await store.metaSet('journal', null);
-    location.href = '/';
+    location.href = './';
   };
   const quitImport = async () => {
     if (!confirm('Supprimer toutes les activités importées de cet appareil ? Tes notes de ressenti sont conservées.')) return;
     await resetCache();
     setImportMode(false);
-    location.href = '/';
+    location.href = './';
   };
   const e = state.enrichment;
   put(root, 

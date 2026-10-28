@@ -713,3 +713,4 @@ mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: in
 .gear-km b { font-size: 30px; letter-spacing: -0.045em; color: var(--text); font-variant-numeric: tabular-nums; }
 table.cmp td, table.cmp th { vertical-align: top; }
 table.cmp td.win { color: var(--good-text); font-weight: 650; }
+
