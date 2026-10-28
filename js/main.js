@@ -13,6 +13,8 @@ import { activities } from './views/activities.js';
 import { activityModal } from './views/activity.js';
 import { dashboard } from './views/dashboard.js';
 import { goals } from './views/goals.js';
+import { importButton, importMode } from './import-ui.js';
+import { loadJournal } from './journal.js';
 import { help, SHORTCUTS } from './views/help.js';
 import { insights } from './views/insights.js';
 import { level } from './views/level.js';
@@ -89,6 +91,7 @@ function landing(authError) {
           h('p', null, 'Forme et fatigue, vrais records, niveau de course, plan jusqu’à ta prochaine compétition, séance conseillée, heatmap et bilans : tout ce que ton historique Strava peut te dire.'),
           authError && h('div', { class: 'callout bad', style: 'max-width:560px;text-align:left' }, AUTH_MESSAGES[authError] || AUTH_MESSAGES.error),
           h('div', { class: 'cta' }, h('a', { class: 'btn primary lg', href: '/api/login' }, 'Se connecter avec Strava')),
+          h('div', { class: 'import-alt' }, h('p', { class: 'muted' }, 'Sans connexion : importe l’archive d’export de tes données Strava.'), importButton({ label: 'Importer mon archive', onDone: () => location.reload() })),
           h('div', { class: 'trust' }, trust('lock', 'Lecture seule'), trust('shield', 'Données conservées dans ton navigateur'), trust('bolt', 'Analyses instantanées'))
         ),
         h('div', { class: 'feat' },
@@ -117,7 +120,8 @@ function setupScreen() {
             h('li', null, 'Redémarre / redéploie, puis recharge cette page.')
           ),
           h('div', { class: 'cta', style: 'margin-top:18px;display:flex' }, h('button', { class: 'btn primary', onclick: () => location.reload() }, 'Recharger'))
-        )
+        ),
+        h('div', { class: 'card', style: 'margin-top:16px' }, h('h2', null, 'Ou sans connexion Strava'), h('p', { class: 'card-sub' }, 'Importe l’archive d’export de tes données Strava : tout reste dans ton navigateur.'), importButton({ label: 'Importer mon archive', onDone: () => location.reload() }))
       )
     )
   );
@@ -138,8 +142,7 @@ function openSearch() {
   openPalette({
     pages: Object.entries(ROUTES).map(([k, v]) => ({ label: v.label, hash: `#/${k}` })),
     actions: [
-      { label: 'Synchroniser maintenant', run: () => resync(false) },
-      { label: 'Tout resynchroniser depuis Strava', run: () => resync(true) },
+      ...(state.imported ? [] : [{ label: 'Synchroniser maintenant', run: () => resync(false) }, { label: 'Tout resynchroniser depuis Strava', run: () => resync(true) }]),
       { label: 'Changer de thème (automatique, clair, sombre)', run: cycleTheme },
       { label: 'Exporter mes activités en CSV', run: () => exportCsv() },
       { label: 'Basculer entre kilomètres et miles', run: () => { saveSettings({ units: state.settings.units === 'metric' ? 'imperial' : 'metric' }); refresh(); } },
@@ -195,7 +198,7 @@ function shell() {
           h('div', { id: 'filter' }),
           h('button', { class: 'search-btn', type: 'button', onclick: openSearch, 'aria-label': 'Rechercher', html: `${icon('search', 16)}<span>Rechercher</span><span class="kbd">${isMac ? '⌘' : 'Ctrl'} K</span>` }),
           h('button', { class: 'icon-btn theme-btn', type: 'button', title: THEME_LABEL[state.settings.theme], 'aria-label': `${THEME_LABEL[state.settings.theme]} (changer)`, onclick: cycleTheme, html: icon(THEME_ICON[state.settings.theme] || 'monitor', 18) }),
-          h('button', { class: 'icon-btn', id: 'refresh-btn', type: 'button', title: 'Synchroniser avec Strava', 'aria-label': 'Synchroniser avec Strava', onclick: () => resync(false), html: icon('refresh', 18) }),
+          !state.imported && h('button', { class: 'icon-btn', id: 'refresh-btn', type: 'button', title: 'Synchroniser avec Strava', 'aria-label': 'Synchroniser avec Strava', onclick: () => resync(false), html: icon('refresh', 18) }),
           h('div', { class: 'sync', id: 'sync-top' })),
         h('div', { id: 'banner' }),
         h('main', { id: 'view', class: 'view', tabindex: '-1' })
@@ -227,7 +230,7 @@ function renderFilter() {
 }
 
 function updateStatus() {
-  const html = state.syncing
+  const html = state.imported ? `<span title="Activités importées depuis l’archive Strava">${icon('check', 14)} Données importées</span>` : state.syncing
     ? `<span class="spin">${icon('refresh', 16)}</span> ${state.syncLabel}`
     : state.lastSync ? `<span title="Dernière synchronisation avec Strava">${icon('check', 14)} Synchronisé ${relTime(state.lastSync)}</span>` : '';
   const side = $('#sync');
@@ -362,7 +365,7 @@ function announceNew(known) {
 }
 
 async function resync(full = false) {
-  if (state.syncing) return;
+  if (state.syncing || state.imported) return;
   state.syncing = true;
   state.syncError = '';
   state.syncLabel = 'Synchronisation…';
@@ -433,13 +436,15 @@ async function resync(full = false) {
 
 async function start(session) {
   state.athlete = session.athlete;
-  markConnected(true);
+  state.imported = Boolean(session.imported);
+  if (!state.imported) markConnected(true);
   await prepareCache(session.athlete ? session.athlete.id : null);
   // demande au navigateur de ne pas purger le cache local (flux détaillés des sorties) quand l'espace manque
   navigator.storage?.persist?.().catch(() => {});
   const [rows, det] = await Promise.all([loadCached(), loadDetails()]);
   state.details = new Map(det.map((d) => [d.id, d]));
   state.lastSync = await getLastSync();
+  state.journal = await loadJournal();
   state.hrMaxAuto = estimateHrMax(rows);
   state.all = prepare(rows, profile());
   shell();
@@ -528,6 +533,9 @@ async function boot() {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && viewEl && !state.syncing && navigator.onLine && state.lastSync && Date.now() - state.lastSync > 10 * 60 * 1000) resync(false);
   });
+  document.addEventListener('stride:journal', () => {
+    if (closeModal) dirty = true;
+  });
   window.addEventListener('online', () => {
     updateBanner();
     // retour du réseau : on rattrape la synchronisation ratée ou trop ancienne
@@ -537,6 +545,8 @@ async function boot() {
   shortcuts();
   const session = await getSession();
   if (session.authenticated) return start(session);
+  // données importées depuis l'archive Strava : l'application fonctionne sans connexion
+  if (importMode() && (await loadCached()).length) return start({ athlete: null, offline: true, imported: true });
   if (session.offline) {
     const rows = await loadCached();
     if (rows.length) return start({ athlete: null, offline: true });

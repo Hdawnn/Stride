@@ -3,6 +3,7 @@ import * as F from '../format.js';
 import { pref, setPref } from '../prefs.js';
 import { TYPE_LABELS, typeLabel } from '../sports.js';
 import { visible } from '../state.js';
+import { feelBadge } from '../journal-ui.js';
 import { activityItem, card, dot, empty, thumb } from '../ui.js';
 import { fmtDate, fold, h, icon, put } from '../util.js';
 
@@ -97,7 +98,7 @@ export function activities(root) {
       h('thead', null, h('tr', null, th('Activité', 'date'), th('Distance', 'dist'), th('Durée', 'time'), th('Allure / vitesse', 'speed'), th('Dénivelé', 'elev', 'hide-s'), showHr && th('FC moy.', 'hr', 'hide-s'), th('Charge', 'load', 'hide-s'))),
       h('tbody', null, rows.slice(0, limit).map((a) =>
         h('tr', { tabindex: 0, onclick: () => (location.hash = `#/activite/${a.id}`), onkeydown: (e) => e.key === 'Enter' && (location.hash = `#/activite/${a.id}`) },
-          h('td', null, h('div', { style: 'display:flex;align-items:center;gap:12px;min-width:0' }, thumb(a) || h('span', { class: 'thumb' }, dot(a.sport)), h('div', { class: 'name' }, h('b', null, highlight(a.name), a.race && h('span', { class: 'pill good', style: 'margin-left:8px' }, 'Course')), h('span', null, `${fmtDate(a.ts, 'med')} · ${typeLabel(a.type)}`)))),
+          h('td', null, h('div', { style: 'display:flex;align-items:center;gap:12px;min-width:0' }, thumb(a) || h('span', { class: 'thumb' }, dot(a.sport)), h('div', { class: 'name' }, h('b', null, highlight(a.name), a.race && h('span', { class: 'pill good', style: 'margin-left:8px' }, 'Course'), feelBadge(a.id)), h('span', null, `${fmtDate(a.ts, 'med')} · ${typeLabel(a.type)}`)))),
           h('td', null, a.dist ? F.dist(a.dist, 2) : '—'),
           h('td', null, F.clock(a.moving)),
           h('td', null, a.dist ? F.speed(a.speed, a.sport) : '—'),

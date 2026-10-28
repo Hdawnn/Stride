@@ -41,6 +41,8 @@ export const state = {
   syncError: '',
   authExpired: false,
   lastSync: 0,
+  imported: false,
+  journal: {},
 };
 
 setUnits(state.settings.units);

@@ -175,6 +175,23 @@ function advise(sport, d, a, ctx) {
   return out.sort((x, y) => order[x.tone] - order[y.tone]).slice(0, 4);
 }
 
+// Historique mensuel de l'indice, reconstitué avec les seules activités connues à la fin de chaque mois (et les réponses actuelles).
+// `ctx.vdotAt(activités, date)` fournit le niveau de course d'une époque. Renvoie [{ ts, overall, run?, ride?, swim?, walk? }].
+export function levelHistory(acts, answers, ctx = {}, months = 24) {
+  const now = ctx.now ?? Date.now();
+  const d = new Date(now);
+  const out = [];
+  for (let i = months; i >= 0; i--) {
+    const end = i === 0 ? now : new Date(d.getFullYear(), d.getMonth() - i + 1, 1).getTime() - 1;
+    const sub = acts.filter((a) => a.ts <= end);
+    if (!sub.length) continue;
+    const r = analyseLevel(sub, answers, { ...ctx, vdot: ctx.vdotAt ? ctx.vdotAt(sub, end) : null, now: end, light: true });
+    if (r.overall == null) continue;
+    out.push({ ts: end, overall: r.overall, ...Object.fromEntries(r.disciplines.filter((x) => x.status === 'ok').map((x) => [x.sport, x.score])) });
+  }
+  return out;
+}
+
 // Analyse complète. `ctx` : { vdot, ftp, hrMax, now }.
 export function analyseLevel(acts, answers = {}, ctx = {}) {
   const now = ctx.now ?? Date.now();
@@ -190,6 +207,10 @@ export function analyseLevel(acts, answers = {}, ctx = {}) {
     const score = clamp(Math.round(parts.perf != null ? parts.perf * w.perf + parts.volume * w.volume + parts.regularity * w.regularity : parts.volume * w.volume + parts.regularity * w.regularity), 0, 100);
     const rate = monthlyRate(answers, st.regularity);
     const d = { sport, status: 'ok', score, level: levelName(score), parts, stats: st, rate, confidence: perf ? perf.confidence : 'faible' };
+    if (c.light) {
+      d.hours = st.yearHours;
+      return d;
+    }
     d.facts = [perf ? perf.fact : 'Performance non évaluée (pas assez de sorties exploitables) : l’indice repose sur le volume et la régularité', vol.fact, `${st.regular} semaine${st.regular > 1 ? 's' : ''} sur ${WEEKS} avec au moins ${NEED[sport]} sortie${NEED[sport] > 1 ? 's' : ''}`];
     d.projection = { m3: Math.round(projectScore(score, rate, 3)), m6: Math.round(projectScore(score, rate, 6)), m12: Math.round(projectScore(score, rate, 12)) };
     const nx = nextLevel(score);

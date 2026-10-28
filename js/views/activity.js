@@ -8,6 +8,7 @@ import { EFFORTS } from '../running.js';
 import { SPORTS, typeLabel } from '../sports.js';
 import { profile, state, visible } from '../state.js';
 import { setPref } from '../prefs.js';
+import { journalCard } from '../journal-ui.js';
 import { dot, empty, help, labelWithHelp, stravaLink } from '../ui.js';
 import { fmtDate, h, icon, typo } from '../util.js';
 
@@ -115,6 +116,7 @@ export function activityModal(id, close) {
         stravaLink(a.id))
     ),
     h('div', { class: 'act-hero' }, h('div', null, bigStats, statsEl), mapEl),
+    h('div', { style: 'margin-top:18px' }, journalCard(a.id)),
     h('div', { style: 'margin-top:18px' }, extra)
   );
   document.body.append(back);
@@ -168,7 +170,7 @@ export function activityModal(id, close) {
     else marker.setLatLng(p);
   };
 
-  activityDetail(a)
+  (state.imported ? Promise.reject(new Error('import')) : activityDetail(a))
     .then((det) => {
       if (!back.isConnected) return;
       drawRoute(det.poly && det.poly !== a.poly ? det.poly : null);
@@ -184,7 +186,7 @@ export function activityModal(id, close) {
       typo(extra);
       requestAnimationFrame(() => drawStreams(a, det, extra, (xv, xs) => (latlng ? moveMarker(xv == null ? null : latlng[nearest(xs, xv)]) : null)));
     })
-    .catch(() => extra.replaceChildren(h('p', { class: 'muted' }, 'Détails indisponibles pour le moment (limite de requêtes Strava ou activité sans flux).')));
+    .catch(() => extra.replaceChildren(h('p', { class: 'muted' }, state.imported ? 'Carte, zones et graphiques ne sont pas disponibles avec une archive importée : connecte Strava pour les obtenir.' : 'Détails indisponibles pour le moment (limite de requêtes Strava ou activité sans flux).')));
 
   return dispose;
 }
