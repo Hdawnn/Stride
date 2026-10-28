@@ -28,6 +28,8 @@ Transversal : recherche et commandes au clavier (**Ctrl/Cmd + K** ou **/**), nav
 
 **Sans connexion Strava** : l'archive d'export de tes données (ZIP ou `activities.csv`, intitulés anglais ou français) s'importe depuis l'accueil, l'écran de configuration ou les Réglages ; tout reste dans le navigateur et le site fonctionne ensuite sans l'API (sans cartes ni graphiques détaillés). **Journal** : ressenti de 1 à 5 et note par sortie (enregistrés localement, exportés dans le CSV), croisés avec ta fraîcheur dans Analyses.
 
+**Pas calculés** : Strava ne fournit pas les pas, Stride les déduit de la cadence enregistrée par ta montre (ou d'une cadence estimée d'après la vitesse) pour la course et la marche : fiche d'activité, tableau de bord, bilans, courbe hebdomadaire dans Analyses, export CSV.
+
 Confort d'usage : la fermeture d'une fiche d'activité ou une synchronisation sans nouveauté ne redessinent pas la page (défilement, recherche et focus conservés), annonce des nouvelles activités, clic sur un jour du calendrier d'activité pour ouvrir la sortie, écran de démarrage et modules préchargés, impression des pages, guide de prise en main sur le tableau de bord, bulles d'aide (?) sur les notions techniques, **préférences mémorisées** (filtre de sport, période, tri, plages des graphiques, carte), heure de dernière synchronisation, cartes **agrandissables** (plein écran sur la heatmap), annulation de la suppression d'un objectif course, carte d'installation de l'application, typographie française (espaces insécables), cibles tactiles élargies sur écran tactile et mode contraste forcé.
 
 ## Lancer en local
@@ -59,7 +61,7 @@ Cookie de session chiffré, `httpOnly`, `Secure`, `SameSite=Lax` ; vérification
 
 ## Tests
 
-`npm test` lance 79 tests (`node:test`, sans dépendance) : VDOT (valeurs des tables de Daniels), allures, plan d'allure, charge et forme, records, zones, dérive cardiaque, GAP, parcours similaires, plan de course, séance conseillée, niveau par discipline et projections, session chiffrée et cookies mal encodés, protection d’origine, polyligne, modules préchargés. Un workflow GitHub Actions les exécute à chaque push.
+`npm test` lance 84 tests (`node:test`, sans dépendance) : VDOT (valeurs des tables de Daniels), allures, plan d'allure, charge et forme, records, zones, dérive cardiaque, GAP, parcours similaires, plan de course, séance conseillée, niveau par discipline et projections, session chiffrée et cookies mal encodés, protection d’origine, polyligne, modules préchargés. Un workflow GitHub Actions les exécute à chaque push.
 
 ## Polices
 

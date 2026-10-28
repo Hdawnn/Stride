@@ -8,6 +8,7 @@ import { SPORTS } from '../sports.js';
 import { state, visible } from '../state.js';
 import { pref, setPref } from '../prefs.js';
 import { gearSummary } from '../gear.js';
+import { totalSteps } from '../steps.js';
 import { activityItem, card, empty, labelWithHelp, legend, progress, topo } from '../ui.js';
 import { addDays, dayKey, fmtDate, h, icon, put, startOfDay, startOfWeek } from '../util.js';
 
@@ -167,8 +168,9 @@ function hero(acts, coach) {
   const lastAct = state.all[0];
   const adv = last ? formAdvice(last.tsb, last.ctl > 5 ? last.atl / last.ctl : 0, lastAct ? Math.floor((Date.now() - lastAct.ts) / 864e5) : 0) : null;
 
+  const weekSteps = totalSteps(cur.items);
   const sub = cur.count
-    ? `${cur.count} sortie${cur.count > 1 ? 's' : ''} cette semaine : ${F.dist(cur.dist, 1)}, ${F.hm(cur.moving)}${cur.elev ? `, ${F.elev(cur.elev)} de dénivelé` : ''}.`
+    ? `${cur.count} sortie${cur.count > 1 ? 's' : ''} cette semaine : ${F.dist(cur.dist, 1)}, ${F.hm(cur.moving)}${cur.elev ? `, ${F.elev(cur.elev)} de dénivelé` : ''}${weekSteps.steps ? `, ≈ ${F.num(weekSteps.steps, 0)} pas` : ''}.`
     : 'Aucune sortie cette semaine pour l’instant.';
 
   const timeParts = cur.moving >= 3600 ? [`${Math.floor(cur.moving / 3600)}:${String(Math.round((cur.moving % 3600) / 60)).padStart(2, '0')}`, 'h'] : [String(Math.round(cur.moving / 60)), 'min'];
