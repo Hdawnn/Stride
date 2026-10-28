@@ -5,13 +5,17 @@ import { SPORTS } from '../sports.js';
 import { pref, setPref } from '../prefs.js';
 import { visible } from '../state.js';
 import { activityItem, card, delta, empty, kpi, seg } from '../ui.js';
-import { addDays, dayKey, fmtDate, h, icon, put, startOfWeek, toast } from '../util.js';
+import { addDays, dayKey, fmtDate, h, icon, put, startOfDay, startOfWeek, toast } from '../util.js';
 
 let kind = pref('recapKind', 'month');
 let offset = 0;
 
-function bounds() {
+function bounds(minTs) {
   const now = new Date();
+  if (kind === 'all') {
+    const s = startOfDay(new Date(minTs));
+    return { s, e: addDays(startOfDay(now), 1), ps: s, pe: s, label: 'Toutes les activités' };
+  }
   if (kind === 'week') {
     const s = addDays(startOfWeek(now), offset * 7);
     return { s, e: addDays(s, 7), ps: addDays(s, -7), pe: s, label: `Semaine du ${fmtDate(s, 'short')} au ${fmtDate(addDays(s, 6), 'med')}` };
@@ -49,12 +53,13 @@ export function recap(root) {
   const wrap = h('div', { class: 'view' });
   const body = h('div', { class: 'view' });
 
+  const minTs = all.reduce((m, a) => Math.min(m, a.ts), Date.now());
   const draw = () => {
-    const b = bounds();
+    const b = bounds(minTs);
     const items = between(all, b.s, b.e);
     const prev = between(all, b.ps, b.pe);
     const t = totals(items), p = totals(prev);
-    const cmp = kind === 'week' ? 'vs sem. préc.' : kind === 'month' ? 'vs mois préc.' : 'vs année préc.';
+    const cmp = kind === 'all' ? '' : kind === 'week' ? 'vs sem. préc.' : kind === 'month' ? 'vs mois préc.' : 'vs année préc.';
     const activeDays = new Set(items.map((a) => dayKey(a.ts))).size;
     const longest = items.reduce((m, a) => (a.dist > (m ? m.dist : 0) ? a : m), null);
     const climb = items.reduce((m, a) => (a.elev > (m ? m.elev : 0) ? a : m), null);
@@ -65,7 +70,13 @@ export function recap(root) {
     const buckets = [];
     if (kind === 'week') for (let i = 0; i < 7; i++) buckets.push({ label: ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'][i], s: addDays(b.s, i), e: addDays(b.s, i + 1) });
     else if (kind === 'month') for (let d = new Date(b.s); d < b.e; d = addDays(d, 7)) buckets.push({ label: fmtDate(d, 'short'), s: d, e: addDays(d, 7) > b.e ? b.e : addDays(d, 7) });
-    else for (let m = 0; m < 12; m++) buckets.push({ label: new Intl.DateTimeFormat('fr-FR', { month: 'short' }).format(new Date(b.s.getFullYear(), m, 1)), s: new Date(b.s.getFullYear(), m, 1), e: new Date(b.s.getFullYear(), m + 1, 1) });
+    else if (kind === 'all') {
+      // jusqu'à deux ans : un point par mois ; au-delà : un point par année
+      const now = new Date();
+      const months = (now.getFullYear() - b.s.getFullYear()) * 12 + now.getMonth() - b.s.getMonth() + 1;
+      if (months <= 24) for (let i = 0; i < months; i++) buckets.push({ unit: 'month', label: new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit' }).format(new Date(b.s.getFullYear(), b.s.getMonth() + i, 1)), s: new Date(b.s.getFullYear(), b.s.getMonth() + i, 1), e: new Date(b.s.getFullYear(), b.s.getMonth() + i + 1, 1) });
+      else for (let y = b.s.getFullYear(); y <= now.getFullYear(); y++) buckets.push({ unit: 'year', label: String(y), s: new Date(y, 0, 1), e: new Date(y + 1, 0, 1) });
+    } else for (let m = 0; m < 12; m++) buckets.push({ label: new Intl.DateTimeFormat('fr-FR', { month: 'short' }).format(new Date(b.s.getFullYear(), m, 1)), s: new Date(b.s.getFullYear(), m, 1), e: new Date(b.s.getFullYear(), m + 1, 1) });
     const chart = h('div');
 
     const summary = [
@@ -77,7 +88,16 @@ export function recap(root) {
 
     // Un clic sur une barre descend d'un niveau : année → mois → semaine → activité du jour.
     const dive = (k) => {
-      if (kind === 'year') {
+      if (kind === 'all') {
+        const now = new Date();
+        if (k.unit === 'year') {
+          offset = k.s.getFullYear() - now.getFullYear();
+          kind = 'year';
+        } else {
+          offset = (k.s.getFullYear() - now.getFullYear()) * 12 + (k.s.getMonth() - now.getMonth());
+          kind = 'month';
+        }
+      } else if (kind === 'year') {
         const now = new Date();
         offset = (k.s.getFullYear() - now.getFullYear()) * 12 + (k.s.getMonth() - now.getMonth());
         kind = 'month';
@@ -98,21 +118,21 @@ export function recap(root) {
         h('div', { class: 'toolbar' },
           h('button', { class: 'btn sm', onclick: async () => { try { await navigator.clipboard.writeText(summary); toast('Résumé copié.'); } catch { toast('Copie impossible.'); } } }, 'Copier le résumé'),
           h('div', { class: 'nav-arrows' },
-            h('button', { class: 'btn sm', 'aria-label': 'Période précédente', onclick: () => { offset--; draw(); } }, '←'),
-            h('button', { class: 'btn sm', 'aria-label': 'Période suivante', disabled: offset >= 0, onclick: () => { offset++; draw(); } }, '→')))
+            h('button', { class: 'btn sm', 'aria-label': 'Période précédente', disabled: kind === 'all', onclick: () => { offset--; draw(); } }, '←'),
+            h('button', { class: 'btn sm', 'aria-label': 'Période suivante', disabled: kind === 'all' || offset >= 0, onclick: () => { offset++; draw(); } }, '→')))
       ),
       !items.length
         ? empty('Aucune activité sur cette période.')
         : h('div', { class: 'view' },
           h('div', { class: 'grid cols-4' },
-            kpi({ label: 'Distance', value: F.num(F.distVal(t.dist), 1), unit: F.distUnit(), sub: delta(t.dist, p.dist, cmp) }),
-            kpi({ label: 'Temps', value: F.hm(t.moving), sub: delta(t.moving, p.moving, cmp) }),
-            kpi({ label: 'Dénivelé', value: F.num(F.elevVal(t.elev)), unit: F.elevUnit(), sub: delta(t.elev, p.elev, cmp) }),
-            kpi({ label: 'Séances', value: t.count, sub: delta(t.count, p.count, cmp) })
+            kpi({ label: 'Distance', value: F.num(F.distVal(t.dist), 1), unit: F.distUnit(), sub: kind === 'all' ? null : delta(t.dist, p.dist, cmp) }),
+            kpi({ label: 'Temps', value: F.hm(t.moving), sub: kind === 'all' ? null : delta(t.moving, p.moving, cmp) }),
+            kpi({ label: 'Dénivelé', value: F.num(F.elevVal(t.elev)), unit: F.elevUnit(), sub: kind === 'all' ? null : delta(t.elev, p.elev, cmp) }),
+            kpi({ label: 'Séances', value: t.count, sub: kind === 'all' ? null : delta(t.count, p.count, cmp) })
           ),
           kind === 'month' && calendarCard(b, items),
           h('div', { class: 'grid cols-32' },
-            card('Répartition', `Distance par ${kind === 'week' ? 'jour' : kind === 'month' ? 'semaine' : 'mois'} · clique une barre pour zoomer`, chart),
+            card('Répartition', `Distance par ${kind === 'week' ? 'jour' : kind === 'month' ? 'semaine' : kind === 'all' ? (buckets[0] && buckets[0].unit === 'year' ? 'année' : 'mois') : 'mois'} · clique une barre pour zoomer`, chart),
             card('Faits marquants', null,
               h('p', { style: 'margin-bottom:8px' }, h('b', null, activeDays), ` jour${activeDays > 1 ? 's' : ''} actif${activeDays > 1 ? 's' : ''}`),
               longest && h('p', { style: 'margin-bottom:8px' }, 'Plus longue sortie : ', h('a', { href: `#/activite/${longest.id}` }, longest.name), ` (${F.dist(longest.dist, 1)})`),
@@ -139,7 +159,7 @@ export function recap(root) {
 
   const build = () => {
     wrap.replaceChildren(
-      h('div', { class: 'toolbar' }, seg([['week', 'Semaine'], ['month', 'Mois'], ['year', 'Année']], kind, (v) => { kind = v; setPref('recapKind', v); offset = 0; draw(); })),
+      h('div', { class: 'toolbar' }, seg([['week', 'Semaine'], ['month', 'Mois'], ['year', 'Année'], ['all', 'Tout']], kind, (v) => { kind = v; setPref('recapKind', v); offset = 0; draw(); })),
       card(null, null, body)
     );
     draw();

@@ -22,11 +22,11 @@ export function load(root) {
 
   const charts = h('div');
   const draw = () => {
-    const cut = Date.now() - range * 864e5;
+    const cut = range ? Date.now() - range * 864e5 : 0; // 0 = tout l'historique
     const view = series.filter((p) => p.t >= cut);
     const x = (k) => view.map((p) => ({ x: p.t, y: p[k] }));
     const f1 = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(0));
-    const common = { xFormat: (t) => fmtDate(new Date(t), 'short'), yFormat: (v, tt) => (tt ? F.num(v, 1) : f1(v)) };
+    const common = { xFormat: (t) => fmtDate(new Date(t), range === 0 || range > 365 ? 'med' : 'short'), yFormat: (v, tt) => (tt ? F.num(v, 1) : f1(v)) };
     const a = h('div'), b = h('div'), c = h('div');
     charts.replaceChildren(
       h('h2', { class: 'card-h' }, 'Fitness, fatigue et fraîcheur'),
@@ -39,7 +39,7 @@ export function load(root) {
     );
     lineChart(a, { ...common, height: 240, yMin: 0, series: [{ name: 'Fitness', color: C.ctl, points: x('ctl'), area: true, width: 2.4 }, { name: 'Fatigue', color: C.atl, points: x('atl'), width: 1.8 }] });
     lineChart(b, { ...common, height: 190, zeroLine: true, bands: [{ from: -30, to: -10, color: '#1f9d6b', label: 'Zone productive' }, { from: 5, to: 25, color: '#2f80ed', label: 'Prêt à performer' }, { from: -80, to: -30, color: '#d93a3f', label: 'Fatigue élevée' }], series: [{ name: 'Fraîcheur', color: C.tsb, points: x('tsb'), area: true }] });
-    const weeks = weekBuckets(state.all, Math.max(8, Math.round(range / 7)));
+    const weeks = weekBuckets(state.all, Math.max(8, Math.round((range || (Date.now() - series[0].t) / 864e5) / 7)));
     barChart(c, {
       height: 170,
       format: (v) => `${Math.round(v)} pts`,
@@ -61,7 +61,7 @@ export function load(root) {
     ),
     h('div', { class: 'grid cols-32' },
       card(null, null,
-        h('div', { class: 'card-head', style: 'margin-bottom:10px' }, h('div'), seg([[90, '3 mois'], [180, '6 mois'], [365, '1 an'], [730, '2 ans']], range, (v) => { range = v; setPref('chargeRange', v); draw(); })),
+        h('div', { class: 'card-head', style: 'margin-bottom:10px' }, h('div'), seg([[90, '3 mois'], [180, '6 mois'], [365, '1 an'], [730, '2 ans'], [0, 'Tout']], range, (v) => { range = v; setPref('chargeRange', v); draw(); })),
         charts
       ),
       h('div', { class: 'stack' }, formCard(), explain())
