@@ -15,5 +15,6 @@ export const GLOSSARY = {
   hr: ['FC max et FC repos', 'Valeurs servant à calculer la charge et les zones. Laisse vide pour utiliser l’estimation automatique tirée de tes sorties.'],
   ramp: ['Montée de charge', 'Charge des 7 derniers jours divisée par la moyenne hebdomadaire des 4 semaines précédentes. Au-delà de ×1,3, le risque de blessure augmente.'],
   monotony: ['Monotonie', 'Charge moyenne par jour divisée par son écart-type sur 7 jours (Foster). Au-dessus de 2, tes journées se ressemblent trop : alterne jours durs, faciles et vrais jours de repos.'],
+  steps: ['Nombre de pas', 'Calculé, car Strava ne fournit pas les pas : cadence moyenne enregistrée par ta montre × temps en mouvement ; à défaut, cadence estimée d’après ta vitesse (course 150 à 190 pas/min, marche 90 à 130). Seules la course et la marche sont comptées, pas les pas de la vie quotidienne.'],
   similar: ['Sorties similaires', 'Même sport, même point de départ (à 300 m près) et distance proche (±12 %) : de quoi mesurer ta progression sur un parcours.'],
 };

@@ -6,6 +6,7 @@ import { addExpand, createMap } from '../maps.js';
 import { decode } from '../polyline.js';
 import { EFFORTS } from '../running.js';
 import { SPORTS, typeLabel } from '../sports.js';
+import { stepsOf } from '../steps.js';
 import { profile, state, visible } from '../state.js';
 import { setPref } from '../prefs.js';
 import { journalCard } from '../journal-ui.js';
@@ -85,6 +86,7 @@ export function activityModal(id, close) {
     ...(a.dist
       ? [big('Distance', F.num(F.distVal(a.dist), 2), F.distUnit()), big('Durée', F.clock(a.moving)), big(`${F.speedLabel(sp)} moy.`, F.speed(a.speed, sp, false), F.speedUnit(sp))]
       : [big('Durée', F.clock(a.moving)), a.hr > 0 ? big('FC moyenne', Math.round(a.hr), 'bpm') : big('Dénivelé +', F.num(F.elevVal(a.elev)), F.elevUnit()), big('Charge estimée', Math.round(a.load || 0), 'pts')]));
+  const steps = stepsOf(a);
   const statsEl = h('div', { class: 'stats' },
     a.elapsed - a.moving > 60 && stat('Temps total', F.clock(a.elapsed)),
     a.maxSpeed > 0 && a.dist && stat(sp === 'run' || sp === 'walk' ? 'Allure max' : 'Vitesse max', F.speed(a.maxSpeed, sp)),
@@ -92,6 +94,7 @@ export function activityModal(id, close) {
     a.hr > 0 && a.dist && stat('FC moyenne', `${Math.round(a.hr)} bpm`),
     a.maxHr > 0 && stat('FC max', `${Math.round(a.maxHr)} bpm`),
     a.cadence > 0 && stat('Cadence', `${Math.round(a.cadence)} ${sp === 'run' ? 'pas/min' : 'tr/min'}`),
+    steps && stat(labelWithHelp('Pas', 'steps'), `${F.num(steps.steps, 0)}${steps.measured ? '' : ' (estimés)'}`),
     a.watts > 0 && stat('Puissance moy.', `${Math.round(a.watts)} W`),
     a.np > 0 && stat('Puissance norm.', `${Math.round(a.np)} W`),
     a.dist > 0 && stat('Charge estimée', `${Math.round(a.load || 0)} pts`),

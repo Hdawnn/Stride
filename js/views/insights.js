@@ -1,5 +1,6 @@
-import { cumulativeByYear, efficiencySeries, fitnessSeries, intensityBins, monthBuckets, totals } from '../analytics.js';
+import { cumulativeByYear, efficiencySeries, fitnessSeries, intensityBins, monthBuckets, totals, weekBuckets } from '../analytics.js';
 import { feelByForm } from '../journal.js';
+import { totalSteps } from '../steps.js';
 import { barChart, calendarChart, donut, lineChart } from '../charts.js';
 import * as F from '../format.js';
 import { SPORTS } from '../sports.js';
@@ -73,6 +74,7 @@ export function insights(root) {
     runs.length > 4 && h('div', { class: 'grid cols-2' },
       card('Distances de course', 'Nombre de sorties par tranche de distance (km)', distBox),
       card('Plus longue sortie par mois', 'Course à pied, 12 derniers mois', longBox)),
+    stepsCard(acts),
     feelCard(),
     gearCard(acts)
   );
@@ -112,6 +114,20 @@ export function insights(root) {
       lineChart(effBox, { height: 200, series: [{ name: 'Efficacité', color: '#2f80ed', points: eff, area: true }], xFormat: (t) => new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit' }).format(new Date(t)), yFormat: (v) => v.toFixed(2).replace('.', ',') });
     }
   });
+}
+
+// Pas calculés par semaine (course et marche), 12 dernières semaines.
+function stepsCard(acts) {
+  const weeks = weekBuckets(acts, 12).map((w) => ({ w, t: totalSteps(w.items) }));
+  const all = totalSteps(acts.filter((a) => a.ts >= Date.now() - 84 * 864e5));
+  if (!all.steps) return null;
+  const box = h('div');
+  requestAnimationFrame(() =>
+    barChart(box, {
+      height: 190, format: (v) => `${F.num(v, 0)} pas`, tickFormat: (v) => (v >= 1000 ? `${F.num(v / 1000, 0)} k` : v),
+      data: weeks.map(({ w, t }) => ({ label: fmtDate(w.start, 'short'), value: t.steps, tip: `<b>Semaine du ${fmtDate(w.start, 'short')}</b><br>≈ ${F.num(t.steps, 0)} pas · ${t.count} sortie${t.count > 1 ? 's' : ''}` })),
+    }));
+  return card(labelWithHelp('Pas par semaine', 'steps'), `Course et marche, 12 dernières semaines : ≈ ${F.num(Math.round(all.steps / 12), 0)} pas par semaine en moyenne (${Math.round((all.measured / all.steps) * 100)} % issus de la cadence mesurée par ta montre)`, box);
 }
 
 // Ressenti moyen selon la fraîcheur du jour : montre à quel état de forme tu te sens le mieux.
