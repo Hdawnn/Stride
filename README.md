@@ -11,6 +11,9 @@ Tableau de bord d'entraînement connecté à Strava. Aucune étape de build : HT
 | **Bilans** | Semaine, mois ou année comparés (ou **Tout** l’historique, par mois puis par année) à la période précédente, calendrier du mois, zoom par clic (année → mois → semaine → séance), résumé à copier |
 | **Charge** | Fitness (CTL) / fatigue (ATL) / fraîcheur (TSB), ratio aigu/chronique, charge hebdomadaire |
 | **Mon niveau** | **Questionnaire** en trois étapes (âge, sexe, poids, ancienneté, objectif, blessure), puis **indice sur 100 par discipline** (course, vélo, natation, marche) avec curseurs, détail performance / volume / régularité, **projections** à 3, 6 et 12 mois (scénarios prudent et optimiste, temps de course projetés, palier suivant) et **conseils** personnalisés, et **évolution de l'indice** reconstituée sur 24 mois |
+| **Santé et récup** | **Risque de surcharge** (faible, modéré, élevé) d'après le ratio aigu/chronique, la montée de charge, la monotonie, les jours de repos, les séances intenses et les pics de séance longue ; signaux expliqués, courbe du ratio, charge hebdomadaire et **charge conseillée pour la semaine suivante** |
+| **Matériel** | Kilométrage par paire de chaussures et par vélo, **jauge d'usure** avec limite modifiable, projection (« limite dans N semaines »), rotation des chaussures, matériel mis de côté, alerte sur le tableau de bord |
+| **Comparer** | **Deux périodes** (semaine, mois, même mois l'an dernier, 30 jours, année, ou dates libres) avec indicateurs, écarts et courbe de distance cumulée ; **deux activités** côte à côte avec la meilleure sortie similaire en un clic |
 | **Records** | **Niveau de course (VDOT)** et son évolution, temps équivalents, **allures d'entraînement**, **compétitions**, **vrais meilleurs efforts** de 400 m au marathon et leur progression |
 | **Carte** | Heatmap de tous tes tracés (clair et sombre) |
 | **Objectifs** | **Objectif course** (date, distance, temps visé) → réalisme, **plan semaine par semaine** avec répartition des séances ; objectifs annuels/mensuels avec suggestion d'après l'an dernier |
@@ -21,7 +24,7 @@ Tableau de bord d'entraînement connecté à Strava. Aucune étape de build : HT
 
 Design : système de design maison (jetons de couleur, typographie Inter + Instrument Serif auto-hébergées, thèmes clair/sombre soignés, anneaux de progression, graphiques lissés et animés, navigation latérale groupée sur ordinateur et barre flottante sur mobile, mouvement qui respecte `prefers-reduced-motion`).
 
-Transversal : recherche et commandes au clavier (**Ctrl/Cmd + K** ou **/**), navigation par séquences (**g** puis **d**, **a**, **b**, **c**, **n**, **r**, **m**, **o**, **u**, **s**, **h**) et **?** pour la liste des raccourcis, flèches ← → (ou balayage sur mobile) entre activités, thème clair/sombre/automatique, installable sur mobile (PWA) et consultable hors ligne, accessibilité clavier et lecteurs d'écran.
+Transversal : recherche et commandes au clavier (**Ctrl/Cmd + K** ou **/**), navigation par séquences (**g** puis **d**, **a**, **b**, **c**, **n**, **p**, **e**, **v**, **r**, **m**, **o**, **u**, **s**, **h**) et **?** pour la liste des raccourcis, flèches ← → (ou balayage sur mobile) entre activités, thème clair/sombre/automatique, installable sur mobile (PWA) et consultable hors ligne, accessibilité clavier et lecteurs d'écran.
 
 **Sans connexion Strava** : l'archive d'export de tes données (ZIP ou `activities.csv`, intitulés anglais ou français) s'importe depuis l'accueil, l'écran de configuration ou les Réglages ; tout reste dans le navigateur et le site fonctionne ensuite sans l'API (sans cartes ni graphiques détaillés). **Journal** : ressenti de 1 à 5 et note par sortie (enregistrés localement, exportés dans le CSV), croisés avec ta fraîcheur dans Analyses.
 
@@ -56,7 +59,7 @@ Cookie de session chiffré, `httpOnly`, `Secure`, `SameSite=Lax` ; vérification
 
 ## Tests
 
-`npm test` lance 72 tests (`node:test`, sans dépendance) : VDOT (valeurs des tables de Daniels), allures, plan d'allure, charge et forme, records, zones, dérive cardiaque, GAP, parcours similaires, plan de course, séance conseillée, niveau par discipline et projections, session chiffrée et cookies mal encodés, protection d’origine, polyligne, modules préchargés. Un workflow GitHub Actions les exécute à chaque push.
+`npm test` lance 79 tests (`node:test`, sans dépendance) : VDOT (valeurs des tables de Daniels), allures, plan d'allure, charge et forme, records, zones, dérive cardiaque, GAP, parcours similaires, plan de course, séance conseillée, niveau par discipline et projections, session chiffrée et cookies mal encodés, protection d’origine, polyligne, modules préchargés. Un workflow GitHub Actions les exécute à chaque push.
 
 ## Polices
 

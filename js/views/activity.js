@@ -113,7 +113,8 @@ export function activityModal(id, close) {
       h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px' },
         a.race && h('span', { class: 'pill good', html: `${icon('flag', 12)} Compétition` }),
         a.prs > 0 && h('span', { class: 'pill warn', html: `${icon('medal', 12)} ${a.prs} record${a.prs > 1 ? 's' : ''} Strava` }),
-        stravaLink(a.id))
+        stravaLink(a.id),
+        h('a', { class: 'strava-link', href: `#/comparer/${a.id}` }, 'Comparer avec une autre sortie'))
     ),
     h('div', { class: 'act-hero' }, h('div', null, bigStats, statsEl), mapEl),
     h('div', { style: 'margin-top:18px' }, journalCard(a.id)),
