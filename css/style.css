@@ -705,3 +705,11 @@ mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: in
 .journal textarea { width: 100%; resize: vertical; min-height: 78px; }
 .journal textarea { font: inherit; font-size: 14px; padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--line-2); background: var(--surface); color: var(--text); }
 .journal textarea::placeholder { color: var(--muted); }
+
+/* ---------- Suivi : santé, matériel, comparaison ---------- */
+.lv-tips { margin: 14px 0 0; padding-left: 18px; font-size: 13.5px; color: var(--muted); display: grid; gap: 6px; }
+.gear-tile.off { opacity: 0.75; }
+.gear-km { display: flex; align-items: baseline; gap: 2px; margin-bottom: 8px; color: var(--muted); font-size: 13.5px; }
+.gear-km b { font-size: 30px; letter-spacing: -0.045em; color: var(--text); font-variant-numeric: tabular-nums; }
+table.cmp td, table.cmp th { vertical-align: top; }
+table.cmp td.win { color: var(--good-text); font-weight: 650; }

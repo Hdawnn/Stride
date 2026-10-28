@@ -12,7 +12,10 @@ import { $, $$, fmtDate, h, icon, relTime, toast, typo } from './util.js';
 import { activities } from './views/activities.js';
 import { activityModal } from './views/activity.js';
 import { dashboard } from './views/dashboard.js';
+import { compare } from './views/compare.js';
+import { gearView } from './views/gear.js';
 import { goals } from './views/goals.js';
+import { healthView } from './views/health.js';
 import { importButton, importMode } from './import-ui.js';
 import { loadJournal } from './journal.js';
 import { help, SHORTCUTS } from './views/help.js';
@@ -35,6 +38,9 @@ const ROUTES = {
   niveau: { label: 'Mon niveau', short: 'Niveau', nofilter: true, icon: 'trend', group: 'Analyse', view: level, sub: () => 'Ton indice sur 100 par discipline, tes projections et des conseils' },
   analyses: { label: 'Analyses', icon: 'chart', group: 'Analyse', view: insights, sub: () => 'Régularité, tendances et matériel' },
   carte: { label: 'Carte', icon: 'map', group: 'Analyse', view: mapView, sub: () => 'Tous tes parcours superposés' },
+  sante: { label: 'Santé et récup', short: 'Santé', nofilter: true, icon: 'shield', group: 'Suivi', view: healthView, sub: () => 'Risque de surcharge, signaux d’alerte et charge conseillée' },
+  materiel: { label: 'Matériel', nofilter: true, icon: 'route', group: 'Suivi', view: gearView, sub: () => 'Usure et rotation de tes chaussures et de tes vélos' },
+  comparer: { label: 'Comparer', icon: 'trend', group: 'Suivi', view: compare, sub: () => 'Deux périodes ou deux activités côte à côte' },
   objectifs: { label: 'Objectifs', nofilter: true, icon: 'target', group: 'Préparation', view: goals, sub: () => 'Ta prochaine course, ton plan et tes kilomètres' },
   outils: { label: 'Outils', nofilter: true, icon: 'calc', group: 'Préparation', view: tools, sub: () => 'Allures, équivalences et zones de fréquence' },
   reglages: { label: 'Réglages', nofilter: true, icon: 'sliders', group: 'Compte', view: settings, sub: () => 'Profil, affichage et données' },
@@ -453,7 +459,7 @@ async function start(session) {
   resync();
 }
 
-const GO = { d: '', a: 'activites', b: 'bilans', c: 'charge', n: 'niveau', r: 'records', m: 'carte', o: 'objectifs', u: 'outils', s: 'reglages', h: 'aide' };
+const GO = { d: '', a: 'activites', b: 'bilans', c: 'charge', n: 'niveau', p: 'sante', e: 'materiel', v: 'comparer', r: 'records', m: 'carte', o: 'objectifs', u: 'outils', s: 'reglages', h: 'aide' };
 let goPending = 0;
 
 let shortcutsOpen = false;

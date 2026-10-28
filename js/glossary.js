@@ -13,5 +13,7 @@ export const GLOSSARY = {
   deep: ['Analyse approfondie', 'Récupération en tâche de fond du détail de chaque course (vrais meilleurs efforts), dans la limite des quotas Strava.'],
   quota: ['Quota Strava', 'Strava limite le nombre de requêtes (100 par 15 minutes et 1 000 par jour pour une application standard). Stride garde une réserve pour ton usage.'],
   hr: ['FC max et FC repos', 'Valeurs servant à calculer la charge et les zones. Laisse vide pour utiliser l’estimation automatique tirée de tes sorties.'],
+  ramp: ['Montée de charge', 'Charge des 7 derniers jours divisée par la moyenne hebdomadaire des 4 semaines précédentes. Au-delà de ×1,3, le risque de blessure augmente.'],
+  monotony: ['Monotonie', 'Charge moyenne par jour divisée par son écart-type sur 7 jours (Foster). Au-dessus de 2, tes journées se ressemblent trop : alterne jours durs, faciles et vrais jours de repos.'],
   similar: ['Sorties similaires', 'Même sport, même point de départ (à 300 m près) et distance proche (±12 %) : de quoi mesurer ta progression sur un parcours.'],
 };
