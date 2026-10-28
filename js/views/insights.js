@@ -1,4 +1,5 @@
-import { cumulativeByYear, efficiencySeries, intensityBins, monthBuckets, totals } from '../analytics.js';
+import { cumulativeByYear, efficiencySeries, fitnessSeries, intensityBins, monthBuckets, totals } from '../analytics.js';
+import { feelByForm } from '../journal.js';
 import { barChart, calendarChart, donut, lineChart } from '../charts.js';
 import * as F from '../format.js';
 import { SPORTS } from '../sports.js';
@@ -72,6 +73,7 @@ export function insights(root) {
     runs.length > 4 && h('div', { class: 'grid cols-2' },
       card('Distances de course', 'Nombre de sorties par tranche de distance (km)', distBox),
       card('Plus longue sortie par mois', 'Course à pied, 12 derniers mois', longBox)),
+    feelCard(),
     gearCard(acts)
   );
 
@@ -110,6 +112,25 @@ export function insights(root) {
       lineChart(effBox, { height: 200, series: [{ name: 'Efficacité', color: '#2f80ed', points: eff, area: true }], xFormat: (t) => new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit' }).format(new Date(t)), yFormat: (v) => v.toFixed(2).replace('.', ',') });
     }
   });
+}
+
+// Ressenti moyen selon la fraîcheur du jour : montre à quel état de forme tu te sens le mieux.
+function feelCard() {
+  const res = feelByForm(state.journal, state.all, fitnessSeries(state.all));
+  const need = 8;
+  if (res.total < need) {
+    return card('Ressenti et forme', `${res.total} sortie${res.total > 1 ? 's' : ''} notée${res.total > 1 ? 's' : ''} sur ${need} nécessaires`,
+      h('p', { class: 'muted', style: 'font-size:13.5px' }, 'Ouvre une activité et choisis un ressenti de 1 à 5 : à partir de 8 sorties notées, Stride montre dans quel état de fraîcheur tu te sens le mieux.'));
+  }
+  const box = h('div');
+  const best = res.buckets.filter((b) => b.n >= 2).sort((x, y) => y.avg - x.avg)[0];
+  requestAnimationFrame(() =>
+    barChart(box, {
+      height: 190, format: (v) => `${v.toFixed(1).replace('.', ',')} / 5`, tickFormat: (v) => v.toFixed(0),
+      data: res.buckets.map((b) => ({ label: b.label, value: b.avg || 0, tip: `<b>${b.label}</b> (${b.hint})<br>${b.n ? `${b.avg.toFixed(1).replace('.', ',')} / 5 sur ${b.n} sortie${b.n > 1 ? 's' : ''}` : 'aucune sortie notée'}` })),
+    }));
+  return card('Ressenti et forme', `Ressenti moyen (1 à 5) selon ta fraîcheur le jour de la sortie, sur ${res.total} sorties notées`, box,
+    best && h('p', { style: 'margin-top:10px;font-size:13.5px' }, `Tu te sens le mieux quand tu es « ${best.label.toLowerCase()} » (${best.hint}) : ${best.avg.toFixed(1).replace('.', ',')} / 5.`));
 }
 
 function gearCard(acts) {

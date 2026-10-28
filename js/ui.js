@@ -3,6 +3,7 @@ import { GLOSSARY } from './glossary.js';
 import * as F from './format.js';
 import { decode } from './polyline.js';
 import { SPORTS, typeLabel } from './sports.js';
+import { feelBadge } from './journal-ui.js';
 import { fmtDate, h, icon } from './util.js';
 
 export const dot = (sport) => h('span', { class: 'dot', style: `background:${SPORTS[sport]?.color || '#999'}` });
@@ -84,7 +85,7 @@ export function activityItem(a) {
     'a',
     { class: 'item', href: `#/activite/${a.id}` },
     thumb(a) || h('span', { class: 'thumb' }, dot(a.sport)),
-    h('div', null, h('div', { class: 't' }, a.name, a.race && h('span', { class: 'pill good', style: 'margin-left:8px', html: `${icon('flag', 11)} Course` })), h('div', { class: 's' }, sub(a))),
+    h('div', null, h('div', { class: 't' }, a.name, a.race && h('span', { class: 'pill good', style: 'margin-left:8px', html: `${icon('flag', 11)} Course` }), feelBadge(a.id)), h('div', { class: 's' }, sub(a))),
     h('div', { class: 'r' }, a.dist > 0 ? F.dist(a.dist, a.sport === 'swim' ? 2 : 1) : F.hm(a.moving), h('small', null, a.dist > 0 ? `${F.clock(a.moving)} · ${F.speed(a.speed, a.sport)}` : `${a.hr ? Math.round(a.hr) + ' bpm' : ''}`))
   );
 }

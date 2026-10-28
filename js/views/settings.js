@@ -4,6 +4,8 @@ import { cancelEnrich, enrich } from '../enrich.js';
 import { profile, saveSettings, state } from '../state.js';
 import { card } from '../ui.js';
 import { exportCsv } from '../export.js';
+import { HOW_TO, importButton, setImportMode } from '../import-ui.js';
+import * as store from '../store.js';
 import { fmtDate, h, put } from '../util.js';
 
 export function settings(root, { resync, rerender }) {
@@ -25,8 +27,15 @@ export function settings(root, { resync, rerender }) {
     await resetCache();
     try {
       localStorage.removeItem('stride.seen');
-      if (revoke) ['stride.settings', 'stride.ui'].forEach((k) => localStorage.removeItem(k));
+      if (revoke) ['stride.settings', 'stride.ui', 'stride.import'].forEach((k) => localStorage.removeItem(k));
     } catch {}
+    if (revoke) await store.metaSet('journal', null);
+    location.href = '/';
+  };
+  const quitImport = async () => {
+    if (!confirm('Supprimer toutes les activités importées de cet appareil ? Tes notes de ressenti sont conservées.')) return;
+    await resetCache();
+    setImportMode(false);
     location.href = '/';
   };
   const e = state.enrichment;
@@ -44,22 +53,24 @@ export function settings(root, { resync, rerender }) {
           select('theme', 'Thème', [['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']])
         ))
     ),
-    card('Analyse approfondie', 'Récupère le détail de chaque course (meilleurs efforts réels, VDOT) en tâche de fond, dans la limite des quotas Strava.',
+    !state.imported && card('Analyse approfondie', 'Récupère le détail de chaque course (meilleurs efforts réels, VDOT) en tâche de fond, dans la limite des quotas Strava.',
       h('label', { style: 'display:flex;gap:16px;align-items:center;justify-content:space-between;font-weight:600;padding:6px 0' },
         'Activer l’analyse en arrière-plan',
         h('input', { type: 'checkbox', class: 'switch', checked: s.enrich, onchange: (ev) => { saveSettings({ enrich: ev.target.checked }); if (ev.target.checked) enrich(() => {}); else cancelEnrich(); rerender(); } })),
       e && e.total > 0 && h('p', { class: 'muted', style: 'margin-top:8px;font-size:13px' }, `${e.done} / ${e.total} courses analysées.`, e.state === 'daily' ? ' Quota quotidien atteint : reprise demain.' : '')),
+    importCard(),
     installCard(),
     card('Données', `${state.all.length} activités en cache local dans ton navigateur${state.all.length ? `, la plus ancienne du ${fmtDate(Math.min(...state.all.map((a) => a.ts)))}` : ''}.`,
       h('div', { class: 'toolbar' },
-        h('button', { class: 'btn', onclick: () => resync(true) }, 'Tout resynchroniser'),
+        !state.imported && h('button', { class: 'btn', onclick: () => resync(true) }, 'Tout resynchroniser'),
         h('button', { class: 'btn', onclick: csv, disabled: !state.all.length }, 'Exporter en CSV'),
-        h('button', { class: 'btn', onclick: () => signOut(false) }, 'Se déconnecter'),
-        h('button', { class: 'btn danger', onclick: () => signOut(true) }, 'Déconnecter et révoquer l’accès Strava')
+        state.imported
+          ? h('button', { class: 'btn danger', onclick: quitImport }, 'Supprimer les données importées')
+          : [h('button', { class: 'btn', onclick: () => signOut(false) }, 'Se déconnecter'), h('button', { class: 'btn danger', onclick: () => signOut(true) }, 'Déconnecter et révoquer l’accès Strava')]
       ),
       h('p', { class: 'muted', style: 'font-size:12.5px;margin-top:12px' }, 'La synchronisation est incrémentale : seules les nouvelles activités sont demandées à Strava. « Tout resynchroniser » repart de zéro (utile après la suppression ou la modification d’anciennes activités).')
     ),
-    card('Quota Strava', 'Strava limite le nombre de requêtes de lecture. Stride garde une réserve pour ton usage.',
+    !state.imported && card('Quota Strava', 'Strava limite le nombre de requêtes de lecture. Stride garde une réserve pour ton usage.',
       h('p', { style: 'font-size:14px' }, `${rate.u15} / ${rate.l15} sur 15 minutes · ${rate.uDay} / ${rate.lDay} aujourd’hui`)),
     card('À propos', null,
       h('p', { style: 'font-size:13.5px' }, 'Stride lit tes activités via l’API officielle Strava (lecture seule). Le secret de l’application reste sur le serveur ; la session est stockée dans un cookie chiffré httpOnly. Les calculs se font dans ton navigateur. Données Strava affichées pour ton compte uniquement.')
@@ -68,6 +79,12 @@ export function settings(root, { resync, rerender }) {
 }
 
 // Propose d'installer Stride comme application (si le navigateur le permet) ou explique comment le faire.
+function importCard() {
+  return card('Importer une archive Strava', state.imported ? 'Ajoute une archive plus récente : les activités déjà présentes sont conservées.' : 'Sans connexion à l’API : charge l’archive d’export de tes données Strava (activités uniquement, sans carte ni graphiques détaillés).',
+    h('p', { class: 'muted', style: 'font-size:13px;margin-bottom:12px' }, HOW_TO),
+    importButton({ label: 'Choisir une archive', onDone: () => setTimeout(() => location.reload(), 900) }));
+}
+
 function installCard() {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   if (standalone) return null;

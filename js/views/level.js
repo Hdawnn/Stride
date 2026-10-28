@@ -1,7 +1,7 @@
 // Mon niveau : questionnaire en trois étapes, puis indice sur 100 par discipline, projections et conseils.
 import { lineChart } from '../charts.js';
 import * as F from '../format.js';
-import { LEVELS, analyseLevel, gradeOf, invert, projectScore, SCALES } from '../level.js';
+import { LEVELS, analyseLevel, gradeOf, invert, levelHistory, projectScore, SCALES } from '../level.js';
 import { currentVdot, timeForVdot, vdotOf } from '../running.js';
 import { SPORTS } from '../sports.js';
 import { profile, saveSettings, state } from '../state.js';
@@ -118,6 +118,7 @@ export function level(root) {
     const vdot = currentVdot(state.all, state.details);
     const res = analyseLevel(state.all, a, { vdot, ftp: state.settings.ftp, hrMax: profile().hrMax });
     const ok = res.disciplines.filter((d) => d.status === 'ok');
+    const hist = ok.length ? levelHistory(state.all, a, { ftp: state.settings.ftp, hrMax: profile().hrMax, vdotAt: (sub, end) => currentVdot(sub, state.details, end) }, 24) : [];
     const edit = h('button', { class: 'btn', type: 'button', onclick: () => { step = 0; editing = true; draw(); } }, 'Modifier mes réponses');
 
     if (!ok.length) {
@@ -138,13 +139,14 @@ export function level(root) {
     const levels = card('Ton niveau par discipline', 'Indice sur 100 : performance (55 %), volume récent (30 %), régularité (15 %)', h('div', { class: 'stack lv-rows' }, ...rows));
 
     const detail = h('div', { class: 'stack' });
-    const drawDetail = () => detail.replaceChildren(detailCard(res, ok.find((d) => d.sport === picked), a, vdot));
+    const drawDetail = () => detail.replaceChildren(detailCard(res, ok.find((d) => d.sport === picked), a, vdot, hist));
     const tabs = seg(ok.map((d) => [d.sport, SPORTS[d.sport].label.split(' ')[0]]), picked, (v) => { picked = v; drawDetail(); });
     drawDetail();
 
     return [
       hero,
       levels,
+      historyCard(hist, ok),
       h('div', { class: 'toolbar' }, h('b', null, 'Projections et conseils'), tabs),
       detail,
       h('p', { class: 'muted', style: 'font-size:12.5px' }, 'L’indice est une estimation interne à Stride, pas un classement officiel ni un avis médical. La correction d’âge et de sexe suit le principe des tables « age grading » (approximation). Les projections supposent un entraînement régulier et sans blessure : elles indiquent une tendance, pas une promesse.'),
@@ -168,26 +170,57 @@ export function level(root) {
         h('p', { class: 'muted' }, `Fiabilité de la performance : ${d.confidence}.`)));
   }
 
-  function detailCard(res, d, a, vdot) {
+  // Évolution de l'indice : toutes les disciplines sur 24 mois, reconstituée à partir de l'historique.
+  function historyCard(hist, ok) {
+    if (hist.length < 2) return null;
+    const box = h('div', { class: 'lv-chart' });
+    const fmt = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit' });
+    const all = hist.flatMap((p) => [p.overall, ...ok.map((d) => p[d.sport])]).filter(Number.isFinite);
+    const series = [
+      { name: 'Niveau général', color: '#8b5cf6', points: hist.map((p) => ({ x: p.ts, y: p.overall })), width: 3 },
+      ...ok.map((d) => ({ name: SPORTS[d.sport].label, color: SPORTS[d.sport].color, points: hist.filter((p) => Number.isFinite(p[d.sport])).map((p) => ({ x: p.ts, y: p[d.sport] })), width: 1.8 })),
+    ];
+    requestAnimationFrame(() =>
+      lineChart(box, {
+        height: 230, series, smooth: true,
+        yMin: Math.max(0, Math.floor((Math.min(...all) - 6) / 10) * 10), yMax: Math.min(100, Math.ceil((Math.max(...all) + 6) / 10) * 10),
+        xFormat: (t) => fmt.format(new Date(t)), yFormat: (v) => String(Math.round(v)),
+      }));
+    return card('Évolution de ton niveau', 'Indice calculé à la fin de chaque mois, avec les seules activités connues à cette date',
+      box,
+      h('div', { class: 'legend', style: 'margin-top:8px' }, series.map((s) => h('span', null, h('span', { class: 'dot', style: `background:${s.color}` }), s.name))),
+      h('p', { class: 'muted', style: 'font-size:12.5px;margin-top:8px' }, 'Reconstitué à partir de ton historique avec tes réponses actuelles (âge, poids, FTP) : indicatif. Les premiers mois peuvent être moins fiables, faute de sorties.'));
+  }
+
+  function detailCard(res, d, a, vdot, hist) {
     const color = SPORTS[d.sport].color;
     const delta = (v) => `${v - d.score >= 0 ? '+' : '−'}${Math.abs(v - d.score)}`;
     const stat = (k, v, s) => h('div', { class: 'stat' }, h('div', { class: 'k' }, k), h('div', { class: 'v' }, v), s && h('div', { class: 'muted', style: 'font-size:12px' }, s));
     const box = h('div', { class: 'lv-chart' });
     const pts = (rate) => Array.from({ length: 13 }, (_, m) => ({ x: m, y: projectScore(d.score, rate, m) }));
+    const DAYMS = 30.44 * 864e5;
+    const past = hist.filter((p) => Number.isFinite(p[d.sport])).map((p) => ({ x: (p.ts - Date.now()) / DAYMS, y: p[d.sport] }));
+    const showPast = past.length >= 2;
     const top = Math.min(100, Math.ceil((projectScore(d.score, d.rate * 1.5, 12) + 6) / 10) * 10);
-    const bottom = Math.max(0, Math.floor((d.score - 8) / 10) * 10);
+    const bottom = Math.max(0, Math.floor((Math.min(d.score, ...past.map((p) => p.y)) - 8) / 10) * 10);
+    const span = showPast ? Math.max(6, Math.ceil(-Math.min(...past.map((p) => p.x)) / (past.length > 12 ? 12 : 6)) * (past.length > 12 ? 12 : 6)) : 0;
+    const step = span > 12 ? 12 : 6;
+    const ticks = showPast ? Array.from({ length: (span + 12) / step + 1 }, (_, i) => -span + i * step) : [0, 3, 6, 9, 12];
+    const narrow = window.innerWidth < 560;
+    const tickList = narrow ? ticks.filter((t) => t === 0 || t === ticks[0] || t === 12) : ticks;
     requestAnimationFrame(() =>
       lineChart(box, {
         height: 230, yMin: bottom, yMax: top, smooth: true,
         series: [
+          ...(showPast ? [{ name: 'Historique', color: '#6b7280', points: past, width: 2.2 }] : []),
           { name: 'Projection', color, points: pts(d.rate), width: 2.8 },
           { name: 'Prudent', color: '#7a766e', points: pts(d.rate * 0.5), dash: '4 3', width: 1.6 },
           { name: 'Optimiste', color: '#9aa7b5', points: pts(d.rate * 1.5), dash: '1 4', width: 1.8 },
         ],
         bands: LEVELS.map((n, i) => ({ from: i * 20, to: i * 20 + 20, color: i % 2 ? color : '#9aa7b5' })),
-        xFormat: (m) => (Math.round(m) === 0 ? 'Aujourd’hui' : `+${Math.round(m)} mois`),
+        xFormat: (m) => (Math.round(m) === 0 ? 'Aujourd’hui' : m < 0 ? `−${Math.abs(Math.round(m))} mois` : `+${Math.round(m)} mois`),
         yFormat: (v) => String(Math.round(v)),
-        xTicks: (window.innerWidth < 560 ? [0, 6, 12] : [0, 3, 6, 9, 12]).map((m) => ({ x: m, label: m === 0 ? 'Aujourd’hui' : `+${m} mois` })),
+        xTicks: tickList.map((m) => ({ x: m, label: m === 0 ? 'Aujourd’hui' : m < 0 ? `−${Math.abs(m)} mois` : `+${m} mois` })),
       })
     );
 
@@ -201,7 +234,7 @@ export function level(root) {
     const run = d.sport === 'run' && vdot ? runTimes(d, a, vdot) : null;
     const cls = { warn: 'warn', good: 'good', tip: '' };
     return h('div', { class: 'stack' },
-      card(`${SPORTS[d.sport].label} : projections`, 'Évolution estimée de l’indice (trait plein), avec un scénario prudent et un scénario optimiste',
+      card(`${SPORTS[d.sport].label} : projections`, 'Évolution de l’indice : historique (gris), projection (trait plein) et scénarios prudent et optimiste',
         h('div', { class: 'stats stats-4', style: 'margin-bottom:14px' },
           stat('Aujourd’hui', String(d.score), d.level),
           stat('Dans 3 mois', String(d.projection.m3), delta(d.projection.m3)),
