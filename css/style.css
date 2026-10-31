@@ -714,3 +714,7 @@ mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: in
 table.cmp td, table.cmp th { vertical-align: top; }
 table.cmp td.win { color: var(--good-text); font-weight: 650; }
 
+
+html { -webkit-tap-highlight-color: transparent; }
+a, button, input, select, summary { touch-action: manipulation; }
+body { overscroll-behavior-y: none; }
