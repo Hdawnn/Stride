@@ -68,8 +68,10 @@ test('séries : jours et semaines consécutifs', () => {
 test('agrégats par semaine (lundi → dimanche)', () => {
   const now = new Date();
   const mon = startOfWeek(now);
-  const inWeek = act({ start_date_local: `${mon.getFullYear()}-${String(mon.getMonth() + 1).padStart(2, '0')}-${String(mon.getDate()).padStart(2, '0')}T09:00:00Z`, distance: 5000 });
-  const before = act({ start_date_local: daysAgo(8), distance: 7000 });
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T09:00:00Z`;
+  const inWeek = act({ start_date_local: iso(mon), distance: 5000 });
+  // Le jeudi de la semaine précédente, quel que soit le jour où le test tourne (« il y a 8 jours » sortait de la fenêtre le lundi).
+  const before = act({ start_date_local: iso(addDays(mon, -4)), distance: 7000 });
   const w = weekBuckets(withLoad([inWeek, before]), 2, now);
   assert.equal(w.length, 2);
   assert.equal(w[1].dist, 5000);
