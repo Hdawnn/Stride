@@ -29,7 +29,7 @@ function bounds(minTs) {
   return { s, e: new Date(s.getFullYear(), s.getMonth() + 1, 1), ps: new Date(s.getFullYear(), s.getMonth() - 1, 1), pe: s, label: new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(s) };
 }
 
-// Calendrier du mois : une case par jour, pastilles par sport et distance.
+// Month calendar: one cell per day, dots per sport and distance.
 function calendarCard(b, items) {
   const today = dayKey(new Date());
   const first = startOfWeek(b.s);
@@ -72,7 +72,7 @@ export function recap(root) {
     if (kind === 'week') for (let i = 0; i < 7; i++) buckets.push({ label: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i], s: addDays(b.s, i), e: addDays(b.s, i + 1) });
     else if (kind === 'month') for (let d = new Date(b.s); d < b.e; d = addDays(d, 7)) buckets.push({ label: fmtDate(d, 'short'), s: d, e: addDays(d, 7) > b.e ? b.e : addDays(d, 7) });
     else if (kind === 'all') {
-      // jusqu'à deux ans : un point par mois ; au-delà : un point par année
+      // up to two years: one point per month; beyond: one point per year
       const now = new Date();
       const months = (now.getFullYear() - b.s.getFullYear()) * 12 + now.getMonth() - b.s.getMonth() + 1;
       if (months <= 24) for (let i = 0; i < months; i++) buckets.push({ unit: 'month', label: new Intl.DateTimeFormat('en-GB', { month: 'short', year: '2-digit' }).format(new Date(b.s.getFullYear(), b.s.getMonth() + i, 1)), s: new Date(b.s.getFullYear(), b.s.getMonth() + i, 1), e: new Date(b.s.getFullYear(), b.s.getMonth() + i + 1, 1) });
@@ -88,7 +88,7 @@ export function recap(root) {
       p.dist ? `${t.dist >= p.dist ? '+' : '−'}${Math.abs(Math.round(((t.dist - p.dist) / p.dist) * 100))} % distance ${cmp}` : '',
     ].filter(Boolean).join('\n');
 
-    // Un clic sur une barre descend d'un niveau : année → mois → semaine → activité du jour.
+    // Clicking a bar drills down: year → month → week → activity of the day.
     const dive = (k) => {
       if (kind === 'all') {
         const now = new Date();

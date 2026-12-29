@@ -1,4 +1,4 @@
-// Objectif course : date, distance, temps visé → réalisme, compte à rebours et plan semaine par semaine.
+// Race goal: date, distance, target time → realism, countdown and week-by-week plan.
 import * as F from '../format.js';
 import { RACE_TYPES, assessGoal, buildPlan, distributeWeek } from '../plan.js';
 import { currentVdot, timeForVdot } from '../running.js';

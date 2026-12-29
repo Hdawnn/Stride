@@ -29,7 +29,7 @@ function bounds() {
   return [Date.now() - Number(q.period) * 864e5, Infinity];
 }
 
-// Met en évidence la partie du nom qui correspond à la recherche.
+// Highlights the part of the name matching the search.
 function highlight(name) {
   const t = fold(q.text.trim());
   if (!t) return name;
@@ -41,7 +41,7 @@ function highlight(name) {
 export function activities(root) {
   const acts = visible();
   const types = [...new Set(acts.map((a) => a.type))].sort();
-  // un type choisi avant de changer de sport peut ne plus exister : sans cette remise à zéro, la liste serait vide
+  // a type chosen before switching sport may no longer exist: without this reset the list would be empty
   if (q.type === '__race' ? !acts.some((a) => a.race) : q.type && !types.includes(q.type)) q.type = '';
   const list = h('div');
   const summary = h('div', { class: 'sum-line' });
@@ -85,8 +85,8 @@ export function activities(root) {
       return list.replaceChildren(h('div', { class: 'empty' }, h('p', null, 'No activity matches these filters.'), h('p', { style: 'margin-top:12px' }, h('button', { class: 'btn sm', type: 'button', onclick: reset }, 'Reset filters'))));
     }
     const more = rows.length <= limit ? null : h('div', { class: 'more' }, h('button', { class: 'btn', onclick: () => render(limit + PAGE, limit) }, `Show more (${rows.length - limit})`));
-    // Petit écran : liste à vignettes plutôt qu'un tableau trop large.
-    // après « Afficher plus », le focus passe à la première ligne ajoutée (sinon il se perd avec le bouton remplacé)
+    // Small screen: thumbnail list instead of a wide table.
+    // after "Show more", focus moves to the first added row (otherwise it is lost with the replaced button)
     const paint = (...kids) => {
       list.replaceChildren(...kids.filter(Boolean));
       if (focusAt >= 0) list.querySelectorAll('tbody tr, .item')[focusAt]?.focus();

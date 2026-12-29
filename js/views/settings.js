@@ -51,7 +51,7 @@ export function settings(root, { rerender }) {
   );
 }
 
-// Propose d'installer Stride comme application (si le navigateur le permet) ou explique comment le faire.
+// Offers to install Stride as an app (if the browser allows it) or explains how.
 function importCard() {
   return card('Import a Strava archive', 'To add your new outings, import a more recent archive; existing activities are kept.',
     h('p', { class: 'muted', style: 'font-size:13px;margin-bottom:12px' }, HOW_TO),

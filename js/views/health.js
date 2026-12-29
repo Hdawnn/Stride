@@ -1,4 +1,4 @@
-// Santé et récupération : risque de surcharge, signaux d'alerte, ratio aigu/chronique et charge conseillée.
+// Health and recovery: overload risk, warning signs, acute/chronic ratio and advised load.
 import { weekBuckets } from '../analytics.js';
 import { barChart, lineChart, ring } from '../charts.js';
 import * as F from '../format.js';

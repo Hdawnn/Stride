@@ -1,4 +1,4 @@
-// Outils de course : calculateur d'allure, plan d'allure kilomètre par kilomètre, équivalences, zones de FC.
+// Running tools: pace calculator, kilometre-by-kilometre pace plan, equivalents, HR zones.
 import { zoneBounds } from '../analytics.js';
 import * as F from '../format.js';
 import { currentVdot, pacingPlan, timeForVdot, trainingPaces, vdotOf } from '../running.js';
@@ -22,7 +22,7 @@ export function tools(root) {
   const vdot = currentVdot(state.all);
   const c = { d: 10000, t: vdot ? Math.round(timeForVdot(vdot.v, 10000) / 10) * 10 : 3000, strategy: 'even' };
 
-  // ---- Calculateur
+  // ---- Calculator
   const sel = h('select', { 'aria-label': 'Distance' }, [...DISTANCES.map(([l, d]) => h('option', { value: d, selected: d === c.d }, l)), h('option', { value: 'custom' }, 'Other (km)…')]);
   const custom = h('input', { type: 'number', min: 0.4, step: 0.1, placeholder: 'km', style: 'display:none;width:90px', 'aria-label': 'Distance in km' });
   const time = h('input', { type: 'text', value: F.clock(c.t), inputmode: 'numeric', 'aria-label': 'Time' });
@@ -38,7 +38,7 @@ export function tools(root) {
     if (!(c.d > 0)) return;
     if (from === 'time') {
       const t = parseTime(time.value);
-      // saisie en cours (« 1:3 » lu comme 63 s) : un temps plus rapide que 43 km/h est ignoré
+      // input in progress ("1:3" read as 63 s): a time faster than 43 km/h is ignored
       if (t && c.d / t <= 12) { c.t = t; pace.value = F.clock(t / (c.d / 1000)); }
     } else if (from === 'pace') {
       const p = parseTime(pace.value);

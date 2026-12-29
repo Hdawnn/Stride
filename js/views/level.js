@@ -1,4 +1,4 @@
-// Mon niveau : questionnaire en trois étapes, puis indice sur 100 par discipline, projections et conseils.
+// My level: three-step questionnaire, then score per discipline, projections and advice.
 import { lineChart } from '../charts.js';
 import * as F from '../format.js';
 import { LEVELS, analyseLevel, gradeOf, invert, levelHistory, projectScore, SCALES } from '../level.js';
@@ -112,7 +112,7 @@ export function level(root) {
         answered && h('button', { class: 'btn', type: 'button', onclick: () => { editing = false; draw(); } }, 'Cancel')));
   }
 
-  // ---------- Résultats ----------
+  // ---------- Results ----------
   function results() {
     const a = state.settings.profileQ;
     const vdot = currentVdot(state.all);
@@ -170,7 +170,7 @@ export function level(root) {
         h('p', { class: 'muted' }, `Performance reliability: ${d.confidence}.`)));
   }
 
-  // Évolution de l'indice : toutes les disciplines sur 24 mois, reconstituée à partir de l'historique.
+  // Score over time: all disciplines over 24 months, rebuilt from history.
   function historyCard(hist, ok) {
     if (hist.length < 2) return null;
     const box = h('div', { class: 'lv-chart' });
@@ -248,13 +248,13 @@ export function level(root) {
         h('div', { class: 'stack' }, d.advice.map((x) => h('div', { class: `callout ${cls[x.tone]}` }, h('b', null, x.title), h('span', { style: 'font-size:13.5px' }, x.text))))));
   }
 
-  // Temps équivalents sur 5 km, 10 km et semi à partir de l'indice de course projeté (inverse du barème, puis ré-application de la correction âge/sexe).
+  // Equivalent times over 5 km, 10 km and half from the projected running score (inverse scale, then age/sex correction).
   function runTimes(d, a, vdot) {
     const g = gradeOf(a);
     const at = (score) => invert(SCALES.runPerf, Math.min(100, score)) * g;
     const dist = [['5 km', 5000], ['10 km', 10000], ['Half marathon', 21097.5]];
     const cell = (v) => dist.map(([, m]) => F.clock(timeForVdot(v, m)));
-    // la performance suit le score global avec un décalage constant : on projette le gain de performance du même rythme
+    // performance follows the overall score with a constant offset: project its gain at the same rate
     const gain = (m) => d.parts.perf != null ? projectScore(d.parts.perf, d.rate, m) : null;
     const rows = [['Today', vdot.v], ...(gain(6) != null ? [['In 6 months', at(gain(6))], ['In 12 months', at(gain(12))]] : [])];
     const nextPerf = d.next && d.parts.perf != null ? at(d.parts.perf + (d.next.at - d.score)) : null;
