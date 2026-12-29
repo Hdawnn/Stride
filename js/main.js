@@ -53,26 +53,15 @@ let baseRoute = '';
 const logo = () => h('div', { class: 'brand' }, h('img', { src: 'assets/icon.svg', alt: '' }), h('span', null, 'Stride'));
 
 function landing() {
-  const feat = (ic, t, d) => h('div', { class: 'card' }, h('div', { class: 'ficon', html: icon(ic, 22) }), h('h2', null, t), h('p', null, d));
-  const trust = (ic, t) => h('span', { html: `${icon(ic, 15)}${t}` });
   app.replaceChildren(
     h('main', { class: 'welcome' },
       topo(4, 16),
       h('div', { class: 'welcome-in' },
         h('div', { class: 'hero' },
           logo(),
-          h('span', { class: 'pill-eyebrow' }, h('span', { class: 'dot' }), 'Pour celles et ceux qui s’entraînent'),
-          h('h1', { html: 'Comprends enfin <em>ton entraînement</em>.' }),
-          h('p', null, 'Forme et fatigue, records, niveau de course, plan jusqu’à ta prochaine compétition, séance conseillée et bilans : importe l’archive de tes données Strava, tout est calculé dans ton navigateur.'),
+          h('h1', { html: 'Comprends <em>ton entraînement</em>.' }),
           h('div', { class: 'cta' }, importButton({ primary: true, onDone: () => location.reload() })),
-          h('p', { class: 'muted', style: 'max-width:560px;font-size:13px' }, HOW_TO),
-          h('div', { class: 'trust' }, trust('lock', 'Aucun compte'), trust('shield', 'Données conservées dans ton navigateur'), trust('bolt', 'Analyses instantanées'))
-        ),
-        h('div', { class: 'feat' },
-          feat('pulse', 'Forme & séance conseillée', 'Fitness, fatigue, fraîcheur, et ce qu’il vaut mieux faire aujourd’hui avec les allures cibles.'),
-          feat('award', 'Records & niveau', 'Tes meilleures sorties, leur progression, ton VDOT et tes compétitions.'),
-          feat('route', 'Comparaisons & matériel', 'Deux périodes ou deux sorties côte à côte, et l’usure de tes chaussures.'),
-          feat('target', 'Plan de course & bilans', 'Un objectif, un plan semaine par semaine et des bilans de période.')
+          h('details', { class: 'muted', style: 'max-width:520px;font-size:13px' }, h('summary', null, 'Comment obtenir mon archive ?'), h('p', { style: 'margin-top:8px' }, HOW_TO))
         )
       )
     )
