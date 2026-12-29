@@ -2,6 +2,10 @@
 
 A training dashboard built from your Strava data export. Static site: HTML and JavaScript (ES modules), no build step, no server, no account.
 
+**[Live demo](https://projet-yukon.vercel.app/)**
+
+![Dashboard with sample data](docs/dashboard.png)
+
 ## Usage
 
 1. On strava.com: Settings › My Account › “Download or Delete Your Account” › “Request Your Archive”.
