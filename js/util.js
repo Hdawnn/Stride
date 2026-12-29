@@ -22,17 +22,17 @@ export function append(el, kids) {
   return el;
 }
 
-// Ajoute des enfants en ignorant null/false (contrairement à Element.append, qui écrirait « null »).
+// Appends children, skipping null/false (unlike Element.append, which writes "null").
 export const put = (el, ...kids) => append(el, kids);
 
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const sum = (arr, f = (x) => x) => arr.reduce((s, x) => s + f(x), 0);
 export const pad = (n) => String(n).padStart(2, '0');
 
-// Minuscules sans accents, même longueur : « Fractionné » correspond à « fractionne ».
+// Lowercase without accents, same length, so accented and plain spellings match.
 export const fold = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-// Dates : on travaille en heure locale ; start_date_local de Strava est déjà local.
+// Dates use local time; start_date_local is already local.
 export const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 export const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 export const startOfWeek = (d) => addDays(startOfDay(d), -((d.getDay() + 6) % 7));
@@ -55,7 +55,7 @@ const F = {
 };
 export const fmtDate = (d, k = 'med') => F[k].format(d instanceof Date ? d : new Date(d));
 
-// Message temporaire ; `action` = { label, run } ajoute un bouton (ex. « Annuler »).
+// Temporary message; `action` = { label, run } adds a button (e.g. "Undo").
 export function toast(msg, ms = 3500, action = null) {
   let box = document.getElementById('toasts');
   if (!box) {
@@ -67,7 +67,7 @@ export function toast(msg, ms = 3500, action = null) {
   setTimeout(() => t.remove(), ms);
 }
 
-// « à l'instant », « il y a 5 min », « il y a 3 h », « il y a 2 j ».
+// "just now", "5 min ago", "3 h ago", "2 d ago".
 export function relTime(ts, now = Date.now()) {
   const s = Math.max(0, (now - ts) / 1000);
   if (s < 45) return 'just now';

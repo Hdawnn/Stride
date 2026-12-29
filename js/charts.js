@@ -1,4 +1,4 @@
-// Graphiques SVG sur mesure : barres (empilées), courbes lissées, calendrier, anneaux, mini-courbes.
+// Custom SVG charts: stacked bars, smooth lines, calendar, rings, sparklines.
 const NS = 'http://www.w3.org/2000/svg';
 
 function s(tag, attrs = {}, ...kids) {
@@ -27,7 +27,7 @@ export const tip = {
     tipEl().hidden = true;
   },
 };
-// Survol à la souris, effleurement et glissement au doigt (le défilement vertical reste possible).
+// Mouse hover, touch and finger drag (vertical scrolling stays possible).
 function onPoint(el, handler, leave) {
   el.style.touchAction = 'pan-y';
   el.addEventListener('pointermove', handler);
@@ -43,7 +43,7 @@ function onPoint(el, handler, leave) {
 }
 const ttRow = (color, name, value) => `<div class="tt-r"><span class="dot" style="background:${color}"></span>${esc(name)}<b>${esc(value)}</b></div>`;
 
-// Rend `render(largeur, premierDessin)` dans le conteneur et le redessine quand sa largeur change.
+// Renders `render(width, firstDraw)` in the container and redraws when its width changes.
 function mount(container, render) {
   let last = 0;
   container._drawn = false;
@@ -74,7 +74,7 @@ function niceStep(raw) {
   return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
 }
 function niceRange(min, max, count = 4) {
-  // des valeurs égales aux arrondis près donneraient un pas trop petit pour être additionné
+  // values equal within rounding would give a step too small to be added
   if (max - min <= Math.abs(min) * 1e-9) max = min + 1;
   const step = niceStep((max - min) / count);
   return { lo: Math.floor(min / step) * step, hi: Math.ceil(max / step) * step, step };
@@ -85,7 +85,7 @@ const ticksOf = ({ lo, hi, step }) => {
   return t;
 };
 
-// Courbe monotone (Fritsch–Carlson) : lisse sans dépasser les valeurs réelles. Repli sur une ligne brisée.
+// Monotone curve (Fritsch–Carlson): smooth without overshooting real values. Falls back to a polyline.
 function linePath(P) {
   return P.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
 }
@@ -121,14 +121,14 @@ function gradient(defs, color, top = 0.32, bottom = 0) {
   return `url(#${id})`;
 }
 
-// Rectangle à coins supérieurs arrondis.
+// Rectangle with rounded top corners.
 function barPath(x, y, w, h, r, top) {
   const rr = Math.min(r, w / 2, h);
   if (!top || rr <= 0) return `M${x},${y}h${w}v${h}h${-w}Z`;
   return `M${x},${y + h}V${y + rr}Q${x},${y} ${x + rr},${y}H${x + w - rr}Q${x + w},${y} ${x + w},${y + rr}V${y + h}Z`;
 }
 
-// ---------- Barres ----------
+// ---------- Bars ----------
 // data: [{label, value, parts?: [{name,value,color}], tip?: html, k?}]
 export function barChart(container, { data, height = 200, format = (v) => v, tickFormat, color = 'var(--accent)', goal, labelEvery, onSelect }) {
   mount(container, (w, first) => {
@@ -179,7 +179,7 @@ export function barChart(container, { data, height = 200, format = (v) => v, tic
   });
 }
 
-// ---------- Courbes ----------
+// ---------- Lines ----------
 // series: [{name,color,points:[{x,y}],area?,dash?,width?}]
 export function lineChart(container, { series, height = 220, xFormat = (x) => x, yFormat = (v) => v, xTicks, yMin, yMax, zeroLine, tipX, yInvert, onHover, smooth, endDot, bands }) {
   mount(container, (w, first) => {
@@ -203,7 +203,7 @@ export function lineChart(container, { series, height = 220, xFormat = (x) => x,
       svg.append(s('line', { x1: m.l, x2: w - m.r, y1: Y(t), y2: Y(t), class: 'grid' }));
       svg.append(s('text', { x: m.l - 8, y: Y(t) + 3.5, class: 'tick', 'text-anchor': 'end' }, yFormat(t)));
     }
-    // Bandes de référence (ex. zone de fraîcheur optimale), tracées derrière les courbes.
+    // Reference bands (e.g. optimal form zone), drawn behind the lines.
     for (const b of bands || []) {
       const lo = Math.max(b.from, rng.lo), hi = Math.min(b.to, rng.hi);
       if (hi <= lo) continue;
@@ -273,7 +273,7 @@ export function lineChart(container, { series, height = 220, xFormat = (x) => x,
   });
 }
 
-// ---------- Calendrier (type contributions) ----------
+// ---------- Calendar (contribution style) ----------
 export function calendarChart(container, { values, start, weeks, format, keyOf, onSelect }) {
   const monthFmt = new Intl.DateTimeFormat('en-GB', { month: 'short' });
   const dayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -312,7 +312,7 @@ export function calendarChart(container, { values, start, weeks, format, keyOf, 
   });
 }
 
-// ---------- Anneau (répartition) ----------
+// ---------- Donut (breakdown) ----------
 export function donut(container, { slices, size = 156, center, format = (v) => v }) {
   const total = slices.reduce((a, b) => a + b.value, 0);
   const svg = s('svg', { viewBox: '0 0 100 100', width: size, height: size, class: 'chart', role: 'img' });
@@ -347,7 +347,7 @@ export function donut(container, { slices, size = 156, center, format = (v) => v
   container.replaceChildren(svg);
 }
 
-// ---------- Mini courbe (KPI) ----------
+// ---------- Sparkline (KPI) ----------
 export function sparkline(values, color = 'var(--accent)') {
   const w = 100, hh = 30;
   const max = Math.max(...values, 1e-9);
@@ -363,7 +363,7 @@ export function sparkline(values, color = 'var(--accent)') {
   return svg;
 }
 
-// ---------- Anneau de progression (objectif hebdomadaire) ----------
+// ---------- Progress ring (weekly target) ----------
 export function ring({ value = 0, color = 'var(--accent)', center = [], stroke = 9 }) {
   const R = 50 - stroke / 2 - 2;
   const C = 2 * Math.PI * R;
