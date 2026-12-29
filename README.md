@@ -44,7 +44,7 @@ Sans les trois variables, le site affiche un écran d'aide à la configuration.
 
 1. Importer le dépôt (aucun build requis : `vercel.json` est prêt, dont les en-têtes de sécurité).
 2. Ajouter les trois variables d'environnement.
-3. Dans les réglages de l'app Strava, remplacer le callback domain par ton domaine Vercel (ex. `projet-stride.vercel.app` ; l'URL de rappel reste `/api/callback`, puis Strava renvoie vers `/`).
+3. Dans les réglages de l'app Strava, remplacer le callback domain par ton domaine Vercel (ex. `ton-projet.vercel.app` ; l'URL de rappel reste `/api/callback`, puis Strava renvoie vers `/`).
 
 ## Architecture
 
