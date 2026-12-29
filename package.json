@@ -2,7 +2,7 @@
   "name": "stride",
   "version": "1.0.0",
   "private": true,
-  "description": "Suivi d'entraînement à partir de l'export Strava",
+  "description": "Training dashboard built from the Strava data export",
   "scripts": {
     "dev": "node dev-server.js",
     "test": "node --test tests/*/*.test.mjs"

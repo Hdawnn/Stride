@@ -1,34 +1,34 @@
 # Stride
 
-Tableau de bord d'entraînement à partir de l'export de tes données Strava. Site statique : HTML et JavaScript (modules ES), aucune étape de build, aucun serveur, aucun compte.
+A training dashboard built from your Strava data export. Static site: HTML and JavaScript (ES modules), no build step, no server, no account.
 
-## Utiliser
+## Usage
 
-1. Sur strava.com : Réglages › Mon compte › « Télécharger ou supprimer votre compte » › « Demander votre archive ».
-2. À la réception de l'e-mail, télécharge le ZIP.
-3. Ouvre le site et importe le ZIP (ou le fichier `activities.csv` qu'il contient).
+1. On strava.com: Settings › My Account › “Download or Delete Your Account” › “Request Your Archive”.
+2. When the email arrives, download the ZIP.
+3. Open the site and import the ZIP (or the `activities.csv` file inside it).
 
-Pour ajouter tes nouvelles sorties, importe une archive plus récente dans Réglages.
+To add new activities, import a more recent archive from Settings.
 
-## Ce que fait le site
+## Features
 
-Tableau de bord et séance conseillée, activités (recherche, filtres, export CSV, ressenti), bilans, charge et forme (CTL, ATL, TSB), niveau et VDOT, analyses, santé et récupération, comparaisons, objectifs avec plan de course, calculateurs d'allure. Installable (PWA) et utilisable hors ligne.
+Dashboard with a suggested session, activity list (search, filters, CSV export, notes), periodic reviews, training load and form (CTL, ATL, TSB), running level and VDOT, insights, health and recovery, comparisons, goals with a race plan, pace calculators. Installable (PWA) and works offline.
 
-L'archive ne contient que les totaux de chaque sortie : ni carte, ni graphiques détaillés.
+The archive only holds the totals of each activity, so there are no maps or detailed charts.
 
-## Données
+## Privacy
 
-Tout reste dans le navigateur (IndexedDB et stockage local). Rien n'est envoyé à un serveur.
+Everything stays in your browser (IndexedDB and local storage). Nothing is sent to a server.
 
-## Développement
+## Development
 
 ```bash
 npm run dev   # http://localhost:3000
 npm test
 ```
 
-Code dans `js/`, vues dans `js/views/`, tests dans `tests/`. En-têtes de sécurité dans `vercel.json`.
+Code lives in `js/`, views in `js/views/`, tests in `tests/`. Security headers are set in `vercel.json`.
 
-## Limites
+## Disclaimer
 
-Charge, VDOT, plan et séance conseillée sont des estimations indicatives, pas des avis médicaux. Polices Inter et Instrument Serif sous licence SIL OFL 1.1.
+Training load, VDOT, plans and suggested sessions are indicative estimates, not medical advice. Inter and Instrument Serif fonts are licensed under the SIL OFL 1.1.
