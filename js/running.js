@@ -51,64 +51,31 @@ export const EFFORTS = [
   { name: 'Marathon', label: 'Marathon', d: 42195 },
 ];
 
-// Meilleurs efforts réels (fournis par Strava dans le détail de chaque course).
-export function bestEfforts(acts, details) {
-  const byId = new Map(acts.map((a) => [a.id, a]));
-  const out = EFFORTS.map((e) => ({ ...e, best: null, history: [] }));
-  const rows = [];
-  for (const d of details.values()) {
-    const a = byId.get(d.id);
-    if (!a || !d.best_efforts) continue;
-    for (const b of d.best_efforts) rows.push({ name: b.name, t: b.elapsed_time, act: a });
-  }
-  rows.sort((x, y) => x.act.ts - y.act.ts);
-  for (const r of rows) {
-    const e = out.find((o) => o.name === r.name);
-    if (!e || !r.t) continue;
-    if (!e.best || r.t < e.best.t) {
-      e.best = r;
-      e.history.push({ x: r.act.ts, y: r.t, act: r.act });
-    }
-  }
-  return out;
-}
-
 const D = 864e5;
 
-// Événements « niveau » : meilleurs efforts réels et compétitions (fiables), sorties entières (minorants).
-function vdotEvents(acts, details) {
-  const out = [];
-  const byId = new Map(acts.map((a) => [a.id, a]));
-  for (const d of details.values()) {
-    const a = byId.get(d.id);
-    if (!a) continue;
-    for (const b of d.best_efforts || []) {
-      if (!b.elapsed_time || b.distance < 1609 || b.distance > 21100) continue;
-      out.push({ ts: a.ts, v: vdotOf(b.distance, b.elapsed_time), from: a, effort: b, source: 'effort' });
-    }
-  }
-  for (const a of acts) {
-    if (a.sport !== 'run' || a.dist < 3000 || a.dist > 45000 || !a.moving) continue;
-    out.push({ ts: a.ts, v: vdotOf(a.dist, a.moving), from: a, effort: null, source: a.race ? 'race' : 'activity' });
-  }
-  return out.filter((e) => e.v >= 20 && e.v <= 85);
+// Événements « niveau » : compétitions (fiables) et sorties entières (minorants).
+function vdotEvents(acts) {
+  return acts
+    .filter((a) => a.sport === 'run' && a.dist >= 3000 && a.dist <= 45000 && a.moving)
+    .map((a) => ({ ts: a.ts, v: vdotOf(a.dist, a.moving), from: a, source: a.race ? 'race' : 'activity' }))
+    .filter((e) => e.v >= 20 && e.v <= 85);
 }
 
 const best = (list) => list.reduce((b, e) => (!b || e.v > b.v ? e : b), null);
 const strong = (e) => e.source !== 'activity';
 
-// Niveau actuel : meilleur effort (180 j) ou compétition (270 j) ; à défaut, meilleure sortie entière (120 j).
-export function currentVdot(acts, details, now = Date.now()) {
-  const ev = vdotEvents(acts, details);
+// Niveau actuel : compétition (270 j) ; à défaut, meilleure sortie entière (120 j).
+export function currentVdot(acts, now = Date.now()) {
+  const ev = vdotEvents(acts);
   return (
-    best(ev.filter((e) => (e.source === 'effort' && e.ts >= now - 180 * D) || (e.source === 'race' && e.ts >= now - 270 * D))) ||
+    best(ev.filter((e) => e.source === 'race' && e.ts >= now - 270 * D)) ||
     best(ev.filter((e) => e.source === 'activity' && e.ts >= now - 120 * D))
   );
 }
 
 // Évolution du niveau : meilleur VDOT glissant sur 90 jours, un point par mois.
-export function vdotTimeline(acts, details, months = 24, now = new Date()) {
-  const all = vdotEvents(acts, details);
+export function vdotTimeline(acts, months = 24, now = new Date()) {
+  const all = vdotEvents(acts);
   // Mélanger mesures fiables et estimations (sorties entières, toujours plus lentes qu'un vrai effort) fausserait la courbe :
   // dès que 3 mois ont des mesures fiables, on n'utilise qu'elles.
   const reliable = all.filter(strong);

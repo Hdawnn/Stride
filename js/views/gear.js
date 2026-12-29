@@ -12,7 +12,7 @@ export function gearView(root) {
   const holder = h('div', { class: 'stack' });
 
   const draw = () => {
-    const sum = gearSummary(state.all, state.gear, state.settings);
+    const sum = gearSummary(state.all, {}, state.settings);
     if (!sum.length) {
       holder.replaceChildren(card('Matériel', null, empty('Aucun équipement trouvé. Associe tes chaussures et tes vélos à tes activités dans Strava (ou garde la colonne « Activity Gear » dans l’archive importée) : Stride suit alors leur usure.')));
       return;
@@ -60,7 +60,7 @@ export function gearView(root) {
           h('div', { style: 'display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px;gap:8px' }, h('b', null, x.name), h('span', { class: 'num' }, `${Math.round(x.share * 100)} % · ${F.num(F.distVal(x.km90 * 1000), 0)} ${F.distUnit()}`)),
           progress(x.share))))),
       sum.some((s) => s.aside) && h('details', { class: 'lv-facts' }, h('summary', null, `Équipement mis de côté (${sum.filter((s) => s.aside).length})`), h('div', { class: 'grid cols-2', style: 'margin-top:12px' }, sum.filter((s) => s.aside).map(tile))),
-      h('p', { class: 'muted', style: 'font-size:12.5px' }, 'Le kilométrage retient la plus grande valeur entre tes activités synchronisées et le total indiqué par Strava (qui inclut les kilomètres saisis à la main). Les limites sont des repères modifiables.'),
+      h('p', { class: 'muted', style: 'font-size:12.5px' }, 'Le kilométrage retient la plus grande valeur entre tes activités importées et le total indiqué par Strava (qui inclut les kilomètres saisis à la main). Les limites sont des repères modifiables.'),
     ].filter(Boolean));
   };
 

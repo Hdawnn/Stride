@@ -155,20 +155,17 @@ function gearCard(acts) {
   if (!map.size) return null;
   const rows = [...map.entries()]
     .map(([id, d]) => {
-      const g = state.gear[id];
-      // Strava cumule aussi les kilomètres saisis à la main : on retient la plus grande des deux valeurs.
-      return { id, g, km: Math.max(d / 1000, (g && g.km) || 0), shoe: g ? g.kind === 'shoe' : id[0] === 'g' };
+      return { id, name: String(id).replace(/^imp:/, ''), km: d / 1000 };
     })
     .sort((x, y) => y.km - x.km);
   const max = rows[0].km || 1;
   return card('Équipement', 'Kilométrage cumulé par paire de chaussures et par vélo (les chaussures s’usent vers 600–800 km)',
-    rows.map(({ id, g, km, shoe }) => {
-      const warn = shoe && km > 700;
+    rows.map(({ name, km }) => {
       return h('div', { style: 'margin-bottom:12px' },
         h('div', { style: 'display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px;gap:8px' },
-          h('b', null, g ? g.name : id, g && g.retired && h('span', { class: 'pill ok', style: 'margin-left:8px' }, 'Retiré')),
-          h('span', { class: 'num' }, F.dist(km * 1000, 0), warn && h('span', { class: 'pill warn', style: 'margin-left:8px' }, 'À remplacer ?'))),
-        h('div', { class: 'bar-track' }, h('div', { class: 'bar-fill', style: `width:${(km / max) * 100}%;${warn ? 'background:var(--warn)' : ''}` })));
+          h('b', null, name),
+          h('span', { class: 'num' }, F.dist(km * 1000, 0))),
+        h('div', { class: 'bar-track' }, h('div', { class: 'bar-fill', style: `width:${(km / max) * 100}%` })));
     })
   );
 }

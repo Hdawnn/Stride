@@ -1,5 +1,4 @@
 // Comparer : deux périodes (courbes cumulées et indicateurs) ou deux activités côte à côte.
-import { similarRoutes } from '../analytics.js';
 import { lineChart } from '../charts.js';
 import { compareActivities, cumulative, presets, summarize } from '../compare.js';
 import * as F from '../format.js';
@@ -102,15 +101,6 @@ function activitiesMode(acts, pre) {
   };
   const selA = h('select', { 'aria-label': 'Activité A', onchange: (e) => { A = byId.get(e.target.value); show(); } }, opts(A));
   const selB = h('select', { 'aria-label': 'Activité B', onchange: (e) => { B = byId.get(e.target.value); show(); } }, opts(B));
-  const best = () => {
-    const sim = similarRoutes(A, acts);
-    if (!sim.length) return;
-    B = sim.reduce((m, x) => (x.speed > m.speed ? x : m), sim[0]);
-    selB.replaceChildren(...opts(B));
-    show();
-  };
-  const bestBtn = h('button', { class: 'btn sm', type: 'button', onclick: best, title: 'Même départ, distance proche, la plus rapide' }, 'B = meilleure sortie similaire');
-
   const fmtRow = (key, v, sp) => (!v ? '—' : key === 'dist' ? F.dist(v, 2) : key === 'time' ? F.clock(v) : key === 'speed' ? F.speed(v, sp) : key === 'elev' ? F.elev(v) : key === 'hr' ? `${Math.round(v)} bpm` : key === 'load' ? `${Math.round(v)} pts` : `${Math.round(v)}`);
   const show = () => {
     if (!A || !B || A.id === B.id) return out.replaceChildren(empty('Choisis deux activités différentes.'));
@@ -134,5 +124,5 @@ function activitiesMode(acts, pre) {
   show();
   return [card('Deux activités', 'La liste propose tes 300 sorties les plus récentes (selon le filtre de discipline)',
     h('div', { class: 'grid cols-2' }, h('label', { class: 'field' }, tag(COLOR.a, 'Activité A'), selA), h('label', { class: 'field' }, tag(COLOR.b, 'Activité B'), selB)),
-    h('div', { class: 'toolbar', style: 'margin-top:12px' }, bestBtn)), out];
+    h('div', { class: 'toolbar', style: 'margin-top:12px' })), out];
 }

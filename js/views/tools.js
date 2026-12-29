@@ -19,7 +19,7 @@ const ZONE_INFO = [
 const paceStr = (secPerKm) => `${F.clock(secPerKm)} /km`;
 
 export function tools(root) {
-  const vdot = currentVdot(state.all, state.details);
+  const vdot = currentVdot(state.all);
   const c = { d: 10000, t: vdot ? Math.round(timeForVdot(vdot.v, 10000) / 10) * 10 : 3000, strategy: 'even' };
 
   // ---- Calculateur
@@ -77,7 +77,7 @@ export function tools(root) {
     );
   };
 
-  const zones = zoneBounds(state.zones, profile().hrMax);
+  const zones = zoneBounds(profile().hrMax);
   put(root, 
     card('Calculateur d’allure', 'Modifie le temps ou l’allure : l’autre se met à jour.',
       h('div', { class: 'grid cols-3' },
@@ -86,7 +86,7 @@ export function tools(root) {
         h('label', { class: 'field' }, 'Allure (min/km)', pace)),
       h('p', { style: 'margin-top:10px;font-size:13.5px' }, 'Vitesse : ', speedEl)),
     out,
-    card('Zones de fréquence cardiaque', state.zones ? 'Tes zones définies dans Strava' : `Estimées à partir de ta FC max (${profile().hrMax} bpm) : modifie-la dans Réglages`,
+    card('Zones de fréquence cardiaque', `Estimées à partir de ta FC max (${profile().hrMax} bpm) : modifie-la dans Réglages`,
       h('table', { class: 'pace-table' }, h('tbody', null, zones.map((z, i) => h('tr', null, h('td', null, `${ZONE_INFO[i][0]} · ${ZONE_INFO[i][1]}`, h('small', null, ZONE_INFO[i][2])), h('td', null, `${Math.round(z.min)} – ${z.max === Infinity ? '+' : Math.round(z.max)} bpm`))))))
   );
   setDistance();

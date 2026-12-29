@@ -162,7 +162,6 @@ export function activitiesFromCsv(text) {
       commute: /^(1|true|oui|yes)$/i.test(String(last(r, 'commute') ?? '').trim()),
       gear_id: (last(r, 'gear') || '').trim() ? `imp:${last(r, 'gear').trim()}` : null,
       kudos_count: 0,
-      map: { summary_polyline: '' },
     }));
   }
   if (!out.length) throw new Error('Aucune activité lisible dans ce fichier (dates non reconnues).');

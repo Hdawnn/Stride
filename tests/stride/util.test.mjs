@@ -19,7 +19,7 @@ test('glossaire : chaque terme a un titre et une définition', () => {
     const [title, text] = GLOSSARY[k];
     assert.ok(title.length > 2 && text.length > 40, k);
   }
-  for (const k of ['ctl', 'atl', 'tsb', 'acwr', 'vdot', 'gap', 'drift', 'zones', 'efficiency', 'similar']) assert.ok(GLOSSARY[k], k);
+  for (const k of ['ctl', 'atl', 'tsb', 'acwr', 'vdot', 'zones', 'efficiency']) assert.ok(GLOSSARY[k], k);
 });
 
 test('fold : minuscules sans accents, même longueur', () => {
