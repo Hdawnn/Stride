@@ -2,8 +2,6 @@
 
 A training dashboard built from your Strava data export. Static site: HTML and JavaScript (ES modules), no build step, no server, no account.
 
-**[Live demo](https://stride5.vercel.app/)**
-
 ![Dashboard with sample data](docs/dashboard.png)
 
 ## Usage
