@@ -35,4 +35,4 @@ Code lives in `js/`, views in `js/views/`, tests in `tests/`. Security headers a
 
 ## Disclaimer
 
-Training load, VDOT, plans and suggested sessions are indicative estimates, not medical advice. Inter and Instrument Serif fonts are licensed under the SIL OFL 1.1.
+Training load, VDOT, plans and suggested sessions are indicative estimates, not medical advice. Barlow fonts are licensed under the SIL OFL 1.1.

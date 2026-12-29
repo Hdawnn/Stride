@@ -51,6 +51,6 @@ export function help(root) {
       h('table', { class: 'sc-table' }, h('tbody', null, SHORTCUTS.map(([keys, d]) => h('tr', null, h('td', null, kbd(...keys)), h('td', null, d)))))),
     card('Frequently asked questions', null, FAQ.map(([q, a]) => h('details', { class: 'faq' }, h('summary', null, q), h('p', null, a)))),
     card('About', null,
-      h('p', { style: 'font-size:14px' }, 'Stride analyses the export archive of your Strava data. Inter and Instrument Serif fonts (SIL OFL licence). Load, level (VDOT) and plan calculations are indicative estimates, not medical advice.'))
+      h('p', { style: 'font-size:14px' }, 'Stride analyses the export archive of your Strava data. Barlow fonts (SIL OFL licence). Load, level (VDOT) and plan calculations are indicative estimates, not medical advice.'))
   );
 }
