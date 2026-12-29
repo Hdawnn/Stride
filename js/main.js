@@ -57,7 +57,7 @@ function landing() {
       h('div', { class: 'welcome-in' },
         h('div', { class: 'hero' },
           logo(),
-          h('h1', { html: 'Understand <em>your training</em>.' }),
+          h('h1', { html: 'Understand <em>your workouts</em>.' }),
           h('div', { class: 'cta' }, importButton({ primary: true, onDone: () => location.reload() })),
           h('details', { class: 'muted', style: 'max-width:520px;font-size:13px' }, h('summary', null, 'How do I get my archive?'), h('p', { style: 'margin-top:8px' }, HOW_TO))
         )
