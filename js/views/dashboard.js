@@ -7,7 +7,6 @@ import { currentVdot, timeForVdot } from '../running.js';
 import { SPORTS } from '../sports.js';
 import { state, visible } from '../state.js';
 import { pref, setPref } from '../prefs.js';
-import { gearSummary } from '../gear.js';
 import { totalSteps } from '../steps.js';
 import { activityItem, card, empty, labelWithHelp, legend, progress, topo } from '../ui.js';
 import { addDays, dayKey, fmtDate, h, icon, put, startOfDay, startOfWeek } from '../util.js';
@@ -123,15 +122,6 @@ function onboardingCard() {
   return c;
 }
 
-// Alerte discrète quand une paire de chaussures ou un vélo approche de sa limite d'usure.
-function gearCard() {
-  const worn = gearSummary(state.all, {}, state.settings).filter((g) => g.status === 'soon' || g.status === 'over');
-  if (!worn.length) return null;
-  return card('Matériel à surveiller', null,
-    worn.slice(0, 3).map((g) => h('div', { class: `callout ${g.status === 'over' ? 'bad' : 'warn'}`, style: 'margin-bottom:10px' }, h('b', null, g.name), h('span', { style: 'font-size:13.5px' }, `${F.num(F.distVal(g.km * 1000), 0)} ${F.distUnit()} sur ${F.num(F.distVal(g.limit * 1000), 0)} (${Math.round(g.pct * 100)} %)`))),
-    h('a', { href: '#/materiel', class: 'muted', style: 'font-size:12.5px' }, 'Voir le matériel →'));
-}
-
 function regularityCard(acts) {
   const st = streaks(acts);
   const last30 = acts.filter((a) => a.ts >= Date.now() - 30 * 864e5);
@@ -224,7 +214,7 @@ export function dashboard(root) {
         card('Cette semaine', null, weekStrip(acts)),
         card('Volume hebdomadaire', '12 dernières semaines', volume),
         card('Dernières activités', null, acts.slice(0, side ? 9 : 7).map(activityItem), h('div', { class: 'more' }, h('a', { class: 'btn sm', href: '#/activites' }, 'Toutes les activités')))),
-      h('div', { class: 'stack' }, formCard(), coachCard(coach), raceCard(), gearCard(), regularityCard(acts), goalsCard(state.all))
+      h('div', { class: 'stack' }, formCard(), coachCard(coach), raceCard(), regularityCard(acts), goalsCard(state.all))
     )
   );
 }

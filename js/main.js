@@ -11,7 +11,6 @@ import { activities } from './views/activities.js';
 import { activityModal } from './views/activity.js';
 import { dashboard } from './views/dashboard.js';
 import { compare } from './views/compare.js';
-import { gearView } from './views/gear.js';
 import { goals } from './views/goals.js';
 import { healthView } from './views/health.js';
 import { HOW_TO, importButton } from './import-ui.js';
@@ -34,9 +33,8 @@ const ROUTES = {
   charge: { label: 'Charge', nofilter: true, icon: 'pulse', group: 'Analyse', view: load, sub: () => 'Forme, fatigue et fraîcheur au fil du temps' },
   records: { label: 'Records', icon: 'award', group: 'Analyse', view: recordsView, sub: () => 'Niveau de course, compétitions et meilleurs efforts' },
   niveau: { label: 'Mon niveau', short: 'Niveau', nofilter: true, icon: 'trend', group: 'Analyse', view: level, sub: () => 'Ton indice sur 100 par discipline, tes projections et des conseils' },
-  analyses: { label: 'Analyses', icon: 'chart', group: 'Analyse', view: insights, sub: () => 'Régularité, tendances et matériel' },
+  analyses: { label: 'Analyses', icon: 'chart', group: 'Analyse', view: insights, sub: () => 'Régularité et tendances' },
   sante: { label: 'Santé et récup', short: 'Santé', nofilter: true, icon: 'shield', group: 'Suivi', view: healthView, sub: () => 'Risque de surcharge, signaux d’alerte et charge conseillée' },
-  materiel: { label: 'Matériel', nofilter: true, icon: 'route', group: 'Suivi', view: gearView, sub: () => 'Usure et rotation de tes chaussures et de tes vélos' },
   comparer: { label: 'Comparer', icon: 'trend', group: 'Suivi', view: compare, sub: () => 'Deux périodes ou deux activités côte à côte' },
   objectifs: { label: 'Objectifs', nofilter: true, icon: 'target', group: 'Préparation', view: goals, sub: () => 'Ta prochaine course, ton plan et tes kilomètres' },
   outils: { label: 'Outils', nofilter: true, icon: 'calc', group: 'Préparation', view: tools, sub: () => 'Allures, équivalences et zones de fréquence' },
@@ -242,7 +240,7 @@ async function start(rows) {
   route();
 }
 
-const GO = { d: '', a: 'activites', b: 'bilans', c: 'charge', n: 'niveau', p: 'sante', e: 'materiel', v: 'comparer', r: 'records', o: 'objectifs', u: 'outils', s: 'reglages', h: 'aide' };
+const GO = { d: '', a: 'activites', b: 'bilans', c: 'charge', n: 'niveau', p: 'sante', v: 'comparer', r: 'records', o: 'objectifs', u: 'outils', s: 'reglages', h: 'aide' };
 let goPending = 0;
 
 let shortcutsOpen = false;
