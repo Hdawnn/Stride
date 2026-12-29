@@ -27,10 +27,7 @@ function load() {
 
 export const state = {
   all: [],
-  gear: {},
-  zones: null,
   hrMaxAuto: 0,
-  details: new Map(),
   sport: pref('sport', 'all'),
   settings: load(),
   journal: {},

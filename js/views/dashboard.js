@@ -1,9 +1,9 @@
-import { between, fitnessSeries, formAdvice, goalProgress, recentPRs, streaks, totals, weekBuckets } from '../analytics.js';
+import { between, fitnessSeries, formAdvice, goalProgress, streaks, totals, weekBuckets } from '../analytics.js';
 import { barChart, ring } from '../charts.js';
 import { nextSession } from '../coach.js';
 import * as F from '../format.js';
 import { buildPlan, currentPlanWeek } from '../plan.js';
-import { EFFORTS, currentVdot, timeForVdot } from '../running.js';
+import { currentVdot, timeForVdot } from '../running.js';
 import { SPORTS } from '../sports.js';
 import { state, visible } from '../state.js';
 import { pref, setPref } from '../prefs.js';
@@ -81,23 +81,13 @@ function raceCard() {
   const date = new Date(`${r.date}T00:00:00`);
   const days = Math.round((date - startOfDay(new Date())) / 864e5);
   if (days < 0) return null;
-  const vdot = currentVdot(state.all, state.details);
+  const vdot = currentVdot(state.all);
   const pred = vdot ? timeForVdot(vdot.v, r.distance) : null;
   return card(r.name, fmtDate(date, 'full'),
     h('div', { style: 'display:flex;align-items:baseline;gap:12px;flex-wrap:wrap' },
       h('span', { style: 'font-size:42px;line-height:1;font-weight:700;letter-spacing:-.05em;font-variant-numeric:tabular-nums' }, days === 0 ? 'Jour J' : `J−${days}`),
       h('span', { class: 'muted' }, [F.dist(r.distance, r.distance % 1000 ? 1 : 0), r.target ? `objectif ${F.clock(r.target)}` : pred ? `niveau actuel ${F.clock(pred)}` : ''].filter(Boolean).join(' · '))),
     h('p', { style: 'margin-top:12px;font-size:13px' }, h('a', { href: '#/objectifs' }, 'Voir le plan d’entraînement →')));
-}
-
-function prCard() {
-  const prs = recentPRs(state.all, state.details, 90).slice(0, 5);
-  if (!prs.length) return null;
-  return card('Records récents', 'Meilleurs efforts battus ces 90 derniers jours',
-    prs.map((p) => h('a', { class: 'item', href: `#/activite/${p.act.id}` },
-      h('span', { class: 'thumb', style: 'color:var(--warn-text)', html: icon('medal', 20) }),
-      h('div', null, h('div', { class: 't' }, `${(EFFORTS.find((e) => e.name === p.name) || { label: p.name }).label} en ${F.clock(p.t)}`), h('div', { class: 's' }, `${fmtDate(p.act.ts, 'short')} · ${p.act.name}`)),
-      h('div', { class: 'r' }, F.speed(p.d / p.t, 'run')))));
 }
 
 function coachCard(s) {
@@ -135,7 +125,7 @@ function onboardingCard() {
 
 // Alerte discrète quand une paire de chaussures ou un vélo approche de sa limite d'usure.
 function gearCard() {
-  const worn = gearSummary(state.all, state.gear, state.settings).filter((g) => g.status === 'soon' || g.status === 'over');
+  const worn = gearSummary(state.all, {}, state.settings).filter((g) => g.status === 'soon' || g.status === 'over');
   if (!worn.length) return null;
   return card('Matériel à surveiller', null,
     worn.slice(0, 3).map((g) => h('div', { class: `callout ${g.status === 'over' ? 'bad' : 'warn'}`, style: 'margin-bottom:10px' }, h('b', null, g.name), h('span', { style: 'font-size:13.5px' }, `${F.num(F.distVal(g.km * 1000), 0)} ${F.distUnit()} sur ${F.num(F.distVal(g.limit * 1000), 0)} (${Math.round(g.pct * 100)} %)`))),
@@ -199,11 +189,11 @@ export function dashboard(root) {
     return;
   }
   const weeks = weekBuckets(acts, 12);
-  const vdot = currentVdot(state.all, state.details);
+  const vdot = currentVdot(state.all);
   const race = state.settings.race;
   const plan = race ? buildPlan({ race, acts: state.all, vdot }) : null;
   const coach = nextSession(state.all, vdot, new Date(), currentPlanWeek(plan));
-  const side = Boolean(race) || recentPRs(state.all, state.details, 90).length > 0;
+  const side = Boolean(race);
 
   const volume = (() => {
     const box = h('div');
@@ -234,7 +224,7 @@ export function dashboard(root) {
         card('Cette semaine', null, weekStrip(acts)),
         card('Volume hebdomadaire', '12 dernières semaines', volume),
         card('Dernières activités', null, acts.slice(0, side ? 9 : 7).map(activityItem), h('div', { class: 'more' }, h('a', { class: 'btn sm', href: '#/activites' }, 'Toutes les activités')))),
-      h('div', { class: 'stack' }, formCard(), coachCard(coach), raceCard(), prCard(), gearCard(), regularityCard(acts), goalsCard(state.all))
+      h('div', { class: 'stack' }, formCard(), coachCard(coach), raceCard(), gearCard(), regularityCard(acts), goalsCard(state.all))
     )
   );
 }

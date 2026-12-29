@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { SETTINGS, act, daysAgo, withLoad } from './helpers.mjs';
 import {
-  between, decoupling, fitnessSeries, formAdvice, gapFactor, gapSpeed, goalProgress, haversine, isHard, loadOf, normalize,
-  recentPRs, records, similarRoutes, streaks, timeInZones, totals, weekBuckets, zoneBounds,
+  between, fitnessSeries, formAdvice, goalProgress, isHard, loadOf, normalize,
+  records, streaks, totals, weekBuckets, zoneBounds,
 } from '../../js/analytics.js';
 import { addDays, startOfWeek } from '../../js/util.js';
 
@@ -91,69 +91,10 @@ test('records', () => {
   assert.equal(r.windows.find((w) => w.label === 'Marathon').activity, null);
 });
 
-test('zones de FC et temps passé par zone', () => {
-  const b = zoneBounds(null, 200);
-  assert.equal(b.length, 5);
-  assert.equal(b[1].min, 120);
-  assert.equal(b[4].max, Infinity);
-  const z = zoneBounds([{ min: 0, max: 130 }, { min: 130, max: 150 }, { min: 150, max: 165 }, { min: 165, max: 180 }, { min: 180, max: -1 }], 190);
-  const hr = [100, 120, 140, 140, 170, 185];
-  const time = [0, 10, 20, 30, 40, 50];
-  const t = timeInZones(hr, time, z);
-  assert.deepEqual(t, [10, 20, 0, 10, 10]);
-});
-
-test('dérive cardiaque', () => {
-  const n = 400;
-  const time = Array.from({ length: n }, (_, i) => i * 10);
-  const flat = decoupling({ time, velocity_smooth: time.map(() => 3), heartrate: time.map(() => 150) });
-  assert.ok(Math.abs(flat.pct) < 0.01);
-  const drift = decoupling({ time, velocity_smooth: time.map(() => 3), heartrate: time.map((t) => 140 + (t / time[n - 1]) * 20) });
-  assert.ok(drift.pct > 4 && drift.pct < 12, String(drift.pct));
-  assert.equal(decoupling({ time: [0, 1], velocity_smooth: [1, 1], heartrate: [100, 100] }), null);
-});
-
-test('allure ajustée au dénivelé (Minetti)', () => {
-  assert.ok(Math.abs(gapFactor(0) - 1) < 1e-9);
-  assert.ok(gapFactor(0.1) > 1.5 && gapFactor(0.1) < 1.8);
-  assert.ok(gapFactor(-0.1) < 0.7);
-  const n = 200;
-  const time = Array.from({ length: n }, (_, i) => i * 5);
-  const distance = time.map((t) => t * 3);
-  const flat = gapSpeed({ time, distance, grade_smooth: time.map(() => 0) });
-  assert.ok(Math.abs(flat - 3) < 0.01);
-  const up = gapSpeed({ time, distance, grade_smooth: time.map(() => 5) });
-  assert.ok(up > 3.5);
-  assert.equal(gapSpeed({}), null);
-});
-
-test('parcours similaires', () => {
-  const base = { start_latlng: [45.764, 4.8357], distance: 10000 };
-  const a = act(base);
-  const near = act({ ...base, distance: 10800, start_latlng: [45.7645, 4.8358] });
-  const far = act({ ...base, start_latlng: [45.9, 4.8357] });
-  const other = act({ ...base, distance: 15000 });
-  const ride = act({ ...base, sport_type: 'Ride' });
-  assert.deepEqual(similarRoutes(a, [a, near, far, other, ride]).map((x) => x.id), [near.id]);
-  assert.ok(Math.abs(haversine(0, 0, 0, 1) - 111195) < 200);
-});
-
 test('séance intense', () => {
   assert.equal(isHard(act({ workout_type: 3 }), 190), true);
   assert.equal(isHard(act({ average_heartrate: 170, moving_time: 2400 }), 190), true);
   assert.equal(isHard(act({ average_heartrate: 130, moving_time: 2400 }), 190), false);
-});
-
-test('records récents (PR Strava)', () => {
-  const a = act({ start_date_local: daysAgo(10) });
-  const old = act({ start_date_local: daysAgo(200) });
-  const details = new Map([
-    [a.id, { id: a.id, best_efforts: [{ name: '5k', distance: 5000, elapsed_time: 1200, pr_rank: 1 }, { name: '1k', distance: 1000, elapsed_time: 230, pr_rank: 2 }] }],
-    [old.id, { id: old.id, best_efforts: [{ name: '5k', distance: 5000, elapsed_time: 1300, pr_rank: 1 }] }],
-  ]);
-  const r = recentPRs([a, old], details, 90);
-  assert.equal(r.length, 1);
-  assert.equal(r[0].name, '5k');
 });
 
 test('progression vers un objectif', () => {

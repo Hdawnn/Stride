@@ -52,7 +52,7 @@ export function raceSection() {
   };
 
   const summary = (race) => {
-    const vdot = currentVdot(state.all, state.details);
+    const vdot = currentVdot(state.all);
     const plan = buildPlan({ race, acts: state.all, vdot });
     if (plan.past) {
       return card(race.name, `Course du ${fmtDate(new Date(`${race.date}T00:00:00`), 'full')} terminée`,

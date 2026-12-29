@@ -64,7 +64,6 @@ export function recap(root) {
     const activeDays = new Set(items.map((a) => dayKey(a.ts))).size;
     const longest = items.reduce((m, a) => (a.dist > (m ? m.dist : 0) ? a : m), null);
     const climb = items.reduce((m, a) => (a.elev > (m ? m.elev : 0) ? a : m), null);
-    const prs = items.reduce((n, a) => n + a.prs, 0);
     const st = totalSteps(items);
     const bySport = Object.keys(SPORTS).map((s) => ({ s, ...totals(items.filter((a) => a.sport === s)) })).filter((x) => x.count);
     const top = [...items].sort((x, y) => (y.load || 0) - (x.load || 0)).slice(0, 3);
@@ -141,7 +140,6 @@ export function recap(root) {
               longest && h('p', { style: 'margin-bottom:8px' }, 'Plus longue sortie : ', h('a', { href: `#/activite/${longest.id}` }, longest.name), ` (${F.dist(longest.dist, 1)})`),
               climb && climb.elev > 0 && h('p', { style: 'margin-bottom:8px' }, 'Plus gros dénivé : ', h('a', { href: `#/activite/${climb.id}` }, climb.name), ` (${F.elev(climb.elev)})`),
               st.steps > 0 && h('p', { style: 'margin-bottom:8px' }, h('b', null, `≈ ${F.num(st.steps, 0)}`), ' pas en course et marche', ` (${Math.round((st.measured / st.steps) * 100)} % mesurés par ta montre)`),
-              prs > 0 && h('p', { style: 'margin-bottom:8px', html: `<span style="color:var(--warn-text)">${icon('medal', 14)}</span> <b>${prs}</b> record${prs > 1 ? 's' : ''} Strava battu${prs > 1 ? 's' : ''}` }),
               h('div', { class: 'legend', style: 'margin-top:12px' }, bySport.map((x) => h('span', null, h('span', { class: 'dot', style: `background:${SPORTS[x.s].color}` }), `${SPORTS[x.s].label} · ${x.count} · ${F.dist(x.dist, 0)}`))))
           ),
           card('Séances les plus intenses', 'Classées par charge estimée', top.map(activityItem))

@@ -1,12 +1,11 @@
 import { RUN_WINDOWS, records } from '../analytics.js';
 import { lineChart } from '../charts.js';
 import * as F from '../format.js';
-import { EFFORTS, bestEfforts, currentVdot, timeForVdot, trainingPaces, vdotOf, vdotTimeline } from '../running.js';
+import { currentVdot, timeForVdot, trainingPaces, vdotOf, vdotTimeline } from '../running.js';
 import { state, visible } from '../state.js';
-import { card, empty, labelWithHelp, seg } from '../ui.js';
+import { card, empty, labelWithHelp } from '../ui.js';
 import { fmtDate, h, put } from '../util.js';
 
-let chartEffort = '5k';
 
 function rec(label, value, a, extra) {
   if (!a) return h('div', { class: 'rec empty' }, h('span', { class: 'k' }, label), h('span', { class: 'v' }, '—'));
@@ -22,9 +21,7 @@ export function recordsView(root) {
   const showRun = sport === 'all' || sport === 'run';
 
   if (runs.length && showRun) {
-    const be = bestEfforts(state.all, state.details);
-    const analysed = runs.filter((a) => (state.details.get(a.id) || {}).full).length;
-    put(root, levelCard(), timelineCard(), racesCard(runs), effortsCard(be, analysed, runs.length));
+    put(root, levelCard(), timelineCard(), racesCard(runs));
   } else if (acts.some((a) => a.race)) {
     put(root, racesCard(acts));
   }
@@ -44,7 +41,7 @@ export function recordsView(root) {
 }
 
 function levelCard() {
-  const v = currentVdot(state.all, state.details);
+  const v = currentVdot(state.all);
   if (!v) return null;
   const paces = trainingPaces(v.v);
   const rows = [
@@ -56,11 +53,9 @@ function levelCard() {
   ];
   const range = (p) => `${F.speed(p.slow, 'run', false)} – ${F.speed(p.fast, 'run', false)} /${F.distUnit()}`;
   const targets = [['5 km', 5000], ['10 km', 10000], ['Semi-marathon', 21097.5], ['Marathon', 42195]];
-  const source = v.source === 'effort'
-    ? `D’après ton meilleur effort récent : ${EFFORTS.find((e) => e.name === v.effort.name)?.label || v.effort.name} en ${F.clock(v.effort.elapsed_time)} le ${fmtDate(v.from.ts, 'med')}`
-    : v.source === 'race'
-      ? `D’après ta compétition « ${v.from.name} » le ${fmtDate(v.from.ts, 'med')}`
-      : 'Estimation d’après tes sorties entières (l’analyse approfondie affinera ce chiffre)';
+  const source = v.source === 'race'
+    ? `D’après ta compétition « ${v.from.name} » le ${fmtDate(v.from.ts, 'med')}`
+    : 'Estimation d’après tes sorties entières';
   return h('div', { class: 'grid cols-2' },
     card(labelWithHelp('Niveau de course (VDOT)', 'vdot'), source,
       h('div', { style: 'display:flex;align-items:baseline;gap:10px;margin-bottom:14px' }, h('span', { style: 'font-size:44px;font-weight:850;letter-spacing:-.03em' }, F.num(v.v, 1)), h('span', { class: 'muted' }, 'VDOT')),
@@ -79,7 +74,7 @@ function levelCard() {
 }
 
 function timelineCard() {
-  const pts = vdotTimeline(state.all, state.details);
+  const pts = vdotTimeline(state.all);
   if (pts.length < 3) return null;
   const box = h('div');
   requestAnimationFrame(() =>
@@ -110,33 +105,4 @@ function racesCard(list) {
         h('div', { class: 't' }, a.name, bestOf[cls(a)] === a && h('span', { class: 'pill good', style: 'margin-left:8px' }, `Record ${cls(a)}`)),
         h('div', { class: 's' }, `${fmtDate(a.ts, 'med')} · ${F.dist(a.dist, 2)}${a.sport === 'run' ? ` · VDOT ${F.num(vdotOf(a.dist, a.moving), 1)}` : ''}`)),
       h('div', { class: 'r' }, F.clock(a.moving), h('small', null, F.speed(a.speed, a.sport))))));
-}
-
-function effortsCard(be, analysed, total) {
-  const withBest = be.filter((e) => e.best);
-  const note = analysed < total ? `Analyse en cours : ${analysed} course${analysed > 1 ? 's' : ''} sur ${total} (les plus récentes d’abord, dans la limite des quotas Strava).` : `${total} courses analysées.`;
-  if (!withBest.length) {
-    return card('Meilleurs efforts', note, empty('Les meilleurs efforts apparaissent dès que les premières courses sont analysées. Laisse la page ouverte quelques instants.'));
-  }
-  const chart = h('div');
-  const pick = withBest.find((e) => e.name === chartEffort) || withBest[0];
-  const draw = (name) => {
-    chartEffort = name;
-    const e = withBest.find((x) => x.name === name) || withBest[0];
-    const pts = e.history.map((p) => ({ x: p.x, y: p.y }));
-    if (pts.length === 1) pts.push({ x: Date.now(), y: pts[0].y });
-    lineChart(chart, {
-      height: 190, series: [{ name: e.label, color: '#fc4c02', points: pts, area: true }], yFormat: (v) => F.clock(v),
-      xFormat: (t) => fmtDate(new Date(t), 'med'),
-    });
-  };
-  const body = h('div', null,
-    h('div', { class: 'grid cols-4' }, be.map((e) => e.best
-      ? h('button', { class: 'rec', type: 'button', onclick: () => (location.hash = `#/activite/${e.best.act.id}`) }, h('span', { class: 'k' }, e.label), h('span', { class: 'v' }, F.clock(e.best.t)), h('span', { class: 'w' }, `${F.speed(e.d / e.best.t, 'run')} · ${fmtDate(e.best.act.ts, 'med')}`))
-      : h('div', { class: 'rec empty' }, h('span', { class: 'k' }, e.label), h('span', { class: 'v' }, '—')))),
-    h('h3', { class: 'card-h', style: 'margin-top:22px' }, 'Progression du record'),
-    h('div', { style: 'margin:8px 0' }, seg(withBest.map((e) => [e.name, e.label]), pick.name, draw)),
-    chart);
-  requestAnimationFrame(() => draw(pick.name));
-  return card('Meilleurs efforts', note, body);
 }

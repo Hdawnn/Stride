@@ -24,8 +24,6 @@ export function normalize(a) {
     np: a.weighted_average_watts || 0,
     kudos: a.kudos_count || 0,
     gear: a.gear_id || null,
-    poly: (a.map && a.map.summary_polyline) || '',
-    prs: a.pr_count || 0,
     trainer: Boolean(a.trainer),
     commute: Boolean(a.commute),
     lat: ll ? ll[0] : null,
@@ -299,91 +297,11 @@ export function goalProgress(done, goal, start, end, now = new Date()) {
   };
 }
 
-// ---------- Zones de FC & dérive cardiaque ----------
-export function zoneBounds(zones, hrMax) {
-  if (zones && zones.length >= 5) return zones.slice(0, 5).map((z) => ({ min: z.min, max: z.max < 0 ? Infinity : z.max }));
+// ---------- Zones de FC ----------
+export function zoneBounds(hrMax) {
   return [[0, 0.6], [0.6, 0.7], [0.7, 0.8], [0.8, 0.9], [0.9, 9]].map(([a, b]) => ({ min: a * hrMax, max: b >= 9 ? Infinity : b * hrMax }));
 }
 
-export function timeInZones(hr, time, bounds) {
-  const out = bounds.map(() => 0);
-  for (let i = 1; i < hr.length; i++) {
-    const dt = Math.min(60, (time[i] ?? i) - (time[i - 1] ?? i - 1));
-    if (!(dt > 0) || !hr[i]) continue;
-    const z = bounds.findIndex((b) => hr[i] >= b.min && hr[i] < b.max);
-    if (z >= 0) out[z] += dt;
-  }
-  return out;
-}
-
-// Dérive cardiaque (Pa:Hr) : baisse du rapport vitesse/FC entre la première et la seconde moitié de la sortie.
-export function decoupling(st) {
-  const { time, heartrate: hr, velocity_smooth: v } = st || {};
-  if (!time || !hr || !v || time.length < 60) return null;
-  const total = time[time.length - 1];
-  if (total < 40 * 60) return null;
-  const from = total * 0.1, mid = (total + from) / 2;
-  const acc = [{ v: 0, h: 0, n: 0 }, { v: 0, h: 0, n: 0 }];
-  for (let i = 0; i < time.length; i++) {
-    if (time[i] < from || v[i] < 0.5 || hr[i] < 60) continue;
-    const k = time[i] < mid ? 0 : 1;
-    acc[k].v += v[i];
-    acc[k].h += hr[i];
-    acc[k].n++;
-  }
-  if (acc[0].n < 20 || acc[1].n < 20) return null;
-  const e = acc.map((x) => x.v / x.n / (x.h / x.n));
-  return { pct: ((e[0] - e[1]) / e[0]) * 100 };
-}
-
-// ---------- Séances intenses, parcours similaires, allure ajustée au dénivelé ----------
+// ---------- Séances intenses ----------
 export const isHard = (a, hrMax) => a.race || a.workout || (a.hr > 0 && a.hr / hrMax >= 0.84 && a.moving >= 900);
 
-export function haversine(lat1, lng1, lat2, lng2) {
-  const r = Math.PI / 180;
-  const dLat = (lat2 - lat1) * r, dLng = (lng2 - lng1) * r;
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLng / 2) ** 2;
-  return 2 * 6371000 * Math.asin(Math.sqrt(a));
-}
-
-// Sorties du même sport, partant du même endroit (≤ 300 m) pour une distance proche (±12 %).
-export function similarRoutes(a, all) {
-  if (a.lat == null || !a.dist) return [];
-  return all.filter(
-    (b) => b.id !== a.id && b.sport === a.sport && b.lat != null && b.dist > 0 && Math.abs(b.dist - a.dist) / a.dist <= 0.12 && haversine(a.lat, a.lng, b.lat, b.lng) <= 300
-  );
-}
-
-// Coût énergétique relatif de la course selon la pente (Minetti et al. 2002), pente en fraction.
-export function gapFactor(grade) {
-  const g = clamp(grade, -0.3, 0.3);
-  const c = 155.4 * g ** 5 - 30.4 * g ** 4 - 43.3 * g ** 3 + 46.3 * g ** 2 + 19.5 * g + 3.6;
-  return c / 3.6;
-}
-
-// Vitesse ajustée au dénivelé (m/s) d'une sortie à partir de ses flux ; null si les flux manquent.
-export function gapSpeed(st) {
-  const { time, distance, grade_smooth: grade } = st || {};
-  if (!time || !distance || !grade || time.length < 10) return null;
-  let adj = 0, t = 0;
-  for (let i = 1; i < time.length; i++) {
-    const dt = time[i] - time[i - 1], dd = distance[i] - distance[i - 1];
-    if (!(dt > 0) || dt > 60 || dd / dt < 0.5) continue;
-    adj += dd * gapFactor(grade[i] / 100);
-    t += dt;
-  }
-  return t > 60 ? adj / t : null;
-}
-
-// Records récents : meilleurs efforts « PR » de Strava et activités ayant battu des records.
-export function recentPRs(acts, details, days = 90, now = Date.now()) {
-  const since = now - days * 864e5;
-  const byId = new Map(acts.map((a) => [a.id, a]));
-  const out = [];
-  for (const d of details.values()) {
-    const a = byId.get(d.id);
-    if (!a || a.ts < since) continue;
-    for (const b of d.best_efforts || []) if (b.pr_rank === 1 && b.elapsed_time) out.push({ act: a, name: b.name, t: b.elapsed_time, d: b.distance });
-  }
-  return out.sort((x, y) => y.act.ts - x.act.ts);
-}

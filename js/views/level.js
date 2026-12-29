@@ -115,10 +115,10 @@ export function level(root) {
   // ---------- Résultats ----------
   function results() {
     const a = state.settings.profileQ;
-    const vdot = currentVdot(state.all, state.details);
+    const vdot = currentVdot(state.all);
     const res = analyseLevel(state.all, a, { vdot, ftp: state.settings.ftp, hrMax: profile().hrMax });
     const ok = res.disciplines.filter((d) => d.status === 'ok');
-    const hist = ok.length ? levelHistory(state.all, a, { ftp: state.settings.ftp, hrMax: profile().hrMax, vdotAt: (sub, end) => currentVdot(sub, state.details, end) }, 24) : [];
+    const hist = ok.length ? levelHistory(state.all, a, { ftp: state.settings.ftp, hrMax: profile().hrMax, vdotAt: (sub, end) => currentVdot(sub, end) }, 24) : [];
     const edit = h('button', { class: 'btn', type: 'button', onclick: () => { step = 0; editing = true; draw(); } }, 'Modifier mes réponses');
 
     if (!ok.length) {
