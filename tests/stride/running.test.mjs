@@ -3,20 +3,20 @@ import test from 'node:test';
 import { DAY, act, daysAgo } from './helpers.mjs';
 import { EFFORTS, currentVdot, pacingPlan, riegel, speedAt, timeForVdot, trainingPaces, vdotOf, vdotTimeline } from '../../js/running.js';
 
-test('VDOT : valeurs des tables de Daniels', () => {
+test('VDOT: values from Daniels tables', () => {
   assert.ok(Math.abs(vdotOf(5000, 20 * 60) - 49.8) < 0.15);
   assert.ok(Math.abs(vdotOf(10000, 40 * 60) - 51.9) < 0.2);
   assert.ok(Math.abs(vdotOf(42195, 3 * 3600) - 53.5) < 0.3);
 });
 
-test('timeForVdot est l’inverse de vdotOf', () => {
+test('timeForVdot inverts vdotOf', () => {
   for (const [d, t] of [[5000, 1300], [10000, 2700], [21097.5, 6000], [42195, 12000]]) {
     const v = vdotOf(d, t);
     assert.ok(Math.abs(timeForVdot(v, d) - t) < 1, `${d}`);
   }
 });
 
-test('allures d’entraînement ordonnées du plus lent au plus rapide', () => {
+test('training paces ordered from slowest to fastest', () => {
   const p = trainingPaces(50);
   assert.ok(p.easy.fast < p.marathon.fast && p.marathon.fast < p.threshold.fast && p.threshold.fast < p.interval.fast && p.interval.fast < p.repetition.fast);
   assert.ok(p.easy.slow < p.easy.fast);
@@ -25,7 +25,7 @@ test('allures d’entraînement ordonnées du plus lent au plus rapide', () => {
 
 test('Riegel', () => assert.ok(Math.abs(riegel(1200, 5000, 10000) - 2501) < 3));
 
-test('plan d’allure : somme = temps total, négatif = fin plus rapide', () => {
+test('pace plan: sum equals total time, negative split finishes faster', () => {
   for (const s of ['even', 'negative', 'positive']) {
     const plan = pacingPlan(10000, 3000, s);
     assert.equal(plan.length, 10);
@@ -39,11 +39,11 @@ test('plan d’allure : somme = temps total, négatif = fin plus rapide', () => 
   assert.ok(Math.abs(odd[5].pace - 300) < 0.01);
 });
 
-test('les distances de référence', () => {
+test('reference distances', () => {
   assert.equal(EFFORTS.length, 13);
 });
 
-test('niveau actuel : préfère un effort fiable à une sortie entière', () => {
+test('current level: prefers a reliable effort over a whole outing', () => {
   const easy = act({ start_date_local: daysAgo(3), distance: 12000, moving_time: 4200, average_speed: 12000 / 4200 });
   const race = act({ start_date_local: daysAgo(40), distance: 10000, moving_time: 2400, average_speed: 10000 / 2400, workout_type: 1 });
   const v = currentVdot([easy, race]);
@@ -54,7 +54,7 @@ test('niveau actuel : préfère un effort fiable à une sortie entière', () => 
   assert.equal(currentVdot([]), null);
 });
 
-test('évolution du niveau : un point par mois avec données', () => {
+test('level over time: one point per month with data', () => {
   const now = new Date();
   const acts = [act({ start_date_local: daysAgo(100), workout_type: 1 }), act({ start_date_local: daysAgo(5), distance: 10000, moving_time: 2500, average_speed: 4, workout_type: 1 })];
   const tl = vdotTimeline(acts, 12, now);

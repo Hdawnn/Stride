@@ -1,10 +1,10 @@
 /* ==========================================================================
    Stride — design system
-   1. Polices  2. Tokens  3. Base  4. Mise en page  5. Composants
-   6. Vues  7. Graphiques  8. Mouvement  9. Responsive
+   1. Polices  2. Tokens  3. Base  4. Layout  5. Components
+   6. Views  7. Charts  8. Motion  9. Responsive
    ========================================================================== */
 
-/* ---------- 1. Polices (auto-hébergées) ---------- */
+/* ---------- 1. Fonts (self-hosted) ---------- */
 @font-face { font-family: 'Inter Variable'; src: url('../assets/fonts/inter-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
 @font-face { font-family: 'Instrument Serif'; src: url('../assets/fonts/instrument-serif-latin-400-italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
 
@@ -104,7 +104,7 @@ button { cursor: pointer; }
 ::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 99px; border: 3px solid transparent; background-clip: content-box; }
 .serif { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
 
-/* ---------- 4. Mise en page ---------- */
+/* ---------- 4. Layout ---------- */
 .shell { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); min-height: 100vh; }
 
 .side {
@@ -149,7 +149,7 @@ button { cursor: pointer; }
 
 .tabbar { display: none; }
 
-/* ---------- 5. Composants ---------- */
+/* ---------- 5. Components ---------- */
 .grid { display: grid; gap: 18px; }
 .cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -318,11 +318,11 @@ button.rec:hover { transform: translateY(-2px); box-shadow: var(--shadow-1); bor
 .skip { position: absolute; left: -999px; top: 8px; background: var(--accent-btn); color: #fff; padding: 8px 14px; border-radius: 10px; z-index: 600; font-weight: 700; border: 0; }
 .skip:focus { left: 8px; }
 
-/* Squelettes de chargement */
+/* Loading skeletons */
 .sk { background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 37%, var(--surface-2) 63%); background-size: 400% 100%; animation: shimmer 1.5s ease-in-out infinite; border-radius: 12px; }
 
-/* ---------- 6. Vues ---------- */
-/* Héros du tableau de bord */
+/* ---------- 6. Views ---------- */
+/* Dashboard hero */
 .hero-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 32px; align-items: center; padding: 30px 34px; overflow: hidden; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 7%, var(--surface)), var(--surface) 55%); }
 .hero-card .topo { position: absolute; right: -80px; top: -60px; width: 520px; height: 420px; color: var(--accent); opacity: 0.2; pointer-events: none; -webkit-mask-image: radial-gradient(closest-side, #000 30%, transparent); mask-image: radial-gradient(closest-side, #000 30%, transparent); }
 .hero-card > * { position: relative; }
@@ -346,7 +346,7 @@ button.rec:hover { transform: translateY(-2px); box-shadow: var(--shadow-1); bor
 .ring-meta { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.4; }
 .ring-meta span { display: block; }
 
-/* Semaine */
+/* Week */
 .weekstrip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
 .wday { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 11px 4px 10px; border-radius: 16px; background: var(--surface-2); border: 1px solid transparent; min-height: 96px; text-decoration: none; color: inherit; transition: transform 0.18s var(--ease), border-color 0.15s; }
 a.wday:hover { transform: translateY(-2px); border-color: var(--line-2); }
@@ -369,7 +369,7 @@ a.wday:hover { transform: translateY(-2px); border-color: var(--line-2); }
 .pace-table small { color: var(--muted); display: block; font-size: 12px; font-weight: 400; }
 .nav-arrows { display: flex; gap: 6px; }
 
-/* Cartes & modal */
+/* Cards & modal */
 .heat canvas { mix-blend-mode: multiply; }
 .heat.dark canvas { mix-blend-mode: screen; }
 
@@ -398,7 +398,7 @@ a.wday:hover { transform: translateY(-2px); border-color: var(--line-2); }
 .strava-link { color: var(--accent-text); font-weight: 650; text-decoration: none; font-size: 13.5px; }
 .strava-link:hover { text-decoration: underline; }
 
-/* Palette de commandes */
+/* Command palette */
 .pal-back { position: fixed; inset: 0; background: rgba(10, 9, 7, 0.45); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 120; display: flex; justify-content: center; align-items: flex-start; padding: 12vh 16px 16px; animation: fade 0.15s ease both; }
 .pal { width: min(640px, 100%); background: var(--surface); border-radius: 20px; box-shadow: var(--shadow-pop); overflow: hidden; border: 1px solid var(--line-2); animation: rise 0.25s var(--ease) both; }
 .pal input { width: 100%; height: 58px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 0 22px; font-size: 16.5px; background: transparent; }
@@ -409,7 +409,7 @@ a.wday:hover { transform: translateY(-2px); border-color: var(--line-2); }
 .pal li small { margin-left: auto; color: var(--muted); font-size: 12.5px; font-weight: 450; }
 .pal .grp { padding: 10px 14px 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); cursor: default; }
 
-/* Calendrier, plan, outils */
+/* Calendar, plan, tools */
 .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
 .cal-h { font-size: 11.5px; font-weight: 700; text-transform: uppercase; color: var(--muted); text-align: center; letter-spacing: 0.06em; }
 .cal-d { min-height: 78px; border-radius: 14px; background: var(--surface-2); padding: 7px 9px; display: flex; flex-direction: column; gap: 4px; text-decoration: none; border: 1px solid transparent; transition: transform 0.18s var(--ease), border-color 0.15s; }
@@ -429,7 +429,7 @@ a.cal-d:hover { transform: translateY(-2px); border-color: var(--line-2); }
 .plan-row .r { text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 600; }
 .tool-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 
-/* Accueil / connexion */
+/* Landing page */
 .welcome { position: relative; min-height: 100vh; display: grid; place-items: center; padding: 40px 20px; overflow: hidden; }
 .welcome .topo { position: absolute; left: 50%; top: 50%; width: 1500px; height: 1100px; transform: translate(-50%, -50%); color: var(--line-2); pointer-events: none; -webkit-mask-image: radial-gradient(closest-side, #000 25%, transparent); mask-image: radial-gradient(closest-side, #000 25%, transparent); }
 .welcome-in { position: relative; width: min(1040px, 100%); display: grid; gap: 40px; }
@@ -441,7 +441,7 @@ a.cal-d:hover { transform: translateY(-2px); border-color: var(--line-2); }
 .hero .cta { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
 .note { background: var(--surface); border: 1px dashed var(--line-2); border-radius: var(--r-md); padding: 12px 16px; font-size: 13.5px; color: var(--muted); max-width: 640px; text-align: left; }
 
-/* Navigation mobile */
+/* Mobile navigation */
 .sheet-back { position: fixed; inset: 0; z-index: 90; background: rgba(10, 9, 7, 0.45); backdrop-filter: blur(6px); animation: fade 0.18s ease both; }
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 91; background: var(--surface); border-radius: 26px 26px 0 0; padding: 10px 18px calc(22px + env(safe-area-inset-bottom)); box-shadow: var(--shadow-pop); animation: sheetup 0.35s var(--ease) both; }
 .sheet .grab { width: 40px; height: 4px; border-radius: 99px; background: var(--surface-3); margin: 0 auto 16px; }
@@ -449,7 +449,7 @@ a.cal-d:hover { transform: translateY(-2px); border-color: var(--line-2); }
 .sheet-grid a { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 6px; border-radius: 18px; background: var(--surface-2); text-decoration: none; font-size: 13px; font-weight: 600; }
 .sheet-grid a[aria-current='page'] { background: var(--accent-soft); color: var(--accent-text); }
 
-/* ---------- 7. Graphiques ---------- */
+/* ---------- 7. Charts ---------- */
 .chart { display: block; max-width: 100%; overflow: visible; }
 .chart .grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 5; }
 .chart .zero { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.6; }
@@ -471,7 +471,7 @@ a.cal-d:hover { transform: translateY(-2px); border-color: var(--line-2); }
 .chart.anim .donut-arc { animation: fade 0.8s ease both; }
 .spark { overflow: visible; }
 
-/* ---------- 8. Mouvement ---------- */
+/* ---------- 8. Motion ---------- */
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
@@ -558,7 +558,7 @@ a.cal-d:hover { transform: translateY(-2px); border-color: var(--line-2); }
 }
 @media print { .side, .tabbar, .top .seg, .top { display: none; } body { background: #fff; } }
 
-/* ---------- Aide, onboarding, cartes, tactile ---------- */
+/* ---------- Help, onboarding, touch ---------- */
 .help { display: inline-grid; place-items: center; width: 17px; height: 17px; margin-left: 6px; padding: 0; border-radius: 50%; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--muted); font: 700 10.5px/1 var(--font); vertical-align: 1px; cursor: help; transition: background 0.15s, color 0.15s; }
 .help:hover, .help:focus-visible { background: var(--accent-soft); color: var(--accent-text); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
 .lh { display: inline-flex; align-items: center; }
@@ -610,7 +610,7 @@ mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: in
   .bar-fill, .ring .prog { forced-color-adjust: none; }
 }
 
-/* ---------- Tableau des activités et impression ---------- */
+/* ---------- Activity table and print ---------- */
 .acts th { position: sticky; top: var(--top-h, 0px); z-index: 2; background: var(--surface); }
 @media print {
   .shell { display: block; }
@@ -621,13 +621,13 @@ mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: in
   .acts th { position: static; }
 }
 
-/* Écran de démarrage : visible dès le premier affichage, remplacé par l'application. */
+/* Splash screen, replaced by the application. */
 .boot { min-height: 100vh; display: grid; place-items: center; }
 .boot img { border-radius: 14px; animation: boot-pulse 1.3s ease-in-out infinite; }
 @keyframes boot-pulse { 50% { transform: scale(0.92); opacity: 0.7; } }
 @media (prefers-reduced-motion: reduce) { .boot img { animation: none; } }
 
-/* ---------- Mon niveau ---------- */
+/* ---------- My level ---------- */
 .lv-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 28px; align-items: center; padding: 28px 32px; }
 .lv-ring .ring { width: 150px; height: 150px; }
 .lv-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
@@ -666,7 +666,7 @@ mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: in
 @media (max-width: 520px) { .lv-scale { display: none; } }
 @media (prefers-reduced-motion: reduce) { .lv-fill, .lv-thumb { transition: none; } }
 
-/* ---------- Import d'archive ---------- */
+/* ---------- Archive import ---------- */
 
 /* ---------- Journal ---------- */
 .feel { margin-left: 8px; font-size: 14px; }
@@ -678,7 +678,7 @@ mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: in
 .journal textarea { font: inherit; font-size: 14px; padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--line-2); background: var(--surface); color: var(--text); }
 .journal textarea::placeholder { color: var(--muted); }
 
-/* ---------- Suivi : santé, comparaison ---------- */
+/* ---------- Tracking: health, comparison ---------- */
 .lv-tips { margin: 14px 0 0; padding-left: 18px; font-size: 13.5px; color: var(--muted); display: grid; gap: 6px; }
 table.cmp td, table.cmp th { vertical-align: top; }
 table.cmp td.win { color: var(--good-text); font-weight: 650; }
@@ -687,7 +687,7 @@ html { -webkit-tap-highlight-color: transparent; }
 a, button, input, select, summary { touch-action: manipulation; }
 body { overscroll-behavior-y: none; }
 
-/* ---------- Fluidité ----------
+/* ---------- Smoothness ----------
    Entrées plus courtes (la page est utilisable tout de suite), flous plus légers et, sur mobile,
    remplacés par des fonds quasi opaques : le flou d'arrière-plan est recalculé à chaque image. */
 .view.enter > * { animation: rise 0.3s var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * 18ms); }

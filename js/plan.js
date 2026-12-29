@@ -1,5 +1,5 @@
-// Plan d'entraînement jusqu'à une course : périodisation prudente (progression ≤ 7 %/semaine, semaine allégée
-// toutes les 4 semaines, affûtage). Indicatif : à adapter à ton ressenti.
+// Training plan up to a race: cautious periodisation (≤ 7 %/week, lighter week
+// every 4 weeks, taper). Indicative: adapt it to how you feel.
 import * as F from './format.js';
 import { timeForVdot, trainingPaces, vdotOf } from './running.js';
 import { addDays, startOfDay, startOfWeek } from './util.js';
@@ -80,7 +80,7 @@ export function buildPlan({ race, acts, vdot, now = new Date() }) {
   return { type, weeks, v0, freq, peak, waitWeeks, totalWeeks, buildWeeks: B, taperWeeks: T, raceDate, racePace, lowVolume: v0raw < 12 };
 }
 
-// Réalisme d'un temps objectif d'après le niveau actuel et le temps disponible.
+// How realistic a target time is, given current level and time left.
 export function assessGoal(race, vdot, buildWeeks) {
   if (!race.target) return null;
   const need = vdotOf(race.distance, race.target);
@@ -93,8 +93,8 @@ export function assessGoal(race, vdot, buildWeeks) {
 
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-// Répartition suggérée d'une semaine du plan sur les jours où tu cours d'habitude (8 dernières semaines) :
-// sortie longue en fin de semaine, séance clé à distance de la sortie longue, footings pour le reste.
+// Suggested split of a plan week over your usual running days (last 8 weeks):
+// long run at the end of the week, key session away from it, easy runs for the rest.
 export function distributeWeek(week, acts, freq, raceDate = null, now = new Date()) {
   const since = now.getTime() - 56 * 864e5;
   const count = Array(7).fill(0);
@@ -130,7 +130,7 @@ export function distributeWeek(week, acts, freq, raceDate = null, now = new Date
   return out;
 }
 
-// Semaine du plan correspondant à aujourd'hui (ou null).
+// Plan week matching today (or null).
 export function currentPlanWeek(plan, now = new Date()) {
   if (!plan || plan.past) return null;
   const mon = startOfWeek(now).getTime();

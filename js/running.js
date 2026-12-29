@@ -1,4 +1,4 @@
-// Modèle de Jack Daniels (VDOT) : niveau de course, allures d'entraînement, équivalences de temps.
+// Jack Daniels model (VDOT): running level, training paces, time equivalents.
 export function vdotOf(d, t) {
   const min = t / 60;
   const v = d / min;
@@ -7,7 +7,7 @@ export function vdotOf(d, t) {
   return vo2 / pct;
 }
 
-// Temps (s) équivalent sur la distance d pour un VDOT donné.
+// Equivalent time (s) over distance d for a given VDOT.
 export function timeForVdot(V, d) {
   let lo = d / 600, hi = d / 80; // minutes
   for (let i = 0; i < 60; i++) {
@@ -18,7 +18,7 @@ export function timeForVdot(V, d) {
   return ((lo + hi) / 2) * 60;
 }
 
-// Vitesse (m/s) correspondant à une fraction du VO2 max.
+// Speed (m/s) for a fraction of VO2 max.
 export function speedAt(V, f) {
   const a = 0.000104, b = 0.182258, c = -(4.6 + f * V);
   return ((-b + Math.sqrt(b * b - 4 * a * c)) / (2 * a)) / 60;
@@ -53,7 +53,7 @@ export const EFFORTS = [
 
 const D = 864e5;
 
-// Événements « niveau » : compétitions (fiables) et sorties entières (minorants).
+// "Level" events: races (reliable) and whole outings (lower bounds).
 function vdotEvents(acts) {
   return acts
     .filter((a) => a.sport === 'run' && a.dist >= 3000 && a.dist <= 45000 && a.moving)
@@ -64,7 +64,7 @@ function vdotEvents(acts) {
 const best = (list) => list.reduce((b, e) => (!b || e.v > b.v ? e : b), null);
 const strong = (e) => e.source !== 'activity';
 
-// Niveau actuel : compétition (270 j) ; à défaut, meilleure sortie entière (120 j).
+// Current level: race (270 d); otherwise best whole outing (120 d).
 export function currentVdot(acts, now = Date.now()) {
   const ev = vdotEvents(acts);
   return (
@@ -73,11 +73,11 @@ export function currentVdot(acts, now = Date.now()) {
   );
 }
 
-// Évolution du niveau : meilleur VDOT glissant sur 90 jours, un point par mois.
+// Level over time: best 90-day rolling VDOT, one point per month.
 export function vdotTimeline(acts, months = 24, now = new Date()) {
   const all = vdotEvents(acts);
-  // Mélanger mesures fiables et estimations (sorties entières, toujours plus lentes qu'un vrai effort) fausserait la courbe :
-  // dès que 3 mois ont des mesures fiables, on n'utilise qu'elles.
+  // Mixing reliable measures with estimates (whole outings are always slower than a true effort) would skew the curve:
+  // once 3 months have reliable measures, only those are used.
   const reliable = all.filter(strong);
   const monthsWith = new Set(reliable.map((e) => new Date(e.ts).getFullYear() * 12 + new Date(e.ts).getMonth())).size;
   const ev = monthsWith >= 3 ? reliable : all;
@@ -94,7 +94,7 @@ export function vdotTimeline(acts, months = 24, now = new Date()) {
 
 export const riegel = (t1, d1, d2) => t1 * (d2 / d1) ** 1.06;
 
-// Plan d'allure : temps par tronçon (unitM) pour un temps total visé. strategy : even | negative | positive.
+// Pace plan: time per split (unitM) for a total target time. strategy: even | negative | positive.
 export function pacingPlan(distM, totalSec, strategy = 'even', unitM = 1000) {
   const n = Math.ceil(distM / unitM - 1e-9);
   const lens = Array.from({ length: n }, (_, i) => (i < n - 1 ? unitM : distM - unitM * (n - 1)));

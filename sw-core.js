@@ -1,10 +1,10 @@
-// Cœur du service worker.
+// Service worker core.
 //
-// Le cache répond tout de suite ; le réseau revalide en arrière-plan (requête conditionnelle,
-// 304 si rien n'a changé). Quand un fichier a changé (ETag différent), tout le cache est
-// reconstruit depuis la page d'entrée : la prochaine ouverture reçoit une version complète et
-// cohérente, sans mélange d'anciens et de nouveaux modules.
-// Hors ligne : le cache sert de secours, comme avant.
+// The cache answers first; the network revalidates in the background (conditional request,
+// 304 when unchanged). When a file has changed (different ETag), the whole cache is
+// rebuilt from the entry page, so the next launch gets a complete and consistent
+// version, with no mix of old and new modules.
+// Offline: the cache is the fallback.
 /* global importScripts */
 self.makeWorker = function makeWorker({ cache: CACHE, prefix, entry, own = () => true, extra = [] }) {
   const base = new URL(entry, self.location.origin);
@@ -13,16 +13,16 @@ self.makeWorker = function makeWorker({ cache: CACHE, prefix, entry, own = () =>
   let lastRebuild = 0;
   let gate = null;
 
-  // Exécute fn sur chaque élément, avec au plus n opérations en parallèle.
+  // Runs fn on each item, with at most n operations in parallel.
   const pool = async (items, n, fn) => {
     const it = items[Symbol.iterator]();
     await Promise.all(Array.from({ length: n }, async () => { for (const x of it) await fn(x); }));
   };
-  // Les vérifications attendent que la page ait fini de démarrer : ses propres requêtes passent d'abord.
+  // Checks wait until the page has started: its own requests go first.
   const afterBoot = () => (gate ||= new Promise((ok) => setTimeout(() => { gate = null; ok(); }, 1200)));
 
-  // Remplit le cache à partir de la page d'entrée : elle-même, ses feuilles de style, ses
-  // scripts et ses modulepreload. Le reste est mis en cache à la première utilisation.
+  // Fills the cache from the entry page: itself, its stylesheets, scripts
+  // and modulepreloads. The rest is cached on first use.
   async function precache(rebuild) {
     const page = await fetch(base.href, { cache: 'reload' });
     if (!page.ok || page.redirected) return;
@@ -47,7 +47,7 @@ self.makeWorker = function makeWorker({ cache: CACHE, prefix, entry, own = () =>
   }
 
   const rebuild = () => {
-    // Au plus une reconstruction par minute, au cas où un ETag changerait sans cesse.
+    // At most one rebuild per minute, in case an ETag keeps changing.
     if (warming || Date.now() - lastRebuild < 60000) return warming || Promise.resolve();
     lastRebuild = Date.now();
     warming = precache(true).catch(() => {}).finally(() => (warming = null));
@@ -61,7 +61,7 @@ self.makeWorker = function makeWorker({ cache: CACHE, prefix, entry, own = () =>
     return Boolean(la && lb && la !== lb);
   };
 
-  // Les vérifications passent une par une (3 en parallèle) : jamais de rafale de requêtes au démarrage.
+  // Checks run through a queue (3 in parallel): never a burst of requests at startup.
   const slots = { n: 0, wait: [] };
   const acquire = () => (slots.n < 3 ? (slots.n++, Promise.resolve()) : new Promise((ok) => slots.wait.push(ok)));
   const release = () => (slots.wait.length ? slots.wait.shift()() : slots.n--);
@@ -83,7 +83,7 @@ self.makeWorker = function makeWorker({ cache: CACHE, prefix, entry, own = () =>
   async function answer(e, r, u) {
     const nav = r.mode === 'navigate';
     const cache = await caches.open(CACHE);
-    // Une navigation avec paramètres (?…) reçoit la même page statique.
+    // A navigation with parameters (?…) gets the same static page.
     const hit = await cache.match(r, { ignoreSearch: nav });
     if (hit) {
       e.waitUntil(revalidate(nav ? u.origin + u.pathname : u.href, hit.clone()));

@@ -9,7 +9,7 @@ test('clock / hm', () => {
   assert.equal(F.hm(2700), '45 min');
 });
 
-test('allure et vitesse selon le sport', () => {
+test('pace and speed by sport', () => {
   F.setUnits('metric');
   assert.equal(F.speed(1000 / 300, 'run'), '5:00 /km');
   assert.equal(F.speed(100 / 90, 'swim'), '1:30 /100 m');
@@ -17,7 +17,7 @@ test('allure et vitesse selon le sport', () => {
   assert.equal(F.speed(0, 'run'), '—');
 });
 
-test('distance avec virgule décimale et unités impériales', () => {
+test('decimal distance and imperial units', () => {
   F.setUnits('metric');
   assert.equal(F.dist(7110, 1), '7.1 km');
   F.setUnits('imperial');

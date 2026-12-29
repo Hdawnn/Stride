@@ -1,4 +1,4 @@
-// Palette de commandes (Ctrl/Cmd+K ou « / ») : navigation rapide et recherche d'activités.
+// Command palette (Ctrl/Cmd+K or "/"): quick navigation and activity search.
 import { state } from './state.js';
 import { typeLabel } from './sports.js';
 import * as F from './format.js';

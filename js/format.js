@@ -31,7 +31,7 @@ export function hm(s) {
 
 export const num = (n, d = 0) => Number(n).toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
 
-// Allure ou vitesse selon le sport : course/marche en min/km, natation en min/100 m, vélo en km/h.
+// Pace or speed by sport: run/walk in min/km, swim in min/100 m, ride in km/h.
 export function paceKind(sport) {
   return sport === 'run' || sport === 'walk' ? 'pace' : sport === 'swim' ? 'swim' : 'speed';
 }
@@ -48,7 +48,7 @@ export function speed(ms, sport, withUnit = true) {
   return `${num(v, 1)}${withUnit ? ` ${imperial ? 'mph' : 'km/h'}` : ''}`;
 }
 
-// Unité affichée à côté d'une allure ou d'une vitesse.
+// Unit shown next to a pace or speed.
 export const speedUnit = (sport) => {
   const k = paceKind(sport);
   return k === 'pace' ? `/${distUnit()}` : k === 'swim' ? '/100 m' : imperial ? 'mph' : 'km/h';

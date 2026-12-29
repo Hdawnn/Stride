@@ -15,40 +15,40 @@ export function insights(root) {
   const acts = visible();
   if (!acts.length) return put(root, card('Insights', null, empty('No activity.')));
 
-  // Calendrier : 53 semaines
+  // Calendar: 53 weeks
   const calBox = h('div');
   const start = addDays(startOfWeek(new Date()), -52 * 7);
   const values = new Map();
   for (const a of acts) values.set(dayKey(a.ts), (values.get(dayKey(a.ts)) || 0) + a.moving);
 
-  // Jour de semaine / heure
+  // Weekday / hour
   const wd = WD.map((l, i) => ({ label: l, items: acts.filter((a) => (new Date(a.ts).getDay() + 6) % 7 === i) }));
   const wdBox = h('div');
   const hrs = Array.from({ length: 24 }, (_, i) => ({ label: `${i} h`, value: acts.filter((a) => new Date(a.ts).getHours() === i).length }));
   const hourBox = h('div');
 
-  // Mensuel
+  // Monthly
   const months = monthBuckets(acts, 12);
   const monthBox = h('div');
 
-  // Cumul annuel
+  // Yearly cumulative
   const nowY = new Date().getFullYear();
   const years = [nowY, nowY - 1, nowY - 2].filter((y) => acts.some((a) => new Date(a.ts).getFullYear() === y));
   const cum = cumulativeByYear(acts, years);
   const cumBox = h('div');
 
-  // Répartition
+  // Breakdown
   const bySport = Object.keys(SPORTS).map((s) => ({ label: SPORTS[s].label, color: SPORTS[s].color, value: acts.filter((a) => a.sport === s).reduce((t, a) => t + a.moving, 0) })).filter((x) => x.value > 0);
   const sportBox = h('div', { class: 'donut-row' });
   const bins = intensityBins(acts, profile().hrMax);
   const binTot = bins.reduce((t, b) => t + b.sec, 0);
   const binBox = h('div', { class: 'donut-row' });
 
-  // Efficacité
+  // Efficiency
   const eff = efficiencySeries(acts);
   const effBox = h('div');
 
-  // Course à pied : répartition des distances et plus longue sortie par mois
+  // Running: distance distribution and longest outing per month
   const runs = acts.filter((a) => a.sport === 'run');
   const distBox = h('div');
   const longBox = h('div');
@@ -81,7 +81,7 @@ export function insights(root) {
   requestAnimationFrame(() => {
     calendarChart(calBox, {
       values, start, weeks: 53, keyOf: dayKey, format: (v) => `${F.hm(v)} of activity`,
-      // un clic sur un jour ouvre la première sortie de la journée
+      // clicking a day opens its first outing
       onSelect: (k) => {
         const a = acts.find((x) => dayKey(x.ts) === k);
         if (a) location.hash = `#/activity/${a.id}`;
@@ -115,7 +115,7 @@ export function insights(root) {
   });
 }
 
-// Pas calculés par semaine (course et marche), 12 dernières semaines.
+// Computed steps per week (running and walking), last 12 weeks.
 function stepsCard(acts) {
   const weeks = weekBuckets(acts, 12).map((w) => ({ w, t: totalSteps(w.items) }));
   const all = totalSteps(acts.filter((a) => a.ts >= Date.now() - 84 * 864e5));
@@ -129,7 +129,7 @@ function stepsCard(acts) {
   return card(labelWithHelp('Steps per week', 'steps'), `Running and walking, last 12 weeks: ≈ ${F.num(Math.round(all.steps / 12), 0)} steps per week on average (${Math.round((all.measured / all.steps) * 100)} % from the cadence measured by your watch)`, box);
 }
 
-// Ressenti moyen selon la fraîcheur du jour : montre à quel état de forme tu te sens le mieux.
+// Average feeling by form on the day: shows the state in which you feel best.
 function feelCard() {
   const res = feelByForm(state.journal, state.all, fitnessSeries(state.all));
   const need = 8;

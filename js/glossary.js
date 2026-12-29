@@ -1,4 +1,4 @@
-// Définitions des termes techniques : affichées en bulles d'aide et dans la page Aide.
+// Definitions of technical terms: shown in tooltips and on the Help page.
 export const GLOSSARY = {
   ctl: ['Fitness (CTL)', '42-day moving average of your training load. It rises with consistency: the higher it is, the stronger your endurance base.'],
   atl: ['Fatigue (ATL)', '7-day average of your load. It reacts fast: a big week pushes it up, rest brings it down.'],

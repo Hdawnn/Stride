@@ -22,7 +22,7 @@ export function load(root) {
 
   const charts = h('div');
   const draw = () => {
-    const cut = range ? Date.now() - range * 864e5 : 0; // 0 = tout l'historique
+    const cut = range ? Date.now() - range * 864e5 : 0; // 0 = whole history
     const view = series.filter((p) => p.t >= cut);
     const x = (k) => view.map((p) => ({ x: p.t, y: p[k] }));
     const f1 = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(0));

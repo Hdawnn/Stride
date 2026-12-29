@@ -1,6 +1,6 @@
-// Santé et récupération : repère les signaux de surcharge (montée de charge trop rapide, monotonie, manque de repos…)
-// et propose une charge pour la semaine suivante. Règles issues de la littérature courante (ratio aigu/chronique,
-// monotonie de Foster, pics de séance longue) : indicatif, pas un avis médical.
+// Health and recovery: spots overload signals (load ramping too fast, monotony, lack of rest…)
+// and suggests a load for next week. Rules from common literature (acute/chronic ratio,
+// Foster monotony, long-session spikes): indicative, not medical advice.
 import { fitnessSeries, isHard } from './analytics.js';
 import { addDays, dayKey, startOfDay } from './util.js';
 
@@ -18,18 +18,18 @@ export function healthReport(acts, { hrMax = 190, now = Date.now() } = {}) {
   const end = new Date(now);
   const today = startOfDay(end);
   const inRange = (from, to) => acts.filter((a) => a.ts >= from && a.ts < to);
-  const t0 = today.getTime() + DAY; // fin de journée courante
+  const t0 = today.getTime() + DAY; // end of the current day
   const last7 = inRange(t0 - 7 * DAY, t0);
   const prev28 = inRange(t0 - 35 * DAY, t0 - 7 * DAY);
   const L7 = sumLoad(last7);
-  const base = sumLoad(prev28) / 4; // charge hebdomadaire moyenne des 4 semaines précédentes
+  const base = sumLoad(prev28) / 4; // average weekly load of the previous 4 weeks
   const ramp = base > 0 ? L7 / base : null;
 
   const series = fitnessSeries(acts, end);
   const lastPt = series[series.length - 1];
   const acwr = lastPt && lastPt.ctl > 5 ? lastPt.atl / lastPt.ctl : null;
 
-  // charge quotidienne des 14 derniers jours
+  // daily load of the last 14 days
   const byDay = new Map();
   for (const a of inRange(t0 - 14 * DAY, t0)) byDay.set(dayKey(a.ts), (byDay.get(dayKey(a.ts)) || 0) + (a.load || 0));
   const days14 = Array.from({ length: 14 }, (_, i) => byDay.get(dayKey(addDays(today, -13 + i))) || 0);
@@ -68,7 +68,7 @@ export function healthReport(acts, { hrMax = 190, now = Date.now() } = {}) {
   const score = flags.reduce((s, x) => s + x.points, 0);
   const level = RISK_LEVELS.find((l) => score <= l.max);
 
-  // Charge conseillée pour la semaine suivante (points de charge) et durée équivalente.
+  // Advised load for next week (load points) and equivalent duration.
   const sumH = prev28.concat(last7).reduce((s, a) => s + a.moving, 0) / 3600;
   const perHour = sumH > 0 ? (sumLoad(prev28) + L7) / sumH : 0;
   let lo, hi;
@@ -79,7 +79,7 @@ export function healthReport(acts, { hrMax = 190, now = Date.now() } = {}) {
   if (hi < lo) hi = lo;
   const next = base > 0 || L7 > 0 ? { lo: Math.round(lo), hi: Math.round(hi), hoursLo: perHour ? lo / perHour : null, hoursHi: perHour ? hi / perHour : null } : null;
 
-  // courbes : ratio aigu/chronique quotidien sur 16 semaines et charge des 8 dernières semaines
+  // curves: daily acute/chronic ratio over 16 weeks and load of the last 8 weeks
   const acwrSeries = series.slice(-112).filter((p) => p.ctl > 5).map((p) => ({ x: p.t, y: p.atl / p.ctl }));
   return { level, score, flags, next, acwrSeries, metrics: { L7, base, ramp, acwr, monotony, strain, restDays14, streak, hard7, spike, runRamp, count7: last7.length } };
 }

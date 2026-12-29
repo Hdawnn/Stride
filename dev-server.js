@@ -1,5 +1,5 @@
 'use strict';
-// Serveur local sans dépendance : fichiers statiques.
+// Dependency-free local server: static files.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -14,7 +14,7 @@ const TYPES = {
   '.png': 'image/png',
 };
 
-// Mêmes en-têtes de sécurité (dont la CSP) qu'en production, pour tester à l'identique.
+// Same security headers (including CSP) as production, so tests match.
 let RULES = [];
 try {
   RULES = JSON.parse(fs.readFileSync(path.join(__dirname, 'vercel.json'), 'utf8')).headers.map((r) => ({ re: new RegExp(`^${r.source}$`), headers: r.headers.filter((x) => x.key !== 'Cache-Control') }));

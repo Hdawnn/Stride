@@ -6,7 +6,7 @@ import { feelByForm, feelLabel } from '../../js/journal.js';
 import { analyseLevel, levelHistory } from '../../js/level.js';
 import { dayKey } from '../../js/util.js';
 
-test('ressenti selon la fraîcheur : regroupement par tranche de TSB', () => {
+test('feeling by form: grouped by TSB band', () => {
   const acts = withLoad(Array.from({ length: 60 }, (_, i) => act({ start_date_local: daysAgo(i + 1), distance: 8000 + (i % 5) * 3000, moving_time: 2800 + (i % 5) * 900, average_speed: 3 })));
   const series = fitnessSeries(acts);
   const journal = {};
@@ -16,14 +16,14 @@ test('ressenti selon la fraîcheur : regroupement par tranche de TSB', () => {
   assert.equal(res.total, 20);
   assert.equal(res.buckets.reduce((s, b) => s + b.n, 0), 20);
   for (const b of res.buckets) assert.ok(b.n === 0 ? b.avg === null : b.avg >= 1 && b.avg <= 5);
-  // chaque sortie est classée d'après le TSB du jour de la sortie
+  // each outing is classified by the TSB of its day
   const tsb = new Map(series.map((p) => [dayKey(p.t), p.tsb]));
   assert.ok(acts.slice(0, 20).every((a) => tsb.has(dayKey(a.ts))));
   assert.equal(feelLabel(4), 'Good');
   assert.equal(feelLabel(9), '');
 });
 
-test('historique du niveau : mensuel, sans activités futures, cohérent avec l’analyse du jour', () => {
+test('level history: monthly, no future activities, consistent with today', () => {
   const acts = withLoad(Array.from({ length: 120 }, (_, i) => act({ start_date_local: daysAgo(i * 3 + 1), distance: 10000, moving_time: 3300, average_speed: 3.03 })));
   const answers = { age: 35, sex: 'm', weight: 70, years: 3, sessions: 4, injury: 'none', goal: 'progress' };
   const ctx = { hrMax: 190, vdotAt: () => ({ v: 48, source: 'race' }) };

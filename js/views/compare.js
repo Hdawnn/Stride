@@ -1,4 +1,4 @@
-// Comparer : deux périodes (courbes cumulées et indicateurs) ou deux activités côte à côte.
+// Compare: two periods (cumulative curves and indicators) or two activities side by side.
 import { lineChart } from '../charts.js';
 import { compareActivities, cumulative, presets, summarize } from '../compare.js';
 import * as F from '../format.js';
@@ -24,7 +24,7 @@ export function compare(root) {
   draw();
 }
 
-// ---------- Périodes ----------
+// ---------- Periods ----------
 function periods(acts) {
   const list = presets(new Date());
   let key = 'month';
@@ -87,7 +87,7 @@ function periods(acts) {
   return [card('Two periods', 'Compare the same length so the gap is meaningful', h('label', { class: 'field' }, 'Comparison', sel), customBox), out];
 }
 
-// ---------- Activités ----------
+// ---------- Activities ----------
 function activitiesMode(acts, pre) {
   const recent = acts.slice(0, 300);
   const byId = new Map(acts.map((a) => [String(a.id), a]));

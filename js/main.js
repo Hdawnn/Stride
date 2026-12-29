@@ -66,7 +66,7 @@ function landing() {
   );
 }
 
-// ---------- Coque de l'application ----------
+// ---------- Application shell ----------
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '');
 const THEMES = ['auto', 'light', 'dark'];
 const THEME_ICON = { auto: 'monitor', light: 'sun', dark: 'moon' };
@@ -89,7 +89,7 @@ function openSearch() {
   });
 }
 
-// Feuille « Plus » (mobile) : les pages hors barre principale.
+// "More" sheet (mobile): pages outside the main bar.
 function openSheet() {
   const prev = document.activeElement;
   const close = () => {
@@ -140,7 +140,7 @@ function shell() {
     )
   );
   viewEl = $('#view');
-  // hauteur de la barre du haut : les en-têtes de tableau collants se placent juste dessous
+  // top bar height: sticky table headers sit just below it
   const top = $('.top');
   if ('ResizeObserver' in window) new ResizeObserver(() => document.documentElement.style.setProperty('--top-h', `${top.offsetHeight}px`)).observe(top);
   renderFilter();
@@ -165,8 +165,8 @@ function updateBanner() {
   box.replaceChildren(...(navigator.onLine ? [] : [h('div', { class: 'banner', role: 'status' }, 'Offline: you are viewing the data saved on this device.')]));
 }
 
-// ---------- Routage ----------
-// Vrai quand les données ont changé pendant qu'une fiche d'activité masquait la page.
+// ---------- Routing ----------
+// True when data changed while an activity sheet was hiding the page.
 let dirty = false;
 
 function render() {
@@ -206,7 +206,7 @@ function route(focus = false) {
     return;
   }
   const next = ROUTES[m[0]] ? m[0] : '';
-  // Fermeture d'une fiche : la page dessous est conservée telle quelle (défilement, recherche, filtres).
+  // Closing a sheet: the page underneath is kept as is (scroll, search, filters).
   if (wasOpen && next === baseRoute && !dirty && viewEl.childElementCount) return;
   baseRoute = next;
   render();
@@ -216,7 +216,7 @@ function route(focus = false) {
 
 const FOCUSABLE = 'input,select,textarea,button,a[href],[tabindex]';
 
-// Reconstruit l'interface (thème, unités…) en rendant le focus au même contrôle : indispensable au clavier.
+// Rebuilds the interface (theme, units…) and restores focus to the same control: required for keyboard use.
 function refresh() {
   state.hrMaxAuto = estimateHrMax(state.all);
   prepare(state.all, profile());
@@ -229,7 +229,7 @@ function refresh() {
   if (idx >= 0) [...viewEl.querySelectorAll(FOCUSABLE)][idx]?.focus({ preventScroll: true });
 }
 
-// ---------- Données ----------
+// ---------- Data ----------
 async function start(rows) {
   navigator.storage?.persist?.().catch(() => {});
   state.journal = await loadJournal();
@@ -274,7 +274,7 @@ function openShortcuts() {
 
 function shortcuts() {
   document.addEventListener('keydown', (e) => {
-    // la saisie automatique du navigateur envoie parfois des événements sans touche
+    // browser autofill sometimes sends events without a key
     const key = typeof e.key === 'string' ? e.key : '';
     if (!viewEl || !key) return;
     const typing = e.target.closest && e.target.closest('input,select,textarea,[contenteditable]');

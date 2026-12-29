@@ -3,7 +3,7 @@ import { normalize, prepare } from '../../js/analytics.js';
 export const DAY = 864e5;
 export const SETTINGS = { hrMax: 190, hrRest: 55, ftp: 0 };
 
-// Fabrique une activité normalisée (comme après lecture de l'API Strava).
+// Builds a normalised activity.
 let nextId = 1;
 export function act(over = {}) {
   const raw = {

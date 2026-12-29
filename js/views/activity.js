@@ -100,7 +100,7 @@ export function activityModal(id, close) {
   document.body.append(back);
   modal.focus({ preventScroll: true });
 
-  // Balayage horizontal (tactile) : sortie suivante ou précédente, hors graphiques, carte et tableaux défilables.
+  // Horizontal swipe (touch): next or previous outing, outside charts and scrollable tables.
   let swipe = null;
   modal.addEventListener('touchstart', (e) => {
     const t = e.touches[0];

@@ -16,11 +16,11 @@ test('parseTime', () => {
   assert.equal(parseTime(''), null);
 });
 
-test('plan : course passée', () => {
+test('plan: past race', () => {
   assert.equal(buildPlan({ race: { date: dayKey(addDays(new Date(), -3)), distance: 10000 }, acts: [], vdot: null }).past, true);
 });
 
-test('plan semi-marathon : durée, progression prudente, affûtage', () => {
+test('half marathon plan: duration, cautious build, taper', () => {
   const acts = withLoad(runs(14, 10000));
   const race = { date: dayKey(addDays(new Date(), 77)), distance: 21097.5, target: 6000 };
   const plan = buildPlan({ race, acts, vdot: { v: 50 } });
@@ -37,14 +37,14 @@ test('plan semi-marathon : durée, progression prudente, affûtage', () => {
   assert.ok(plan.weeks.every((w, i) => i === 0 || w.start > plan.weeks[i - 1].start));
 });
 
-test('plan : course lointaine plafonnée à 24 semaines', () => {
+test('plan: distant race capped at 24 weeks', () => {
   const plan = buildPlan({ race: { date: dayKey(addDays(new Date(), 400)), distance: 42195, target: 0 }, acts: withLoad(runs(8)), vdot: null });
   assert.equal(plan.weeks.length, 24);
   assert.ok(plan.waitWeeks > 20);
   assert.equal(plan.taperWeeks, 3);
 });
 
-test('objectif : verdict selon l’écart de niveau', () => {
+test('goal: verdict by level gap', () => {
   const v = { v: 50 };
   assert.equal(assessGoal({ distance: 10000, target: 2600 }, v, 8).verdict[0], 'good');
   assert.equal(assessGoal({ distance: 10000, target: 2300 }, v, 8).verdict[0], 'bad');
@@ -52,7 +52,7 @@ test('objectif : verdict selon l’écart de niveau', () => {
   assert.equal(assessGoal({ distance: 10000, target: 2600 }, null, 8).current, null);
 });
 
-test('séance conseillée', () => {
+test('suggested session', () => {
   const none = nextSession([], null);
   assert.equal(none, null);
   const rested = withLoad(runs(10, 8000).map((a, i) => ({ ...a, ts: a.ts - 2 * 864e5 * 0 })));
@@ -66,7 +66,7 @@ test('séance conseillée', () => {
 
 import { currentPlanWeek, distributeWeek } from '../../js/plan.js';
 
-test('répartition de la semaine : sortie longue en fin de semaine, séance clé à distance, total cohérent', () => {
+test('week split: long run at week end, key session apart, consistent total', () => {
   const acts = withLoad(runs(16, 9000));
   const week = { km: 40, long: 14, recovery: false, race: false, phase: 'Base', key: 'x' };
   const d = distributeWeek(week, acts, 4);
@@ -82,7 +82,7 @@ test('répartition de la semaine : sortie longue en fin de semaine, séance clé
   assert.ok(rw.some((x) => x.kind === 'race'));
 });
 
-test('séance conseillée : suit la semaine du plan', () => {
+test('suggested session follows the plan week', () => {
   const now = new Date();
   const base = withLoad(Array.from({ length: 10 }, (_, i) => act({ start_date_local: daysAgo(10 + i * 2), distance: 8000, moving_time: 2800, average_speed: 8000 / 2800, average_heartrate: 140 })));
   const week = { km: 40, long: 14, recovery: false, race: false, phase: 'Build', key: 'Seuil : 3 × 10 min à 4:00 /km' };
@@ -94,14 +94,14 @@ test('séance conseillée : suit la semaine du plan', () => {
   assert.equal(currentPlanWeek(null), null);
 });
 
-test('plan : un gros volume n’est pas réduit sous le niveau actuel', () => {
-  const acts = withLoad(runs(24, 20000)); // ≈ 120 km par semaine
+test('plan: high volume is not cut below the current level', () => {
+  const acts = withLoad(runs(24, 20000)); // ≈ 120 km per week
   const race = { date: dayKey(addDays(new Date(), 70)), distance: 5000, target: 1200 };
   const plan = buildPlan({ race, acts, vdot: null });
   const build = plan.weeks.filter((w) => !w.recovery && !w.race && w.phase !== 'Taper');
-  assert.ok(build.every((w) => w.km >= plan.v0), 'une semaine de montée est sous le volume actuel');
+  assert.ok(build.every((w) => w.km >= plan.v0), 'a build week is below the current volume');
 });
 
-test('conseil : aucune activité exploitable → pas de plantage', () => {
+test('advice: no usable activity does not crash', () => {
   assert.equal(nextSession([], null), null);
 });

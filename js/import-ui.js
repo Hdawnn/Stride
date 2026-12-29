@@ -1,9 +1,9 @@
-// Import de l'archive d'export Strava : bouton réutilisé sur l'accueil et les Réglages.
+// Strava export archive import: button shared by the landing page and Settings.
 import { readArchive } from './importer.js';
 import * as store from './store.js';
 import { h } from './util.js';
 
-// Ajoute les activités de l'archive au cache local sans écraser celles déjà connues.
+// Adds the archive activities to the local cache without overwriting known ones.
 export async function importFile(file) {
   const rows = await readArchive(file);
   const have = new Set((await store.all('activities')).map((a) => a.id));

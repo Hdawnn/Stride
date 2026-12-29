@@ -7,7 +7,7 @@ import {
 } from '../../js/analytics.js';
 import { addDays, startOfWeek } from '../../js/util.js';
 
-test('normalize : sport, course, cadence, départ, dates locales', () => {
+test('normalize: sport, race, cadence, start, local dates', () => {
   const a = normalize({ id: 1, sport_type: 'TrailRun', start_date_local: '2026-05-01T07:12:00Z', distance: 8000, moving_time: 2400, average_cadence: 86, workout_type: 1, start_latlng: [45.7, 4.8], map: { summary_polyline: 'abc' } });
   assert.equal(a.sport, 'run');
   assert.equal(a.race, true);
@@ -21,7 +21,7 @@ test('normalize : sport, course, cadence, départ, dates locales', () => {
   assert.equal(normalize({ id: 3, type: 'Yoga', start_date_local: '2026-05-01T07:12:00Z' }).sport, 'other');
 });
 
-test('charge : FC, puissance, durée', () => {
+test('load: HR, power, duration', () => {
   const hr = act({ moving_time: 3600, average_heartrate: 160 });
   const easy = act({ moving_time: 3600, average_heartrate: 120 });
   assert.ok(loadOf(hr, SETTINGS) > loadOf(easy, SETTINGS) * 1.5);
@@ -33,7 +33,7 @@ test('charge : FC, puissance, durée', () => {
   assert.equal(loadOf(act({ moving_time: 0 }), SETTINGS), 0);
 });
 
-test('fitness/fatigue : une charge constante converge, une pause fait baisser la fatigue plus vite', () => {
+test('fitness/fatigue: constant load converges, a break lowers fatigue faster', () => {
   const now = new Date();
   const acts = withLoad(Array.from({ length: 300 }, (_, i) => act({ start_date_local: daysAgo(299 - i), moving_time: 3600, average_heartrate: 150 })));
   const target = acts[0].load;
@@ -49,14 +49,14 @@ test('fitness/fatigue : une charge constante converge, une pause fait baisser la
   assert.deepEqual(fitnessSeries([], now), []);
 });
 
-test('conseil de forme', () => {
+test('form advice', () => {
   assert.equal(formAdvice(-40, 1, 0).tone, 'bad');
   assert.equal(formAdvice(0, 1, 0).title, 'Balanced');
   assert.equal(formAdvice(30, 1, 0).tone, 'warn');
   assert.equal(formAdvice(0, 1.7, 5).flags.length, 2);
 });
 
-test('séries : jours et semaines consécutifs', () => {
+test('streaks: consecutive days and weeks', () => {
   const now = new Date();
   const acts = [0, 1, 2, 4, 5].map((n) => act({ start_date_local: daysAgo(n) }));
   const s = streaks(acts, now);
@@ -65,12 +65,12 @@ test('séries : jours et semaines consécutifs', () => {
   assert.ok(s.week >= 1);
 });
 
-test('agrégats par semaine (lundi → dimanche)', () => {
+test('weekly aggregates (Monday to Sunday)', () => {
   const now = new Date();
   const mon = startOfWeek(now);
   const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T09:00:00Z`;
   const inWeek = act({ start_date_local: iso(mon), distance: 5000 });
-  // Le jeudi de la semaine précédente, quel que soit le jour où le test tourne (« il y a 8 jours » sortait de la fenêtre le lundi).
+  // Thursday of the previous week, whatever day the test runs.
   const before = act({ start_date_local: iso(addDays(mon, -4)), distance: 7000 });
   const w = weekBuckets(withLoad([inWeek, before]), 2, now);
   assert.equal(w.length, 2);
@@ -91,13 +91,13 @@ test('records', () => {
   assert.equal(r.windows.find((w) => w.label === 'Marathon').activity, null);
 });
 
-test('séance intense', () => {
+test('hard session', () => {
   assert.equal(isHard(act({ workout_type: 3 }), 190), true);
   assert.equal(isHard(act({ average_heartrate: 170, moving_time: 2400 }), 190), true);
   assert.equal(isHard(act({ average_heartrate: 130, moving_time: 2400 }), 190), false);
 });
 
-test('progression vers un objectif', () => {
+test('goal progress', () => {
   const now = new Date(2026, 5, 1);
   const p = goalProgress(500000, 1200000, new Date(2026, 0, 1), new Date(2027, 0, 1), now);
   assert.ok(p.pct > 0.41 && p.pct < 0.42);
@@ -105,29 +105,29 @@ test('progression vers un objectif', () => {
   assert.ok(p.daysLeft > 200);
 });
 
-test('forme : activités uniquement dans le futur → pas de plantage', () => {
+test('form: activities only in the future do not crash', () => {
   const future = withLoad([act({ start_date_local: daysAgo(-10) })]);
   assert.deepEqual(fitnessSeries(future), []);
 });
 
-test('objectif : la projection est stabilisée en début de période', () => {
+test('goal: projection is dampened early in a period', () => {
   const start = new Date(2026, 5, 1), end = new Date(2026, 6, 1);
-  // une sortie de 10 km au bout d'une demi-journée ne doit pas projeter 600 km sur le mois
+  // a 10 km outing after half a day must not project 600 km over the month
   const p = goalProgress(10000, 100000, start, end, new Date(2026, 5, 1, 12));
   assert.ok(p.projected < 60000, `projection ${p.projected}`);
-  // en fin de mois la projection reste le rythme réel
+  // at month end the projection stays the real pace
   const late = goalProgress(80000, 100000, start, end, new Date(2026, 5, 24));
   assert.ok(late.projected > 100000 && late.projected < 110000);
 });
 
-test('records : une vitesse aberrante (erreur GPS) n’est pas retenue', () => {
+test('records: outlier speed (GPS error) is ignored', () => {
   const glitch = act({ distance: 1000000, moving_time: 100, average_speed: 10000 });
   const real = act({ distance: 10000, moving_time: 2700, average_speed: 10000 / 2700 });
   const r = records(withLoad([glitch, real]), 'run');
   assert.equal(r.fastest.id, real.id);
 });
 
-test('records « tous sports » : la meilleure allure compare des courses, pas du vélo', () => {
+test('all-sport records: best pace compares runs only', () => {
   const ride = act({ sport_type: 'Ride', distance: 40000, moving_time: 4000, average_speed: 10 });
   const run = act({ distance: 10000, moving_time: 2800, average_speed: 10000 / 2800 });
   assert.equal(records(withLoad([ride, run]), 'all').fastest.id, run.id);

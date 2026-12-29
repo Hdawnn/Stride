@@ -47,7 +47,7 @@ export function saveSettings(patch) {
 
 export const visible = () => (state.sport === 'all' ? state.all : state.all.filter((a) => a.sport === state.sport));
 
-// Profil effectif : valeurs saisies, sinon FC max estimée d'après les sorties, sinon valeurs par défaut.
+// Effective profile: entered values, else max HR estimated from outings, else defaults.
 export const profile = () => ({
   hrMax: state.settings.hrMax || state.hrMaxAuto || 190,
   hrRest: state.settings.hrRest || 55,

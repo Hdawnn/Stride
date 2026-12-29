@@ -1,4 +1,4 @@
-// Stockage local (IndexedDB) des activités importées et des réglages.
+// Local storage (IndexedDB) of imported activities and settings.
 const mem = { activities: new Map(), meta: new Map() };
 let dbp = null;
 

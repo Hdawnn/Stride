@@ -1,6 +1,6 @@
-// « Mon niveau » : indice 0–100 par discipline, conseils et projections.
-// Indice interne de Stride (pas un classement officiel) : 50 ≈ pratiquant régulier, 80 ≈ très bon amateur.
-// Chaque indice combine performance (55 %), volume récent (30 %) et régularité (15 %).
+// "My level": score 0–100 per discipline, advice and projections.
+// Internal Stride score (not an official ranking): 50 ≈ regular athlete, 80 ≈ very good amateur.
+// Each score combines performance (55 %), recent volume (30 %) and consistency (15 %).
 import { intensityBins } from './analytics.js';
 import * as F from './format.js';
 import { trainingPaces } from './running.js';
@@ -13,7 +13,7 @@ export const LEVELS = ['Beginner', 'Novice', 'Intermediate', 'Advanced', 'Expert
 export const levelName = (score) => LEVELS[Math.min(4, Math.floor(clamp(score, 0, 99.99) / 20))];
 export const nextLevel = (score) => (score >= 80 ? null : { name: LEVELS[Math.floor(score / 20) + 1], at: (Math.floor(score / 20) + 1) * 20 });
 
-// Interpolation linéaire par morceaux (points [x, y] triés par x) et son inverse.
+// Piecewise linear interpolation ([x, y] points sorted by x) and its inverse.
 export function interp(pts, x) {
   if (x <= pts[0][0]) return pts[0][1];
   for (let i = 1; i < pts.length; i++) {
@@ -26,20 +26,20 @@ export function interp(pts, x) {
 }
 export const invert = (pts, y) => interp(pts.map(([x, v]) => [v, x]), y);
 
-// Barèmes : valeur mesurée → score.
+// Scales: measured value → score.
 export const SCALES = {
   runPerf: [[25, 0], [35, 25], [45, 50], [55, 75], [65, 90], [75, 100]], // VDOT
-  runVol: [[0, 0], [15, 25], [30, 50], [50, 75], [80, 95], [110, 100]], // km / semaine
-  ridePerfWkg: [[1, 5], [2, 25], [3, 50], [4, 75], [5, 92], [6, 100]], // FTP en W/kg
-  ridePerfSpeed: [[15, 5], [20, 30], [25, 55], [30, 78], [35, 95], [40, 100]], // km/h moyens sur sorties ≥ 30 km
-  rideVol: [[0, 0], [2, 25], [5, 55], [9, 80], [14, 100]], // h / semaine
+  runVol: [[0, 0], [15, 25], [30, 50], [50, 75], [80, 95], [110, 100]], // km / week
+  ridePerfWkg: [[1, 5], [2, 25], [3, 50], [4, 75], [5, 92], [6, 100]], // FTP in W/kg
+  ridePerfSpeed: [[15, 5], [20, 30], [25, 55], [30, 78], [35, 95], [40, 100]], // average km/h on outings ≥ 30 km
+  rideVol: [[0, 0], [2, 25], [5, 55], [9, 80], [14, 100]], // h / week
   swimPerf: [[0.55, 10], [0.67, 30], [0.83, 55], [1.0, 75], [1.18, 90], [1.43, 100]], // m/s (3:00 → 1:10 /100 m)
-  swimVol: [[0, 0], [1, 25], [3, 55], [6, 85], [10, 100]], // km / semaine
-  walkPerf: [[0, 0], [1, 15], [3, 40], [6, 65], [9, 85], [12, 100]], // plus longue sortie (h)
-  walkVol: [[0, 0], [2, 25], [5, 55], [9, 85], [14, 100]], // h / semaine
+  swimVol: [[0, 0], [1, 25], [3, 55], [6, 85], [10, 100]], // km / week
+  walkPerf: [[0, 0], [1, 15], [3, 40], [6, 65], [9, 85], [12, 100]], // longest outing (h)
+  walkVol: [[0, 0], [2, 25], [5, 55], [9, 85], [14, 100]], // h / week
 };
 
-// Correction âge et sexe, façon « age grading » : les performances sont ramenées à celles d'un adulte de 18–35 ans.
+// Age and sex correction, age-grading style: performances are mapped to an 18–35 adult.
 export const ageFactor = (age) => (age <= 35 ? (age < 18 ? 0.95 : 1) : Math.max(0.6, 1 - 0.0085 * (age - 35)));
 export const gradeOf = ({ age = 35, sex } = {}) => ageFactor(age) * (sex === 'f' ? 0.9 : 1);
 
@@ -49,10 +49,10 @@ const median = (a) => {
 };
 const DISCIPLINES = ['run', 'ride', 'swim', 'walk'];
 const NEED = { run: 2, ride: 1, swim: 1, walk: 1 };
-// Vitesses moyennes impossibles (erreur GPS) : l'activité est ignorée.
+// Impossible average speeds (GPS error): the activity is ignored.
 const MAX_V = { run: 8, ride: 25, swim: 2.5, walk: 3.5 };
 
-// Rythme d'amélioration mensuel (part de l'écart restant jusqu'à 100) selon le profil.
+// Monthly improvement rate (share of the gap left to 100) by profile.
 export function monthlyRate(a = {}, regularity = 50) {
   const years = a.years ?? 2;
   const exp = years < 1 ? 1.4 : years < 3 ? 1 : years < 7 ? 0.7 : 0.45;
@@ -124,7 +124,7 @@ function volumeScore(sport, st) {
   return { score: interp(SCALES.walkVol, st.hours), fact: `${F.num(st.hours, 1)} h per week on average` };
 }
 
-// Conseils : au plus quatre, les plus utiles d'abord.
+// Advice: at most four, most useful first.
 function advise(sport, d, a, ctx) {
   const out = [];
   const add = (tone, title, text) => out.push({ tone, title, text });
@@ -175,8 +175,8 @@ function advise(sport, d, a, ctx) {
   return out.sort((x, y) => order[x.tone] - order[y.tone]).slice(0, 4);
 }
 
-// Historique mensuel de l'indice, reconstitué avec les seules activités connues à la fin de chaque mois (et les réponses actuelles).
-// `ctx.vdotAt(activités, date)` fournit le niveau de course d'une époque. Renvoie [{ ts, overall, run?, ride?, swim?, walk? }].
+// Monthly score history, rebuilt using only activities known at the end of each month (and current answers).
+// `ctx.vdotAt(activities, date)` gives the running level at a given time. Returns [{ ts, overall, run?, ride?, swim?, walk? }].
 export function levelHistory(acts, answers, ctx = {}, months = 24) {
   const now = ctx.now ?? Date.now();
   const d = new Date(now);
@@ -192,7 +192,7 @@ export function levelHistory(acts, answers, ctx = {}, months = 24) {
   return out;
 }
 
-// Analyse complète. `ctx` : { vdot, ftp, hrMax, now }.
+// Full analysis. `ctx`: { vdot, ftp, hrMax, now }.
 export function analyseLevel(acts, answers = {}, ctx = {}) {
   const now = ctx.now ?? Date.now();
   const c = { vdot: null, ftp: 0, hrMax: 190, ...ctx, now };

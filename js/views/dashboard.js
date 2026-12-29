@@ -96,7 +96,7 @@ function coachCard(s) {
     h('p', { class: 'muted', style: 'font-size:12.5px;margin-top:12px' }, s.why.join(' · ')));
 }
 
-// Guide de démarrage : disparaît quand toutes les étapes sont faites ou sur demande.
+// Getting started guide: disappears once every step is done, or on request.
 function onboardingCard() {
   if (pref('onboardDone', false)) return null;
   const g = state.settings.goals || {};
@@ -129,7 +129,7 @@ function regularityCard(acts) {
   return card('Consistency', null, h('div', { class: 'trio' }, cell(st.week, st.week > 1 ? 'weeks in a row' : 'active week'), cell(st.day, st.day > 1 ? 'days in a row' : 'day in a row'), cell(last30.length, 'sessions / 30 d')));
 }
 
-// Héros : salutation, état du jour et anneaux de la semaine (objectif = moyenne des 4 semaines précédentes).
+// Hero: greeting, today's state and weekly rings (target = average of the previous 4 weeks).
 function hero(acts, coach) {
   const now = new Date();
   const wk = weekBuckets(acts, 5, now);

@@ -1,4 +1,4 @@
-// Journal : ressenti (1 à 5) et note par sortie, enregistrés dans le navigateur (jamais envoyés à Strava).
+// Journal: feeling (1 to 5) and note per outing, stored in the browser.
 import { dayKey } from './util.js';
 import * as store from './store.js';
 import { state } from './state.js';
@@ -11,19 +11,19 @@ export async function loadJournal() {
 }
 
 let chain = Promise.resolve();
-// Met à jour l'entrée d'une activité ; une entrée vide est supprimée. Les écritures sont enchaînées.
+// Updates an activity entry; empty entries are removed. Writes are chained.
 export function setEntry(id, patch) {
   const j = { ...state.journal };
   const next = { ...(j[id] || {}), ...patch, at: Date.now() };
   if (!next.feel && !(next.note || '').trim()) delete j[id];
   else j[id] = next;
   state.journal = j;
-  document.dispatchEvent(new Event('stride:journal')); // la page affichée derrière une fiche doit se redessiner
+  document.dispatchEvent(new Event('stride:journal')); // the page shown behind an activity sheet must redraw
   chain = chain.then(() => store.metaSet('journal', j)).catch(() => {});
   return chain;
 }
 
-// Ressenti moyen selon la fraîcheur (TSB) du jour de la sortie.
+// Average feeling by form (TSB) on the day of the outing.
 export const FORM_BUCKETS = [
   { label: 'Very tired', hint: 'TSB < −20', max: -20 },
   { label: 'Tired', hint: '−20 to −5', max: -5 },

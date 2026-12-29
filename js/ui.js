@@ -11,7 +11,7 @@ export function card(title, sub, ...body) {
   return h('section', { class: 'card' }, title && h('h2', null, title), sub && h('p', { class: 'card-sub' }, sub), ...body);
 }
 
-// Variation en % avec flèche ; `label` précise la période de comparaison.
+// Change in % with an arrow; `label` names the comparison period.
 export function delta(cur, prev, label = 'vs prev. week') {
   if (!prev) return h('span', { class: 'delta-wrap' }, h('span', { class: 'delta' }, '—'), h('span', { class: 'muted' }, label));
   const p = ((cur - prev) / prev) * 100;
@@ -21,7 +21,7 @@ export function delta(cur, prev, label = 'vs prev. week') {
     h('span', { class: 'muted' }, label));
 }
 
-// Compteur animé : l'élément porte data-n (valeur finale) et data-d (décimales).
+// Animated counter: the element carries data-n (final value) and data-d (decimals).
 export function countUp(el, ms = 900) {
   const n = Number(el.dataset.n), d = Number(el.dataset.d || 0);
   const node = el.firstChild;
@@ -37,7 +37,7 @@ export function countUp(el, ms = 900) {
 }
 export const animateCounts = (root) => root.querySelectorAll('[data-n]').forEach((el) => countUp(el));
 
-// `count: {n, d}` : valeur numérique animée (le texte de `value` est la valeur finale formatée).
+// `count: {n, d}`: animated numeric value (`value` is the formatted final value).
 export function kpi({ label, value, unit, sub, spark, count }) {
   const v = h('span', { class: 'value', 'data-n': count ? count.n : null, 'data-d': count ? count.d : null }, value, unit && h('small', null, unit));
   return h('div', { class: 'card kpi' }, spark, h('span', { class: 'label' }, label), v, sub);
@@ -76,7 +76,7 @@ export function progress(pct, expectedPct) {
   return h('div', { class: 'bar-track' }, h('div', { class: 'bar-fill', style: `width:${Math.min(100, pct * 100)}%` }), expectedPct != null && h('div', { class: 'bar-mark', style: `left:${Math.min(100, expectedPct * 100)}%` }));
 }
 
-// Contrôle segmenté avec pastille glissante. `.set(v)` change la sélection sans recréer le contrôle.
+// Segmented control with a sliding pill. `.set(v)` changes the selection without rebuilding.
 export function seg(options, current, onChange) {
   const wrap = h('div', { class: 'seg', role: 'group' });
   const bg = h('span', { class: 'thumb-bg' });
@@ -102,7 +102,7 @@ export function seg(options, current, onChange) {
   return wrap;
 }
 
-// Courbes de niveau (relief) générées de façon déterministe : motif décoratif.
+// Deterministically generated contour lines: decorative pattern.
 export function topo(seed = 1, lines = 13) {
   let a = seed * 9301 + 49297;
   const rnd = () => (a = (a * 16807) % 2147483647) / 2147483647;
@@ -135,7 +135,7 @@ export function topo(seed = 1, lines = 13) {
 
 export { ring };
 
-// Bulle d'aide « ? » : au survol, au focus clavier ou au toucher. `key` désigne une entrée de glossaire.
+// "?" tooltip: on hover, keyboard focus or touch. `key` is a glossary entry.
 let helpBound = false;
 export function help(key) {
   const [title, text] = GLOSSARY[key] || [key, ''];
@@ -156,5 +156,5 @@ export function help(key) {
   return b;
 }
 
-// Libellé suivi d'une bulle d'aide.
+// Label followed by a tooltip.
 export const labelWithHelp = (label, key) => h('span', { class: 'lh' }, label, help(key));
