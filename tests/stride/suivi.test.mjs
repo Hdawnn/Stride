@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { act, daysAgo, withLoad } from './helpers.mjs';
 import { compareActivities, cumulative, presets, summarize } from '../../js/compare.js';
-import { gearSummary, rotation } from '../../js/gear.js';
 import { healthReport } from '../../js/health.js';
 
 const run = (d, over = {}) => act({ start_date_local: daysAgo(d), distance: 10000, moving_time: 3000, average_speed: 3.33, average_heartrate: 140, ...over });
@@ -32,33 +31,6 @@ test('santé : sans activité récente, pas de plantage', () => {
   assert.equal(r.level.name, 'Faible');
   assert.equal(r.metrics.monotony, null);
   assert.deepEqual(healthReport([], {}).flags, []);
-});
-
-test('matériel : kilométrage, usure et projection', () => {
-  const acts = withLoad([
-    ...Array.from({ length: 30 }, (_, i) => run(i * 3 + 1, { gear_id: 'g1', distance: 20000 })), // 600 km
-    ...Array.from({ length: 5 }, (_, i) => run(i * 10 + 1, { gear_id: 'g2', distance: 10000 })),
-    ...Array.from({ length: 4 }, (_, i) => act({ sport_type: 'Ride', start_date_local: daysAgo(i * 5 + 1), distance: 50000, moving_time: 6000, average_speed: 8, gear_id: 'b1' })),
-  ]);
-  const gear = { g1: { kind: 'shoe', name: 'Pegasus', km: 650 }, g2: { kind: 'shoe', name: 'Vaporfly', km: 50, retired: false }, b1: { kind: 'bike', name: 'Gravel', km: 200 } };
-  const s = gearSummary(acts, gear, {}, Date.now());
-  const g1 = s.find((x) => x.id === 'g1');
-  assert.equal(g1.status, 'soon'); // 650 / 700 = 93 %
-  assert.ok(g1.weeksLeft > 0 && g1.weeksLeft < 10);
-  assert.equal(s.find((x) => x.id === 'b1').kind, 'bike');
-  const over = gearSummary(acts, gear, { gearLimits: { g1: 500 } }).find((x) => x.id === 'g1');
-  assert.equal(over.status, 'over');
-  assert.equal(over.weeksLeft, 0);
-  const aside = gearSummary(acts, gear, { gearAside: { g1: true } });
-  assert.equal(aside.find((x) => x.id === 'g1').status, 'aside');
-  assert.equal(aside[aside.length - 1].id, 'g1', 'le matériel mis de côté passe en dernier');
-  const rot = rotation(s);
-  assert.ok(Math.abs(rot.reduce((t, x) => t + x.share, 0) - 1) < 1e-9);
-});
-
-test('matériel importé : nom lu dans l’identifiant', () => {
-  const acts = withLoad(Array.from({ length: 3 }, (_, i) => run(i + 1, { gear_id: 'imp:Nike Pegasus 41' })));
-  assert.equal(gearSummary(acts, {})[0].name, 'Nike Pegasus 41');
 });
 
 test('comparaison de périodes : cumul et synthèse', () => {

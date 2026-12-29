@@ -49,7 +49,6 @@ const COLUMNS = {
   avgWatts: ['average watts', 'puissance moyenne', 'watts moyens'],
   np: ['weighted average power', 'puissance moyenne ponderee', 'puissance normalisee'],
   cadence: ['average cadence', 'cadence moyenne'],
-  gear: ['activity gear', 'equipement de l\'activite', 'materiel de l\'activite', 'equipement', 'materiel'],
   commute: ['commute', 'trajet domicile-travail', 'trajet'],
 };
 
@@ -160,7 +159,6 @@ export function activitiesFromCsv(text) {
       weighted_average_watts: num(last(r, 'np')) || 0,
       average_cadence: num(last(r, 'cadence')) || 0,
       commute: /^(1|true|oui|yes)$/i.test(String(last(r, 'commute') ?? '').trim()),
-      gear_id: (last(r, 'gear') || '').trim() ? `imp:${last(r, 'gear').trim()}` : null,
       kudos_count: 0,
     }));
   }

@@ -33,7 +33,7 @@ export function journalCard(id) {
     }, emoji));
   const paint = () => buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(cur.feel === FEELS[i][0])));
   paint();
-  const note = h('textarea', { rows: 3, maxlength: 1000, placeholder: 'Sensations, météo, fatigue, matériel…', 'aria-label': 'Note sur cette sortie', oninput: (e) => { cur.note = e.target.value; saved({ note: cur.note }); } }, cur.note || '');
+  const note = h('textarea', { rows: 3, maxlength: 1000, placeholder: 'Sensations, météo, fatigue…', 'aria-label': 'Note sur cette sortie', oninput: (e) => { cur.note = e.target.value; saved({ note: cur.note }); } }, cur.note || '');
   return h('section', { class: 'card journal' },
     h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' }, h('h2', { style: 'margin:0' }, 'Mon ressenti'), status),
     h('p', { class: 'card-sub', style: 'margin:4px 0 12px' }, 'Visible seulement ici : Stride croise ton ressenti avec ta fraîcheur dans Analyses.'),

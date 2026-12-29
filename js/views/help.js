@@ -16,7 +16,6 @@ export const SHORTCUTS = [
   [['g', 'c'], 'Aller à la charge d’entraînement'],
   [['g', 'n'], 'Aller à mon niveau'],
   [['g', 'p'], 'Aller à la santé et à la récupération'],
-  [['g', 'e'], 'Aller au matériel (équipement)'],
   [['g', 'v'], 'Aller à la comparaison (versus)'],
   [['g', 'r'], 'Aller aux records'],
   [['g', 'o'], 'Aller aux objectifs'],

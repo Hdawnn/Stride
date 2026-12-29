@@ -23,7 +23,6 @@ export function normalize(a) {
     watts: a.average_watts || 0,
     np: a.weighted_average_watts || 0,
     kudos: a.kudos_count || 0,
-    gear: a.gear_id || null,
     trainer: Boolean(a.trainer),
     commute: Boolean(a.commute),
     lat: ll ? ll[0] : null,

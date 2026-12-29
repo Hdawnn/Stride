@@ -75,8 +75,7 @@ export function insights(root) {
       card('Distances de course', 'Nombre de sorties par tranche de distance (km)', distBox),
       card('Plus longue sortie par mois', 'Course à pied, 12 derniers mois', longBox)),
     stepsCard(acts),
-    feelCard(),
-    gearCard(acts)
+    feelCard()
   );
 
   requestAnimationFrame(() => {
@@ -149,23 +148,3 @@ function feelCard() {
     best && h('p', { style: 'margin-top:10px;font-size:13.5px' }, `Tu te sens le mieux quand tu es « ${best.label.toLowerCase()} » (${best.hint}) : ${best.avg.toFixed(1).replace('.', ',')} / 5.`));
 }
 
-function gearCard(acts) {
-  const map = new Map();
-  for (const a of acts) if (a.gear) map.set(a.gear, (map.get(a.gear) || 0) + a.dist);
-  if (!map.size) return null;
-  const rows = [...map.entries()]
-    .map(([id, d]) => {
-      return { id, name: String(id).replace(/^imp:/, ''), km: d / 1000 };
-    })
-    .sort((x, y) => y.km - x.km);
-  const max = rows[0].km || 1;
-  return card('Équipement', 'Kilométrage cumulé par paire de chaussures et par vélo (les chaussures s’usent vers 600–800 km)',
-    rows.map(({ name, km }) => {
-      return h('div', { style: 'margin-bottom:12px' },
-        h('div', { style: 'display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px;gap:8px' },
-          h('b', null, name),
-          h('span', { class: 'num' }, F.dist(km * 1000, 0))),
-        h('div', { class: 'bar-track' }, h('div', { class: 'bar-fill', style: `width:${(km / max) * 100}%` })));
-    })
-  );
-}

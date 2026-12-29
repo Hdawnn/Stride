@@ -12,7 +12,7 @@ Pour ajouter tes nouvelles sorties, importe une archive plus récente dans Régl
 
 ## Ce que fait le site
 
-Tableau de bord et séance conseillée, activités (recherche, filtres, export CSV, ressenti), bilans, charge et forme (CTL, ATL, TSB), niveau et VDOT, analyses, santé et récupération, matériel, comparaisons, objectifs avec plan de course, calculateurs d'allure. Installable (PWA) et utilisable hors ligne.
+Tableau de bord et séance conseillée, activités (recherche, filtres, export CSV, ressenti), bilans, charge et forme (CTL, ATL, TSB), niveau et VDOT, analyses, santé et récupération, comparaisons, objectifs avec plan de course, calculateurs d'allure. Installable (PWA) et utilisable hors ligne.
 
 L'archive ne contient que les totaux de chaque sortie : ni carte, ni graphiques détaillés.
 
