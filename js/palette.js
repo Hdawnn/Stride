@@ -39,10 +39,10 @@ export function openPalette({ pages, actions }) {
       const acts = state.all
         .filter((a) => match(`${a.name} ${typeLabel(a.type)} ${fmtDate(a.ts, 'med')} ${dayKey(a.ts)}`.toLowerCase()))
         .slice(0, 8);
-      if (acts.length) out.push({ group: 'Activities' }, ...acts.map((a) => ({ label: a.name, hint: `${fmtDate(a.ts, 'short')} · ${a.dist ? F.dist(a.dist, 1) : F.hm(a.moving)}`, run: () => (location.hash = `#/activite/${a.id}`) })));
+      if (acts.length) out.push({ group: 'Activities' }, ...acts.map((a) => ({ label: a.name, hint: `${fmtDate(a.ts, 'short')} · ${a.dist ? F.dist(a.dist, 1) : F.hm(a.moving)}`, run: () => (location.hash = `#/activity/${a.id}`) })));
     } else {
       const rec = state.all.slice(0, 5);
-      if (rec.length) out.push({ group: 'Latest activities' }, ...rec.map((a) => ({ label: a.name, hint: `${fmtDate(a.ts, 'short')} · ${a.dist ? F.dist(a.dist, 1) : F.hm(a.moving)}`, run: () => (location.hash = `#/activite/${a.id}`) })));
+      if (rec.length) out.push({ group: 'Latest activities' }, ...rec.map((a) => ({ label: a.name, hint: `${fmtDate(a.ts, 'short')} · ${a.dist ? F.dist(a.dist, 1) : F.hm(a.moving)}`, run: () => (location.hash = `#/activity/${a.id}`) })));
     }
     items = out;
     sel = Math.max(0, out.findIndex((x) => !x.group));

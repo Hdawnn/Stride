@@ -9,7 +9,7 @@ import { fmtDate, h, put } from '../util.js';
 
 function rec(label, value, a, extra) {
   if (!a) return h('div', { class: 'rec empty' }, h('span', { class: 'k' }, label), h('span', { class: 'v' }, '—'));
-  return h('button', { class: 'rec', type: 'button', onclick: () => (location.hash = `#/activite/${a.id}`) },
+  return h('button', { class: 'rec', type: 'button', onclick: () => (location.hash = `#/activity/${a.id}`) },
     h('span', { class: 'k' }, label), h('span', { class: 'v' }, value), h('span', { class: 'w' }, extra || `${a.name} · ${fmtDate(a.ts, 'med')}`));
 }
 
@@ -100,7 +100,7 @@ function racesCard(list) {
     if (k && (!bestOf[k] || a.speed > bestOf[k].speed)) bestOf[k] = a;
   }
   return card('Races', `${races.length} race${races.length > 1 ? 's' : ''} marked as race on Strava`,
-    races.slice(0, 12).map((a) => h('a', { class: 'item', href: `#/activite/${a.id}` },
+    races.slice(0, 12).map((a) => h('a', { class: 'item', href: `#/activity/${a.id}` },
       h('div', null,
         h('div', { class: 't' }, a.name, bestOf[cls(a)] === a && h('span', { class: 'pill good', style: 'margin-left:8px' }, `Record ${cls(a)}`)),
         h('div', { class: 's' }, `${fmtDate(a.ts, 'med')} · ${F.dist(a.dist, 2)}${a.sport === 'run' ? ` · VDOT ${F.num(vdotOf(a.dist, a.moving), 1)}` : ''}`)),

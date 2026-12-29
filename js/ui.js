@@ -57,7 +57,7 @@ export const stravaLink = (id) =>
 export function activityItem(a) {
   return h(
     'a',
-    { class: 'item', href: `#/activite/${a.id}` },
+    { class: 'item', href: `#/activity/${a.id}` },
     h('span', { class: 'thumb' }, dot(a.sport)),
     h('div', null, h('div', { class: 't' }, a.name, a.race && h('span', { class: 'pill good', style: 'margin-left:8px', html: `${icon('flag', 11)} Race` }), feelBadge(a.id)), h('div', { class: 's' }, sub(a))),
     h('div', { class: 'r' }, a.dist > 0 ? F.dist(a.dist, a.sport === 'swim' ? 2 : 1) : F.hm(a.moving), h('small', null, a.dist > 0 ? `${F.clock(a.moving)} · ${F.speed(a.speed, a.sport)}` : `${a.hr ? Math.round(a.hr) + ' bpm' : ''}`))

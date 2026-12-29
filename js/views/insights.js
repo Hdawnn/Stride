@@ -84,7 +84,7 @@ export function insights(root) {
       // un clic sur un jour ouvre la première sortie de la journée
       onSelect: (k) => {
         const a = acts.find((x) => dayKey(x.ts) === k);
-        if (a) location.hash = `#/activite/${a.id}`;
+        if (a) location.hash = `#/activity/${a.id}`;
       },
     });
     barChart(monthBox, {

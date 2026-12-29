@@ -17,8 +17,8 @@
     { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Activities", "url": "/#/activites" },
+    { "name": "Activities", "url": "/#/activities" },
     { "name": "Records", "url": "/#/records" },
-    { "name": "Goals", "url": "/#/objectifs" }
+    { "name": "Goals", "url": "/#/goals" }
   ]
 }

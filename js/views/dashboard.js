@@ -33,7 +33,7 @@ export function formCard() {
       stat(labelWithHelp('Form', 'tsb'), `${last.tsb > 0 ? '+' : ''}${Math.round(last.tsb)}`, 'fitness − fatigue')
     ),
     h('div', { class: `callout ${adv.tone}` }, h('b', null, adv.title), h('span', null, adv.text), adv.flags.length > 0 && h('ul', null, adv.flags.map((f) => h('li', null, f)))),
-    h('p', { class: 'muted', style: 'font-size:12.5px;margin-top:12px' }, h('a', { href: '#/charge' }, 'Training load details →'))
+    h('p', { class: 'muted', style: 'font-size:12.5px;margin-top:12px' }, h('a', { href: '#/load' }, 'Training load details →'))
   );
 }
 
@@ -53,7 +53,7 @@ function goalsCard(acts) {
       )
     );
   }
-  return card('Yearly goals', null, rows.length ? rows : empty('Set your goals in the Goals tab.'), h('a', { href: '#/objectifs', class: 'muted', style: 'font-size:12.5px' }, 'Manage goals →'));
+  return card('Yearly goals', null, rows.length ? rows : empty('Set your goals in the Goals tab.'), h('a', { href: '#/goals', class: 'muted', style: 'font-size:12.5px' }, 'Manage goals →'));
 }
 
 function weekStrip(acts) {
@@ -66,7 +66,7 @@ function weekStrip(acts) {
     const items = between(acts, d, addDays(d, 1));
     const dist = items.reduce((t, a) => t + a.dist, 0);
     const future = d > now;
-    return h(items.length ? 'a' : 'div', { class: `wday ${dayKey(d) === today ? 'today' : ''} ${future ? 'future' : ''}`, href: items.length ? `#/activite/${items[0].id}` : null, title: items.map((a) => a.name).join(', ') },
+    return h(items.length ? 'a' : 'div', { class: `wday ${dayKey(d) === today ? 'today' : ''} ${future ? 'future' : ''}`, href: items.length ? `#/activity/${items[0].id}` : null, title: items.map((a) => a.name).join(', ') },
       h('span', { class: 'wn' }, names[i]),
       h('span', { class: 'wd' }, d.getDate()),
       h('span', { class: 'wdots' }, items.slice(0, 3).map((a) => h('span', { class: 'dot', style: `background:${SPORTS[a.sport].color}` }))),
@@ -86,7 +86,7 @@ function raceCard() {
     h('div', { style: 'display:flex;align-items:baseline;gap:12px;flex-wrap:wrap' },
       h('span', { style: 'font-size:42px;line-height:1;font-weight:700;letter-spacing:-.05em;font-variant-numeric:tabular-nums' }, days === 0 ? 'Race day' : `D−${days}`),
       h('span', { class: 'muted' }, [F.dist(r.distance, r.distance % 1000 ? 1 : 0), r.target ? `goal ${F.clock(r.target)}` : pred ? `current level ${F.clock(pred)}` : ''].filter(Boolean).join(' · '))),
-    h('p', { style: 'margin-top:12px;font-size:13px' }, h('a', { href: '#/objectifs' }, 'See the training plan →')));
+    h('p', { style: 'margin-top:12px;font-size:13px' }, h('a', { href: '#/goals' }, 'See the training plan →')));
 }
 
 function coachCard(s) {
@@ -101,11 +101,11 @@ function onboardingCard() {
   if (pref('onboardDone', false)) return null;
   const g = state.settings.goals || {};
   const steps = [
-    { label: 'Set your next race', hint: 'Week-by-week plan', href: '#/objectifs', done: Boolean(state.settings.race) },
-    { label: 'Set your mileage goals', hint: 'Yearly and monthly', href: '#/objectifs', done: ['run', 'ride', 'swim'].some((k) => g[k] && g[k].year > 0) },
-    { label: 'Check your max HR', hint: state.hrMaxAuto ? `Estimated at ${state.hrMaxAuto} bpm` : 'For accurate zones', href: '#/reglages', done: state.settings.hrMax > 0 },
-    { label: 'Discover your level', hint: 'Questionnaire, score out of 100, projections', href: '#/niveau', done: Boolean(state.settings.profileQ) },
-    { label: 'Open one of your outings', hint: 'Stats, notes, comparison', href: `#/activite/${state.all[0].id}`, done: pref('seenActivity', false) },
+    { label: 'Set your next race', hint: 'Week-by-week plan', href: '#/goals', done: Boolean(state.settings.race) },
+    { label: 'Set your mileage goals', hint: 'Yearly and monthly', href: '#/goals', done: ['run', 'ride', 'swim'].some((k) => g[k] && g[k].year > 0) },
+    { label: 'Check your max HR', hint: state.hrMaxAuto ? `Estimated at ${state.hrMaxAuto} bpm` : 'For accurate zones', href: '#/settings', done: state.settings.hrMax > 0 },
+    { label: 'Discover your level', hint: 'Questionnaire, score out of 100, projections', href: '#/level', done: Boolean(state.settings.profileQ) },
+    { label: 'Open one of your outings', hint: 'Stats, notes, comparison', href: `#/activity/${state.all[0].id}`, done: pref('seenActivity', false) },
   ];
   const done = steps.filter((s) => s.done).length;
   if (done === steps.length) {
@@ -164,7 +164,7 @@ function hero(acts, coach) {
     h('div', null,
       h('div', { class: 'eyebrow' }, `Week ${week}`),
       h('h2', { class: 'hello' }, hour >= 18 || hour < 4 ? 'Good evening' : 'Good morning', name ? [' ', h('span', { class: 'serif' }, name)] : '', '.'),
-      adv && coach && h('a', { class: 'hero-note', href: '#/charge', html: `${icon('pulse', 16)}<span>Form <b>${adv.title.toLowerCase()}</b> · ${coach.title.toLowerCase()} advised</span>` }),
+      adv && coach && h('a', { class: 'hero-note', href: '#/load', html: `${icon('pulse', 16)}<span>Form <b>${adv.title.toLowerCase()}</b> · ${coach.title.toLowerCase()} advised</span>` }),
       h('p', { class: 'hero-sub' }, sub)),
     h('div', { class: 'rings' },
       item('Distance', 'var(--accent)', cur.dist, F.num(F.distVal(cur.dist), 1), F.distUnit(), avg('dist'), `${F.num(F.distVal(avg('dist')), 0)} ${F.distUnit()}`),
@@ -213,7 +213,7 @@ export function dashboard(root) {
       h('div', { class: 'stack' },
         card('This week', null, weekStrip(acts)),
         card('Weekly volume', 'Last 12 weeks', volume),
-        card('Latest activities', null, acts.slice(0, side ? 9 : 7).map(activityItem), h('div', { class: 'more' }, h('a', { class: 'btn sm', href: '#/activites' }, 'All activities')))),
+        card('Latest activities', null, acts.slice(0, side ? 9 : 7).map(activityItem), h('div', { class: 'more' }, h('a', { class: 'btn sm', href: '#/activities' }, 'All activities')))),
       h('div', { class: 'stack' }, formCard(), coachCard(coach), raceCard(), regularityCard(acts), goalsCard(state.all))
     )
   );

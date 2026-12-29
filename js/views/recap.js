@@ -42,7 +42,7 @@ function calendarCard(b, items) {
         const its = between(items, d, addDays(d, 1));
         const dist = its.reduce((t, a) => t + a.dist, 0);
         const out = d < b.s || d >= b.e;
-        return h(its.length && !out ? 'a' : 'div', { class: `cal-d${out ? ' out' : ''}${dayKey(d) === today ? ' today' : ''}`, href: its.length && !out ? `#/activite/${its[0].id}` : null, title: its.map((a) => a.name).join(', ') },
+        return h(its.length && !out ? 'a' : 'div', { class: `cal-d${out ? ' out' : ''}${dayKey(d) === today ? ' today' : ''}`, href: its.length && !out ? `#/activity/${its[0].id}` : null, title: its.map((a) => a.name).join(', ') },
           !out && h('span', { class: 'n' }, d.getDate()),
           !out && its.length > 0 && h('span', { class: 'dots' }, its.slice(0, 4).map((a) => h('span', { class: 'dot', style: `background:${SPORTS[a.sport].color}` }))),
           !out && its.length > 0 && h('span', { class: 'k' }, dist ? F.num(F.distVal(dist), 1) : F.hm(its.reduce((t, a) => t + a.moving, 0))));
@@ -108,7 +108,7 @@ export function recap(root) {
         kind = 'week';
       } else {
         const its = between(all, k.s, k.e);
-        if (its.length) location.hash = `#/activite/${its[0].id}`;
+        if (its.length) location.hash = `#/activity/${its[0].id}`;
         return;
       }
       build();
@@ -137,8 +137,8 @@ export function recap(root) {
             card('Breakdown', `Distance per ${kind === 'week' ? 'day' : kind === 'month' ? 'week' : kind === 'all' ? (buckets[0] && buckets[0].unit === 'year' ? 'year' : 'month') : 'month'} · click a bar to zoom`, chart),
             card('Highlights', null,
               h('p', { style: 'margin-bottom:8px' }, h('b', null, activeDays), ` day${activeDays > 1 ? 's' : ''} active`),
-              longest && h('p', { style: 'margin-bottom:8px' }, 'Longest outing: ', h('a', { href: `#/activite/${longest.id}` }, longest.name), ` (${F.dist(longest.dist, 1)})`),
-              climb && climb.elev > 0 && h('p', { style: 'margin-bottom:8px' }, 'Biggest climb: ', h('a', { href: `#/activite/${climb.id}` }, climb.name), ` (${F.elev(climb.elev)})`),
+              longest && h('p', { style: 'margin-bottom:8px' }, 'Longest outing: ', h('a', { href: `#/activity/${longest.id}` }, longest.name), ` (${F.dist(longest.dist, 1)})`),
+              climb && climb.elev > 0 && h('p', { style: 'margin-bottom:8px' }, 'Biggest climb: ', h('a', { href: `#/activity/${climb.id}` }, climb.name), ` (${F.elev(climb.elev)})`),
               st.steps > 0 && h('p', { style: 'margin-bottom:8px' }, h('b', null, `≈ ${F.num(st.steps, 0)}`), ' steps running and walking', ` (${Math.round((st.measured / st.steps) * 100)} % measured by your watch)`),
               h('div', { class: 'legend', style: 'margin-top:12px' }, bySport.map((x) => h('span', null, h('span', { class: 'dot', style: `background:${SPORTS[x.s].color}` }), `${SPORTS[x.s].label} · ${x.count} · ${F.dist(x.dist, 0)}`))))
           ),
