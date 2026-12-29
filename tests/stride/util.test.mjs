@@ -3,7 +3,7 @@ import test from 'node:test';
 import { GLOSSARY } from '../../js/glossary.js';
 import { fold, relTime } from '../../js/util.js';
 
-test('temps relatif en français', () => {
+test('relative time', () => {
   const now = 1_700_000_000_000;
   assert.equal(relTime(now - 10_000, now), 'just now');
   assert.equal(relTime(now - 5 * 60_000, now), 'il y a 5 min');
@@ -12,7 +12,7 @@ test('temps relatif en français', () => {
   assert.equal(relTime(now + 5000, now), 'just now');
 });
 
-test('glossaire : chaque terme a un titre et une définition', () => {
+test('glossary: every term has a title and a definition', () => {
   const keys = Object.keys(GLOSSARY);
   assert.ok(keys.length >= 12);
   for (const k of keys) {
@@ -22,12 +22,12 @@ test('glossaire : chaque terme a un titre et une définition', () => {
   for (const k of ['ctl', 'atl', 'tsb', 'acwr', 'vdot', 'zones', 'efficiency']) assert.ok(GLOSSARY[k], k);
 });
 
-test('fold : minuscules sans accents, même longueur', () => {
+test('fold: lowercase without accents, same length', () => {
   assert.equal(fold('Fractionné Été'), 'fractionne ete');
   for (const t of ['Séance clé', 'İstanbul', 'Ça va ?', 'naïve']) assert.equal(fold(t).length, t.length);
 });
 
-test('index.html précharge chaque module JavaScript', async () => {
+test('index.html preloads every JavaScript module', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
   const list = (dir) => readdirSync(new URL(`../../${dir}`, import.meta.url), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? list(`${dir}/${e.name}`) : e.name.endsWith('.js') ? [`${dir}/${e.name}`] : []));

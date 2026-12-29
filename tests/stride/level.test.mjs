@@ -6,14 +6,14 @@ import { SCALES, analyseLevel, ageFactor, gradeOf, interp, invert, levelName, mo
 const ANSWERS = { age: 30, sex: 'm', weight: 70, years: 3, sessions: 4, focus: '', injury: 'none', goal: 'progress' };
 const runs = (n, per = 10000, every = 2) => Array.from({ length: n }, (_, i) => act({ start_date_local: daysAgo(i * every + 1), distance: per, moving_time: per / 3, average_speed: 3, average_heartrate: 140 }));
 
-test('interpolation par morceaux et son inverse', () => {
+test('piecewise interpolation and its inverse', () => {
   assert.equal(interp(SCALES.runPerf, 45), 50);
   assert.equal(interp(SCALES.runPerf, 10), 0);
   assert.equal(interp(SCALES.runPerf, 99), 100);
   assert.ok(Math.abs(invert(SCALES.runPerf, interp(SCALES.runPerf, 51.3)) - 51.3) < 1e-9);
 });
 
-test('niveaux nommés et palier suivant', () => {
+test('named levels and next tier', () => {
   assert.equal(levelName(0), 'Beginner');
   assert.equal(levelName(19.9), 'Beginner');
   assert.equal(levelName(55), 'Intermediate');
@@ -22,7 +22,7 @@ test('niveaux nommés et palier suivant', () => {
   assert.equal(nextLevel(85), null);
 });
 
-test('correction âge et sexe', () => {
+test('age and sex correction', () => {
   assert.equal(ageFactor(30), 1);
   assert.ok(ageFactor(55) < 0.9 && ageFactor(55) > 0.8);
   assert.ok(ageFactor(95) >= 0.6);
@@ -30,7 +30,7 @@ test('correction âge et sexe', () => {
   assert.equal(gradeOf({ age: 30, sex: 'x' }), 1);
 });
 
-test('projection : monotone, bornée à 100, ralentie par une blessure', () => {
+test('projection: monotone, capped at 100, slowed by injury', () => {
   const rate = monthlyRate(ANSWERS, 80);
   assert.ok(rate > 0 && rate < 0.05);
   let prev = 40;
@@ -47,7 +47,7 @@ test('projection : monotone, bornée à 100, ralentie par une blessure', () => {
   assert.ok(Math.abs(projectScore(50, rate, t) - 60) < 1e-6);
 });
 
-test('niveau : coureur régulier, disciplines sans données exclues', () => {
+test('level: regular runner, disciplines without data excluded', () => {
   const acts = withLoad(runs(40));
   const res = analyseLevel(acts, ANSWERS, { vdot: { v: 50, source: 'race' }, ftp: 0, hrMax: 190 });
   const run = res.disciplines.find((d) => d.sport === 'run');
@@ -60,7 +60,7 @@ test('niveau : coureur régulier, disciplines sans données exclues', () => {
   assert.ok(run.advice.length >= 1 && run.advice.length <= 4);
 });
 
-test('niveau : l’âge relève l’indice à performance égale, le volume et la régularité comptent', () => {
+test('level: age raises the score, volume and consistency count', () => {
   const acts = withLoad(runs(40));
   const ctx = { vdot: { v: 45, source: 'race' } };
   const young = analyseLevel(acts, ANSWERS, ctx).disciplines[0];
@@ -70,7 +70,7 @@ test('niveau : l’âge relève l’indice à performance égale, le volume et l
   assert.ok(rare.parts.regularity < young.parts.regularity);
 });
 
-test('niveau : sans performance mesurable, indice fondé sur volume et régularité', () => {
+test('level: without measurable performance, score uses volume and consistency', () => {
   const res = analyseLevel(withLoad(runs(30)), ANSWERS, { vdot: null });
   const run = res.disciplines[0];
   assert.equal(run.parts.perf, null);
@@ -78,7 +78,7 @@ test('niveau : sans performance mesurable, indice fondé sur volume et régulari
   assert.ok(Number.isFinite(run.score));
 });
 
-test('niveau : vélo avec FTP, natation et marche', () => {
+test('level: cycling with FTP, swimming and walking', () => {
   const rides = Array.from({ length: 20 }, (_, i) => act({ sport_type: 'Ride', start_date_local: daysAgo(i * 3 + 1), distance: 50000, moving_time: 6000, average_speed: 8.3 }));
   const swims = Array.from({ length: 12 }, (_, i) => act({ sport_type: 'Swim', start_date_local: daysAgo(i * 5 + 1), distance: 1500, moving_time: 2400, average_speed: 0.62 }));
   const hikes = Array.from({ length: 6 }, (_, i) => act({ sport_type: 'Hike', start_date_local: daysAgo(i * 12 + 1), distance: 14000, moving_time: 18000, average_speed: 0.8 }));
@@ -89,24 +89,24 @@ test('niveau : vélo avec FTP, natation et marche', () => {
   assert.equal(by.swim.status, 'ok');
   assert.equal(by.walk.status, 'ok');
   assert.equal(by.run.status, 'insufficient');
-  // sans FTP, conseil pour le renseigner
+  // without FTP, advise entering it
   const noFtp = analyseLevel(withLoad(rides), ANSWERS, {}).disciplines.find((d) => d.sport === 'ride');
   assert.ok(noFtp.advice.some((a) => /FTP/.test(a.title)));
 });
 
-test('conseils : une blessure passe en premier', () => {
+test('advice: an injury comes first', () => {
   const res = analyseLevel(withLoad(runs(30)), { ...ANSWERS, injury: 'yes' }, { vdot: { v: 45, source: 'race' } });
   assert.equal(res.disciplines[0].advice[0].tone, 'warn');
   assert.match(res.disciplines[0].advice[0].title, /Healing/);
 });
 
-test('niveau : aucune discipline exploitable', () => {
+test('level: no usable discipline', () => {
   const res = analyseLevel([], ANSWERS, {});
   assert.equal(res.overall, null);
   assert.ok(res.disciplines.every((d) => d.status === 'insufficient'));
 });
 
-test('niveau : une activité aberrante (erreur GPS) est ignorée', () => {
+test('level: outlier activity (GPS error) is ignored', () => {
   const clean = analyseLevel(withLoad(runs(30)), ANSWERS, { vdot: { v: 45, source: 'race' } }).disciplines[0];
   const glitch = act({ distance: 1000000, moving_time: 100, average_speed: 10000, start_date_local: daysAgo(3) });
   const noisy = analyseLevel(withLoad([...runs(30), glitch]), ANSWERS, { vdot: { v: 45, source: 'race' } }).disciplines[0];

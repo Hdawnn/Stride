@@ -17,13 +17,13 @@ const FR = [
   '2002,"3 juil. 2025, 18:30:00",Natation du soir,Natation,2400,1.5,2300,1500,0.65,0,',
 ].join('\n');
 
-test('CSV : guillemets, retours à la ligne et séparateur point-virgule', () => {
+test('CSV: quotes, line breaks and semicolon separator', () => {
   const rows = parseCsv('a;b\n"x;y";"l1\nl2"\n');
   assert.deepEqual(rows, [['a', 'b'], ['x;y', 'l1\nl2']]);
   assert.deepEqual(parseCsv('﻿a,b\r\n1,"2""q"\r\n'), [['a', 'b'], ['1', '2"q']]);
 });
 
-test('dates de l’export : anglais, français, ISO, jj/mm/aaaa', () => {
+test('export dates: English, French, ISO, dd/mm/yyyy', () => {
   const ms = Date.UTC(2026, 9, 27, 8, 55, 0);
   assert.equal(parseExportDate('Oct 27, 2026, 8:55:00 AM'), ms);
   assert.equal(parseExportDate('27 oct. 2026, 08:55:00'), ms);
@@ -36,7 +36,7 @@ test('dates de l’export : anglais, français, ISO, jj/mm/aaaa', () => {
   assert.ok(Number.isNaN(parseExportDate('n’importe quoi')));
 });
 
-test('types d’activité anglais et français', () => {
+test('English and French activity types', () => {
   assert.equal(sportTypeOf('Run'), 'Run');
   assert.equal(sportTypeOf('Running'), 'Run');
   assert.equal(sportTypeOf('Trail Run'), 'TrailRun');
@@ -52,7 +52,7 @@ test('types d’activité anglais et français', () => {
   assert.equal(sportTypeOf('Weight Training'), 'Weight Training');
 });
 
-test('export anglais : colonnes en double, distance en mètres, doublons ignorés', () => {
+test('English export: duplicate columns, distance in metres, duplicates ignored', () => {
   const acts = activitiesFromCsv(EN);
   assert.equal(acts.length, 2);
   const [run, ride] = acts;
@@ -71,7 +71,7 @@ test('export anglais : colonnes en double, distance en mètres, doublons ignoré
   assert.equal(ride.name, 'Sortie\nsoir');
 });
 
-test('export français : intitulés et décimales françaises', () => {
+test('French export: headers and French decimals', () => {
   const acts = activitiesFromCsv(FR);
   assert.equal(acts.length, 2);
   assert.equal(acts[0].sport, 'run');
@@ -82,17 +82,17 @@ test('export français : intitulés et décimales françaises', () => {
   assert.equal(acts[1].dist, 1500);
 });
 
-test('une seule colonne de distance en kilomètres est convertie', () => {
+test('a single distance column in kilometres is converted', () => {
   const acts = activitiesFromCsv('Activity ID,Activity Date,Activity Type,Moving Time,Distance\n5,"Oct 1, 2026, 7:00:00 AM",Run,3000,10.0');
   assert.equal(acts[0].dist, 10000);
 });
 
-test('colonnes essentielles introuvables : message explicite', () => {
+test('missing essential columns: explicit message', () => {
   assert.throws(() => activitiesFromCsv('foo,bar\n1,2'), /Missing columns/);
   assert.throws(() => activitiesFromCsv('Activity ID,Activity Date,Activity Type\n1,pas une date,Run'), /No readable activity/);
 });
 
-// ZIP fabriqué à la main (entrées compressées et non compressées)
+// Hand-made ZIP (compressed and stored entries)
 function zip(files) {
   const parts = [], central = [];
   let offset = 0;
@@ -113,7 +113,7 @@ function zip(files) {
   return Buffer.concat([...parts, cdBuf, end]);
 }
 
-test('ZIP : lecture d’entrées compressées et stockées', async () => {
+test('ZIP: compressed and stored entries', async () => {
   const buf = zip([['activities/1.gpx', Buffer.from('<gpx/>'), 0], ['activities.csv', Buffer.from(EN), 8]]);
   const entries = await readZip(new Blob([buf]));
   assert.deepEqual(entries.map((e) => e.name), ['activities/1.gpx', 'activities.csv']);
@@ -121,7 +121,7 @@ test('ZIP : lecture d’entrées compressées et stockées', async () => {
   assert.equal(Buffer.from(await entries[1].read()).toString(), EN);
 });
 
-test('archive complète : activities.csv trouvé, sinon erreur claire', async () => {
+test('full archive: activities.csv found, otherwise clear error', async () => {
   const good = new File([zip([['activities.csv', Buffer.from(EN), 8]])], 'export_123.zip');
   assert.equal((await readArchive(good)).length, 2);
   const csv = new File([EN], 'activities.csv');
