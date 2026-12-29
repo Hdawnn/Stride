@@ -1,11 +1,11 @@
-// Import de l'archive d'export de données Strava (Réglages › Mon compte › Télécharger ou supprimer votre compte) :
-// lit activities.csv (directement ou dans le ZIP) et produit des activités au même format que l'API.
+// Import of the Strava data export archive (Settings › My Account › Download or Delete Your Account):
+// reads activities.csv (directly or inside the ZIP) and produces normalised activities.
 import { normalize } from './analytics.js';
 import { readZip } from './zip.js';
 
 export const fold = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’‘`]/g, "'").trim();
 
-// CSV : guillemets, guillemets doublés, retours à la ligne dans un champ, séparateur « , » ou « ; ».
+// CSV: quotes, doubled quotes, line breaks inside a field, "," or ";" separator.
 export function parseCsv(text) {
   const src = text.replace(/^﻿/, '');
   const first = src.slice(0, src.search(/\r?\n/) < 0 ? undefined : src.search(/\r?\n/));
@@ -32,7 +32,7 @@ export function parseCsv(text) {
   return rows;
 }
 
-// Intitulés connus (anglais et français), comparés sans accents ni majuscules.
+// Known headers (English and French), compared without accents or case.
 const COLUMNS = {
   id: ['activity id', "id de l'activite", 'id activite', 'identifiant de l\'activite'],
   date: ['activity date', "date de l'activite", 'date activite'],
@@ -52,7 +52,7 @@ const COLUMNS = {
   commute: ['commute', 'trajet domicile-travail', 'trajet'],
 };
 
-// Pour chaque champ, les indices de colonnes correspondantes (certains intitulés apparaissent deux fois).
+// For each field, the matching column indexes (some headers appear twice).
 export function resolveColumns(header) {
   const names = header.map(fold);
   const map = {};
@@ -68,7 +68,7 @@ export function num(v) {
 
 const MONTHS = { jan: 1, feb: 2, fev: 2, mar: 3, apr: 4, avr: 4, may: 5, mai: 5, jun: 6, jul: 7, aug: 8, aou: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
 
-// Date de l'export (UTC) → millisecondes ; formats anglais (« Oct 27, 2026, 8:55:00 AM »), français (« 27 oct. 2026, 08:55:00 »), ISO, jj/mm/aaaa.
+// Export date (UTC) → milliseconds; English, French, ISO and dd/mm/yyyy formats.
 export function parseExportDate(str) {
   const s = String(str ?? '').trim();
   if (!s) return NaN;
@@ -96,7 +96,7 @@ export function parseExportDate(str) {
   return Date.UTC(Number(year[0]), month - 1, day, hh, Number(t[2]), Number(t[3] || 0));
 }
 
-// Type d'activité de l'export (anglais ou français) → sport_type de l'API.
+// Export activity type (English or French) → sport_type.
 export function sportTypeOf(label) {
   const f = fold(label);
   const virtual = /virtual|virtuel/.test(f);
@@ -115,7 +115,7 @@ const localIso = (ms) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}Z`;
 };
 
-// Lignes du CSV → activités normalisées. Lève une erreur claire si les colonnes essentielles sont introuvables.
+// CSV rows → normalised activities. Throws a clear error when essential columns are missing.
 export function activitiesFromCsv(text) {
   const rows = parseCsv(text);
   if (rows.length < 2) throw new Error('The file contains no activity.');
@@ -133,7 +133,7 @@ export function activitiesFromCsv(text) {
     const elapsed = num(last(r, 'elapsed')) || 0;
     const moving = num(last(r, 'moving')) || elapsed;
     let dist = num(last(r, 'distance'));
-    // une seule colonne de distance : en kilomètres dans l'export (valeurs courtes), en mètres sinon
+    // single distance column: kilometres in the export (small values), metres otherwise
     if (col.distance.length === 1 && Number.isFinite(dist) && dist < 1000) dist *= 1000;
     dist = Number.isFinite(dist) ? dist : 0;
     const speed = num(last(r, 'avgSpeed'));
@@ -166,7 +166,7 @@ export function activitiesFromCsv(text) {
   return out;
 }
 
-// Fichier choisi par l'utilisateur : archive .zip ou activities.csv.
+// File picked by the user: .zip archive or activities.csv.
 export async function readArchive(file) {
   if (/\.csv$/i.test(file.name)) return activitiesFromCsv(await file.text());
   const entries = await readZip(file);

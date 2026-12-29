@@ -27,15 +27,15 @@ export function normalize(a) {
     commute: Boolean(a.commute),
     lat: ll ? ll[0] : null,
     lng: ll ? ll[1] : null,
-    // workout_type Strava : course 1 = compétition, 2 = sortie longue, 3 = séance ; vélo 11 = compétition, 12 = séance
+    // Strava workout_type: run 1 = race, 2 = long run, 3 = workout; ride 11 = race, 12 = workout
     race: (sport === 'run' && a.workout_type === 1) || (sport === 'ride' && a.workout_type === 11),
     workout: (sport === 'run' && a.workout_type === 3) || (sport === 'ride' && a.workout_type === 12),
     cadence: a.average_cadence ? (sport === 'run' ? a.average_cadence * 2 : a.average_cadence) : 0,
   };
 }
 
-// ---------- Charge d'entraînement ----------
-// Estimation d'une charge (échelle type TSS : 100 ≈ 1 h au seuil).
+// ---------- Training load ----------
+// Load estimate (TSS-like scale: 100 ≈ 1 h at threshold).
 export function loadOf(a, s) {
   const hours = a.moving / 3600;
   if (hours <= 0) return 0;
@@ -66,8 +66,8 @@ export function fitnessSeries(acts, now = new Date()) {
   const kc = 1 - Math.exp(-1 / 42);
   const ka = 1 - Math.exp(-1 / 7);
   const start = startOfDay(new Date(first));
-  // Point de départ = charge moyenne des 28 premiers jours : sans cela, un historique court (ou récemment
-  // synchronisé) ferait apparaître une fatigue artificielle puisque la forme part de zéro.
+  // Starting point = average load of the first 28 days: otherwise a short or recently
+  // synced history would show artificial fatigue, since fitness starts at zero.
   let warm = 0;
   for (let i = 0; i < 28; i++) warm += byDay.get(dayKey(addDays(start, i))) || 0;
   let ctl = warm / 28, atl = warm / 28;
@@ -79,7 +79,7 @@ export function fitnessSeries(acts, now = new Date()) {
     ctl += (load - ctl) * kc;
     atl += (load - atl) * ka;
   }
-  // valeurs « de fin de journée » pour le dernier point (rien si toutes les activités sont datées dans le futur)
+  // end-of-day values for the last point (none if every activity is dated in the future)
   const last = out[out.length - 1];
   if (!last) return out;
   last.ctl = ctl;
@@ -116,7 +116,7 @@ export function formAdvice(tsb, acwr, daysOff) {
   return { tone, title, text, flags };
 }
 
-// ---------- Agrégats ----------
+// ---------- Aggregates ----------
 export function totals(acts) {
   return {
     count: acts.length,
@@ -170,7 +170,7 @@ export function streaks(acts, now = new Date()) {
     cur++;
     d = addDays(d, -1);
   }
-  // semaines consécutives avec au moins une activité
+  // consecutive weeks with at least one activity
   const weeks = new Set(acts.map((a) => dayKey(startOfWeek(new Date(a.ts)))));
   let wk = 0;
   let w = startOfWeek(now);
@@ -205,7 +205,7 @@ export function records(acts, sport) {
     longest: best((a) => a.dist),
     longestTime: best((a) => a.moving),
     climb: best((a) => a.elev),
-    // vitesses aberrantes (erreur GPS) ignorées ; « tous sports » compare la course à pied (une allure n'est pas comparable à une vitesse de vélo)
+    // outlier speeds (GPS errors) are ignored; "all sports" compares running only (pace and bike speed are not comparable)
     fastest: bestPace(list, sport),
     kudos: best((a) => a.kudos),
     windows: [],
@@ -229,7 +229,7 @@ export function records(acts, sport) {
   return out;
 }
 
-// ---------- Analyses ----------
+// ---------- Insights ----------
 export function intensityBins(acts, hrMax) {
   const bins = [
     { label: 'Easy', hint: '< 70 % max HR', sec: 0, color: '#10b0a0' },
@@ -283,7 +283,7 @@ export function cumulativeByYear(acts, years) {
 export function goalProgress(done, goal, start, end, now = new Date()) {
   const total = (end - start) / 864e5;
   const elapsed = clamp((now - start) / 864e5, 0.01, total);
-  // Projection stabilisée en début de période : une seule sortie le premier jour ne doit pas annoncer 1 000 km.
+  // Projection is dampened early in a period: one outing on day one must not announce 1,000 km.
   const basis = Math.max(elapsed, Math.min(7, total * 0.25));
   return {
     done,
@@ -296,11 +296,11 @@ export function goalProgress(done, goal, start, end, now = new Date()) {
   };
 }
 
-// ---------- Zones de FC ----------
+// ---------- HR zones ----------
 export function zoneBounds(hrMax) {
   return [[0, 0.6], [0.6, 0.7], [0.7, 0.8], [0.8, 0.9], [0.9, 9]].map(([a, b]) => ({ min: a * hrMax, max: b >= 9 ? Infinity : b * hrMax }));
 }
 
-// ---------- Séances intenses ----------
+// ---------- Hard sessions ----------
 export const isHard = (a, hrMax) => a.race || a.workout || (a.hr > 0 && a.hr / hrMax >= 0.84 && a.moving >= 900);
 

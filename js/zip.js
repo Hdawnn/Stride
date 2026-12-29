@@ -1,5 +1,5 @@
-// Lecture minimale d'une archive ZIP dans le navigateur, sans bibliothèque : seules les entrées demandées
-// sont lues (par tranches du fichier), ce qui évite de charger plusieurs centaines de Mo en mémoire.
+// Minimal in-browser ZIP reader, no library: only requested entries are read (in file slices),
+// which avoids loading hundreds of MB into memory.
 const u16 = (v, o) => v.getUint16(o, true);
 const u32 = (v, o) => v.getUint32(o, true);
 
@@ -9,7 +9,7 @@ async function inflateRaw(bytes) {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-// Renvoie la liste des entrées : { name, read() → Uint8Array }.
+// Returns the list of entries: { name, read() → Uint8Array }.
 export async function readZip(blob) {
   const tailSize = Math.min(blob.size, 66000);
   const tail = new DataView(await blob.slice(blob.size - tailSize).arrayBuffer());

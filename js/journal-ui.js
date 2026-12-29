@@ -2,7 +2,7 @@ import { FEELS, feelLabel, setEntry } from './journal.js';
 import { state } from './state.js';
 import { h } from './util.js';
 
-// Pastille de ressenti (et de note) à afficher à côté d'une activité ; null s'il n'y a rien.
+// Feeling (and note) badge shown next to an activity; null when empty.
 export function feelBadge(id) {
   const e = state.journal[id];
   if (!e) return null;
@@ -11,7 +11,7 @@ export function feelBadge(id) {
   return txt ? h('span', { class: 'feel', title: `${e.feel ? `Feeling: ${feelLabel(e.feel)}` : 'Note'}${(e.note || '').trim() ? ' · note saved' : ''}` }, txt) : null;
 }
 
-// Carte « Mon ressenti » : cinq boutons et une note, enregistrés au fil de la saisie.
+// "How I felt" card: five buttons and a note, saved as you type.
 export function journalCard(id) {
   const cur = { ...(state.journal[id] || {}) };
   const status = h('span', { class: 'muted', role: 'status', style: 'font-size:12px;margin-left:auto' });

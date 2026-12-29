@@ -1,4 +1,4 @@
-// Préférences d'interface (filtre de sport, périodes, tris…) conservées d'une visite à l'autre.
+// Interface preferences (sport filter, periods, sorting…) kept between visits.
 const KEY = 'stride.ui';
 let cache = null;
 

@@ -1,4 +1,4 @@
-// Comparaison de deux périodes ou de deux activités.
+// Comparison of two periods or two activities.
 import { addDays, dayKey, startOfDay, startOfWeek } from './util.js';
 
 export const summarize = (acts, from, to) => {
@@ -18,7 +18,7 @@ export const summarize = (acts, from, to) => {
 
 const month = (y, m) => ({ from: new Date(y, m, 1), to: new Date(y, m + 1, 1) });
 
-// Paires de périodes prêtes à l'emploi : [clé, libellé, A (récente), B (référence)].
+// Ready-made period pairs: [key, label, A (recent), B (reference)].
 export function presets(now = new Date()) {
   const y = now.getFullYear(), m = now.getMonth();
   const day = startOfDay(now);
@@ -34,7 +34,7 @@ export function presets(now = new Date()) {
   ];
 }
 
-// Distance cumulée jour après jour depuis le début de la période (courbe de comparaison).
+// Cumulative distance day by day from the start of the period (comparison curve).
 export function cumulative(acts, from, to) {
   const days = Math.max(1, Math.round((to - from) / 864e5));
   const per = Array(days).fill(0);
@@ -43,7 +43,7 @@ export function cumulative(acts, from, to) {
   return per.map((v, i) => ({ x: i + 1, y: (c += v) }));
 }
 
-// Lignes de comparaison de deux activités : { label, a, b, better: 'a' | 'b' | null }.
+// Comparison rows for two activities: { label, a, b, better: 'a' | 'b' | null }.
 export function compareActivities(a, b) {
   const rows = [
     ['Distance', a.dist, b.dist, 'dist', 0],

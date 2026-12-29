@@ -1,4 +1,4 @@
-// Suggestion de la prochaine séance : règles simples et transparentes (pas de promesse médicale).
+// Next session suggestion: simple, transparent rules (no medical promise).
 import { trainingPaces } from './running.js';
 import * as F from './format.js';
 import { between, fitnessSeries, isHard } from './analytics.js';
