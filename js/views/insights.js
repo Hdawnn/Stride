@@ -8,12 +8,12 @@ import { profile, state, visible } from '../state.js';
 import { card, empty, legend, labelWithHelp } from '../ui.js';
 import { addDays, dayKey, fmtDate, h, put, startOfWeek } from '../util.js';
 
-const WD = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const YEAR_COLORS = ['#fc4c02', '#2f80ed', '#a7a39b', '#7c9a2d'];
 
 export function insights(root) {
   const acts = visible();
-  if (!acts.length) return put(root, card('Analyses', null, empty('Aucune activité.')));
+  if (!acts.length) return put(root, card('Insights', null, empty('No activity.')));
 
   // Calendrier : 53 semaines
   const calBox = h('div');
@@ -54,33 +54,33 @@ export function insights(root) {
   const longBox = h('div');
   const BINS = [['< 5 km', 0, 5], ['5–8', 5, 8], ['8–12', 8, 12], ['12–16', 12, 16], ['16–21', 16, 21], ['21–30', 21, 30], ['30+', 30, Infinity]];
   const distBins = BINS.map(([label, lo, hi]) => ({ label, value: runs.filter((a) => a.dist / 1000 >= lo && a.dist / 1000 < hi).length }));
-  const longest = monthBuckets(runs, 12).map((m) => ({ label: new Intl.DateTimeFormat('fr-FR', { month: 'short' }).format(m.start), value: Math.max(0, ...m.items.map((a) => a.dist)), tip: m.items.length ? `<b>${new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(m.start)}</b><br>Plus longue : ${F.dist(Math.max(...m.items.map((a) => a.dist)), 1)}` : '' }));
+  const longest = monthBuckets(runs, 12).map((m) => ({ label: new Intl.DateTimeFormat('en-GB', { month: 'short' }).format(m.start), value: Math.max(0, ...m.items.map((a) => a.dist)), tip: m.items.length ? `<b>${new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(m.start)}</b><br>Longest: ${F.dist(Math.max(...m.items.map((a) => a.dist)), 1)}` : '' }));
 
   put(root, 
-    card('Régularité', 'Temps d’activité par jour sur les 12 derniers mois · clique un jour pour ouvrir la sortie', h('div', { class: 'scroll-x', tabindex: '0', role: 'region', 'aria-label': 'Calendrier d’activité (défilable)' }, calBox)),
+    card('Consistency', 'Activity time per day over the last 12 months · click a day to open the outing', h('div', { class: 'scroll-x', tabindex: '0', role: 'region', 'aria-label': 'Activity calendar (scrollable)' }, calBox)),
     h('div', { class: 'grid cols-2' },
-      card('Volume mensuel', '12 derniers mois', monthBox),
-      card(`Cumul annuel (${F.distUnit()})`, 'Compare ton année en cours aux précédentes', cumBox, legend(cum.map((c, i) => [String(c.year), YEAR_COLORS[i]])))
+      card('Monthly volume', 'Last 12 months', monthBox),
+      card(`Yearly cumulative (${F.distUnit()})`, 'Compare this year with previous ones', cumBox, legend(cum.map((c, i) => [String(c.year), YEAR_COLORS[i]])))
     ),
     h('div', { class: 'grid cols-2' },
-      card('Jours de la semaine', 'Nombre de séances par jour', wdBox),
-      card('Heure de la journée', 'Nombre de séances par heure de départ', hourBox)
+      card('Days of the week', 'Number of sessions per day', wdBox),
+      card('Time of day', 'Number of sessions by start hour', hourBox)
     ),
     h('div', { class: 'grid cols-2' },
-      card('Répartition par discipline', 'En temps d’activité', sportBox),
-      card('Répartition de l’intensité', `D’après la FC moyenne de chaque sortie (FCmax ${profile().hrMax}) — approximation`, binTot ? binBox : empty('Aucune donnée de fréquence cardiaque.'))
+      card('By discipline', 'By activity time', sportBox),
+      card('Intensity split', `From each outing’s average HR (max HR ${profile().hrMax}), approximate`, binTot ? binBox : empty('No heart rate data.'))
     ),
-    eff.length > 2 && card(labelWithHelp('Efficacité aérobie (course)', 'efficiency'), 'Vitesse (m/min) par battement de cœur, moyenne mensuelle. Une hausse indique que tu cours plus vite à la même FC.', effBox),
+    eff.length > 2 && card(labelWithHelp('Aerobic efficiency (running)', 'efficiency'), 'Speed (m/min) per heartbeat, monthly average. A rise means you run faster at the same HR.', effBox),
     runs.length > 4 && h('div', { class: 'grid cols-2' },
-      card('Distances de course', 'Nombre de sorties par tranche de distance (km)', distBox),
-      card('Plus longue sortie par mois', 'Course à pied, 12 derniers mois', longBox)),
+      card('Running distances', 'Number of runs per distance band (km)', distBox),
+      card('Longest outing per month', 'Running, last 12 months', longBox)),
     stepsCard(acts),
     feelCard()
   );
 
   requestAnimationFrame(() => {
     calendarChart(calBox, {
-      values, start, weeks: 53, keyOf: dayKey, format: (v) => `${F.hm(v)} d’activité`,
+      values, start, weeks: 53, keyOf: dayKey, format: (v) => `${F.hm(v)} of activity`,
       // un clic sur un jour ouvre la première sortie de la journée
       onSelect: (k) => {
         const a = acts.find((x) => dayKey(x.ts) === k);
@@ -89,7 +89,7 @@ export function insights(root) {
     });
     barChart(monthBox, {
       height: 200, format: (v) => `${F.num(F.distVal(v), 0)} ${F.distUnit()}`, tickFormat: (v) => F.num(F.distVal(v)),
-      data: months.map((m) => ({ label: new Intl.DateTimeFormat('fr-FR', { month: 'short' }).format(m.start), value: m.dist, tip: `<b>${new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(m.start)}</b><br>${F.dist(m.dist, 0)} · ${F.hm(m.moving)} · ${m.count} séances` })),
+      data: months.map((m) => ({ label: new Intl.DateTimeFormat('en-GB', { month: 'short' }).format(m.start), value: m.dist, tip: `<b>${new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(m.start)}</b><br>${F.dist(m.dist, 0)} · ${F.hm(m.moving)} · ${m.count} sessions` })),
     });
     lineChart(cumBox, {
       height: 200, yMin: 0,
@@ -97,20 +97,20 @@ export function insights(root) {
       xFormat: (d) => fmtDate(new Date(nowY, 0, Math.round(d)), 'short'),
       yFormat: (v) => F.num(v),
     });
-    barChart(wdBox, { height: 180, format: (v) => `${v} séances`, tickFormat: (v) => v, data: wd.map((d) => ({ label: d.label, value: d.items.length, tip: `<b>${d.label}</b><br>${d.items.length} séances · ${F.dist(totals(d.items).dist, 0)}` })) });
-    barChart(hourBox, { height: 180, format: (v) => `${v} séances`, tickFormat: (v) => v, labelEvery: 3, data: hrs });
+    barChart(wdBox, { height: 180, format: (v) => `${v} sessions`, tickFormat: (v) => v, data: wd.map((d) => ({ label: d.label, value: d.items.length, tip: `<b>${d.label}</b><br>${d.items.length} sessions · ${F.dist(totals(d.items).dist, 0)}` })) });
+    barChart(hourBox, { height: 180, format: (v) => `${v} sessions`, tickFormat: (v) => v, labelEvery: 3, data: hrs });
     donut(sportBox, { slices: bySport, format: F.hm, center: F.hm(bySport.reduce((t, x) => t + x.value, 0)) });
     sportBox.append(h('ul', null, bySport.map((x) => h('li', null, h('span', { class: 'dot', style: `background:${x.color}` }), x.label, h('b', null, F.hm(x.value))))));
     if (binTot) {
-      donut(binBox, { slices: bins.map((b) => ({ label: b.label, color: b.color, value: b.sec })), format: F.hm, center: [`${Math.round(((bins[0].sec + bins[1].sec) / binTot) * 100)} %`, 'sous 80 % FCmax'] });
+      donut(binBox, { slices: bins.map((b) => ({ label: b.label, color: b.color, value: b.sec })), format: F.hm, center: [`${Math.round(((bins[0].sec + bins[1].sec) / binTot) * 100)} %`, 'under 80 % max HR'] });
       binBox.append(h('ul', null, bins.map((b) => h('li', null, h('span', { class: 'dot', style: `background:${b.color}` }), `${b.label} `, h('span', { class: 'muted' }, b.hint), h('b', null, `${Math.round((b.sec / binTot) * 100)} %`)))));
     }
     if (runs.length > 4) {
-      barChart(distBox, { height: 180, format: (v) => `${v} sorties`, tickFormat: (v) => v, data: distBins });
+      barChart(distBox, { height: 180, format: (v) => `${v} outings`, tickFormat: (v) => v, data: distBins });
       barChart(longBox, { height: 180, format: (v) => `${F.num(F.distVal(v), 1)} ${F.distUnit()}`, tickFormat: (v) => F.num(F.distVal(v)), data: longest });
     }
     if (eff.length > 2) {
-      lineChart(effBox, { height: 200, series: [{ name: 'Efficacité', color: '#2f80ed', points: eff, area: true }], xFormat: (t) => new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit' }).format(new Date(t)), yFormat: (v) => v.toFixed(2).replace('.', ',') });
+      lineChart(effBox, { height: 200, series: [{ name: 'Efficiency', color: '#2f80ed', points: eff, area: true }], xFormat: (t) => new Intl.DateTimeFormat('en-GB', { month: 'short', year: '2-digit' }).format(new Date(t)), yFormat: (v) => v.toFixed(2) });
     }
   });
 }
@@ -123,10 +123,10 @@ function stepsCard(acts) {
   const box = h('div');
   requestAnimationFrame(() =>
     barChart(box, {
-      height: 190, format: (v) => `${F.num(v, 0)} pas`, tickFormat: (v) => (v >= 1000 ? `${F.num(v / 1000, 0)} k` : v),
-      data: weeks.map(({ w, t }) => ({ label: fmtDate(w.start, 'short'), value: t.steps, tip: `<b>Semaine du ${fmtDate(w.start, 'short')}</b><br>≈ ${F.num(t.steps, 0)} pas · ${t.count} sortie${t.count > 1 ? 's' : ''}` })),
+      height: 190, format: (v) => `${F.num(v, 0)} steps`, tickFormat: (v) => (v >= 1000 ? `${F.num(v / 1000, 0)} k` : v),
+      data: weeks.map(({ w, t }) => ({ label: fmtDate(w.start, 'short'), value: t.steps, tip: `<b>Week of ${fmtDate(w.start, 'short')}</b><br>≈ ${F.num(t.steps, 0)} steps · ${t.count} outing${t.count > 1 ? 's' : ''}` })),
     }));
-  return card(labelWithHelp('Pas par semaine', 'steps'), `Course et marche, 12 dernières semaines : ≈ ${F.num(Math.round(all.steps / 12), 0)} pas par semaine en moyenne (${Math.round((all.measured / all.steps) * 100)} % issus de la cadence mesurée par ta montre)`, box);
+  return card(labelWithHelp('Steps per week', 'steps'), `Running and walking, last 12 weeks: ≈ ${F.num(Math.round(all.steps / 12), 0)} steps per week on average (${Math.round((all.measured / all.steps) * 100)} % from the cadence measured by your watch)`, box);
 }
 
 // Ressenti moyen selon la fraîcheur du jour : montre à quel état de forme tu te sens le mieux.
@@ -134,17 +134,17 @@ function feelCard() {
   const res = feelByForm(state.journal, state.all, fitnessSeries(state.all));
   const need = 8;
   if (res.total < need) {
-    return card('Ressenti et forme', `${res.total} sortie${res.total > 1 ? 's' : ''} notée${res.total > 1 ? 's' : ''} sur ${need} nécessaires`,
-      h('p', { class: 'muted', style: 'font-size:13.5px' }, 'Ouvre une activité et choisis un ressenti de 1 à 5 : à partir de 8 sorties notées, Stride montre dans quel état de fraîcheur tu te sens le mieux.'));
+    return card('Feeling and form', `${res.total} outing${res.total > 1 ? 's' : ''} rated out of ${need} needed`,
+      h('p', { class: 'muted', style: 'font-size:13.5px' }, 'Open an activity and rate how it felt from 1 to 5: from 8 rated outings, Stride shows the form in which you feel best.'));
   }
   const box = h('div');
   const best = res.buckets.filter((b) => b.n >= 2).sort((x, y) => y.avg - x.avg)[0];
   requestAnimationFrame(() =>
     barChart(box, {
-      height: 190, format: (v) => `${v.toFixed(1).replace('.', ',')} / 5`, tickFormat: (v) => v.toFixed(0),
-      data: res.buckets.map((b) => ({ label: b.label, value: b.avg || 0, tip: `<b>${b.label}</b> (${b.hint})<br>${b.n ? `${b.avg.toFixed(1).replace('.', ',')} / 5 sur ${b.n} sortie${b.n > 1 ? 's' : ''}` : 'aucune sortie notée'}` })),
+      height: 190, format: (v) => `${v.toFixed(1)} / 5`, tickFormat: (v) => v.toFixed(0),
+      data: res.buckets.map((b) => ({ label: b.label, value: b.avg || 0, tip: `<b>${b.label}</b> (${b.hint})<br>${b.n ? `${b.avg.toFixed(1)} / 5 over ${b.n} outing${b.n > 1 ? 's' : ''}` : 'no rated outing'}` })),
     }));
-  return card('Ressenti et forme', `Ressenti moyen (1 à 5) selon ta fraîcheur le jour de la sortie, sur ${res.total} sorties notées`, box,
-    best && h('p', { style: 'margin-top:10px;font-size:13.5px' }, `Tu te sens le mieux quand tu es « ${best.label.toLowerCase()} » (${best.hint}) : ${best.avg.toFixed(1).replace('.', ',')} / 5.`));
+  return card('Feeling and form', `Average feeling (1 to 5) by your form on the day, over ${res.total} rated outings`, box,
+    best && h('p', { style: 'margin-top:10px;font-size:13.5px' }, `You feel best when you are “${best.label.toLowerCase()}” (${best.hint}): ${best.avg.toFixed(1)} / 5.`));
 }
 

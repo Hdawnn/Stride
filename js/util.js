@@ -43,7 +43,7 @@ export const dayKey = (d) => {
 export const dayOfYear = (d) => Math.round((startOfDay(d) - new Date(d.getFullYear(), 0, 1)) / 864e5) + 1;
 export const daysInYear = (y) => ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 366 : 365);
 
-const fr = (opts) => new Intl.DateTimeFormat('fr-FR', opts);
+const fr = (opts) => new Intl.DateTimeFormat('en-GB', opts);
 const F = {
   full: fr({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
   short: fr({ day: 'numeric', month: 'short' }),
@@ -67,23 +67,10 @@ export function toast(msg, ms = 3500, action = null) {
   setTimeout(() => t.remove(), ms);
 }
 
-// Typographie française : espace insécable avant « : ; ? ! % » et à l'intérieur des guillemets « ».
-export function typo(root) {
-  if (!root) return;
-  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  const nodes = [];
-  while (w.nextNode()) nodes.push(w.currentNode);
-  for (const n of nodes) {
-    const v = n.nodeValue;
-    if (!v || !/ [%:;?!»]|« /.test(v) || (n.parentElement && n.parentElement.closest('script,style,textarea,input,svg'))) continue;
-    n.nodeValue = v.replace(/ ([%:;?!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
-  }
-}
-
 // « à l'instant », « il y a 5 min », « il y a 3 h », « il y a 2 j ».
 export function relTime(ts, now = Date.now()) {
   const s = Math.max(0, (now - ts) / 1000);
-  if (s < 45) return 'à l’instant';
+  if (s < 45) return 'just now';
   if (s < 3600) return `il y a ${Math.max(1, Math.round(s / 60))} min`;
   if (s < 86400) return `il y a ${Math.round(s / 3600)} h`;
   return `il y a ${Math.round(s / 86400)} j`;

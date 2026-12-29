@@ -9,7 +9,7 @@ const run = (d, over = {}) => act({ start_date_local: daysAgo(d), distance: 1000
 test('santé : charge stable et jours de repos → risque faible', () => {
   const acts = withLoad(Array.from({ length: 40 }, (_, i) => run(i * 2 + 1)));
   const r = healthReport(acts, {});
-  assert.equal(r.level.name, 'Faible');
+  assert.equal(r.level.name, 'Low');
   assert.ok(r.metrics.restDays14 >= 6);
   assert.ok(r.next && r.next.lo > 0 && r.next.hi >= r.next.lo);
 });
@@ -19,7 +19,7 @@ test('santé : montée brutale de charge → alerte et semaine suivante allégé
   const spike = Array.from({ length: 7 }, (_, i) => run(i, { distance: 22000, moving_time: 7200, average_speed: 3.05 }));
   const acts = withLoad([...calm, ...spike]);
   const r = healthReport(acts, {});
-  assert.notEqual(r.level.name, 'Faible');
+  assert.notEqual(r.level.name, 'Low');
   assert.ok(r.metrics.ramp > 1.5);
   assert.ok(r.metrics.streak >= 7);
   assert.ok(r.flags.some((f) => f.tone === 'bad'));
@@ -28,7 +28,7 @@ test('santé : montée brutale de charge → alerte et semaine suivante allégé
 
 test('santé : sans activité récente, pas de plantage', () => {
   const r = healthReport(withLoad([run(200)]), {});
-  assert.equal(r.level.name, 'Faible');
+  assert.equal(r.level.name, 'Low');
   assert.equal(r.metrics.monotony, null);
   assert.deepEqual(healthReport([], {}).flags, []);
 });

@@ -23,7 +23,7 @@ export function nextSession(acts, vdot, now = new Date(), planWeek = null) {
   const acwr = last.ctl > 5 ? last.atl / last.ctl : 0;
   const recent = between(acts, new Date(now - 28 * day), now);
   if (!recent.length) {
-    return { kind: 'ok', title: 'Reprise douce', detail: '30 à 40 minutes très faciles, sans objectif de chrono.', why: ['Aucune activité sur les 28 derniers jours : on reconstruit la routine avant la charge.'] };
+    return { kind: 'ok', title: 'Gentle return', detail: '30 to 40 very easy minutes, no time goal.', why: ['No activity in the last 28 days: rebuild the routine before the load.'] };
   }
   const load = {};
   recent.forEach((a) => (load[a.sport] = (load[a.sport] || 0) + a.load));
@@ -43,43 +43,43 @@ export function nextSession(acts, vdot, now = new Date(), planWeek = null) {
   const wd = (now.getDay() + 6) % 7;
   const paces = sport === 'run' && vdot ? trainingPaces(vdot.v) : null;
   const dur = (s) => `${Math.round(Math.max(1800, Math.min(s, 10800)) / 300) * 5} min`;
-  const why = [`Fraîcheur (TSB) ${last.tsb > 0 ? '+' : ''}${Math.round(last.tsb)}`, `${sinceAny === 0 ? 'Déjà actif aujourd’hui' : `${sinceAny} jour${sinceAny > 1 ? 's' : ''} depuis la dernière sortie`}`, `${hard7.length} séance${hard7.length > 1 ? 's' : ''} intense${hard7.length > 1 ? 's' : ''} sur 7 jours`];
+  const why = [`Form (TSB) ${last.tsb > 0 ? '+' : ''}${Math.round(last.tsb)}`, `${sinceAny === 0 ? 'Already active today' : `${sinceAny} day${sinceAny > 1 ? 's' : ''} since your last outing`}`, `${hard7.length} session${hard7.length > 1 ? 's' : ''} hard${hard7.length > 1 ? 's' : ''} in 7 days`];
 
   if (last.tsb < -25 || acwr > 1.5) {
-    return { kind: 'bad', title: 'Récupération', detail: `Repos, ou 30 min très faciles${paces ? ` (${range(paces.easy, 'run')})` : ''}. Garde les séances intenses pour plus tard.`, why: [...why, acwr > 1.5 ? `Ratio aigu/chronique ${acwr.toFixed(2).replace('.', ',')}` : ''].filter(Boolean) };
+    return { kind: 'bad', title: 'Recovery', detail: `Rest, or 30 very easy minutes${paces ? ` (${range(paces.easy, 'run')})` : ''}. Keep hard sessions for later.`, why: [...why, acwr > 1.5 ? `Acute/chronic ratio ${acwr.toFixed(2)}` : ''].filter(Boolean) };
   }
   if (sinceHard < 2) {
-    return { kind: 'good', title: 'Endurance facile', detail: `${dur(avg * 0.9)} à intensité conversationnelle${paces ? `, ${range(paces.easy, 'run')}` : ''}.`, why };
+    return { kind: 'good', title: 'Easy endurance', detail: `${dur(avg * 0.9)} at conversational effort${paces ? `, ${range(paces.easy, 'run')}` : ''}.`, why };
   }
   if (sinceAny >= 3) {
-    return { kind: 'good', title: 'Reprise en endurance', detail: `${dur(avg * 0.85)} faciles pour relancer la machine${paces ? `, ${range(paces.easy, 'run')}` : ''}.`, why };
+    return { kind: 'good', title: 'Back to endurance', detail: `${dur(avg * 0.85)} easy to get going again${paces ? `, ${range(paces.easy, 'run')}` : ''}.`, why };
   }
   if (planWeek && sport === 'run' && longSince >= 5 && wd >= 4 && !planWeek.race) {
-    return { kind: 'good', title: 'Sortie longue du plan', detail: `≈ ${planWeek.long} km à allure facile${paces ? ` (${range(paces.easy, 'run')})` : ''}, comme prévu cette semaine.`, why: [...why, `Phase du plan : ${planWeek.phase.toLowerCase()}`] };
+    return { kind: 'good', title: 'Planned long run', detail: `≈ ${planWeek.long} km at an easy pace${paces ? ` (${range(paces.easy, 'run')})` : ''}, as planned this week.`, why: [...why, `Plan phase: ${planWeek.phase.toLowerCase()}`] };
   }
   if (longSince >= 8 && wd >= 4) {
-    return { kind: 'good', title: 'Sortie longue', detail: `${dur(Math.min(longest * 1.1, avg * 1.9))} à allure facile, sans forcer${paces ? ` (${range(paces.easy, 'run')})` : ''}.`, why: [...why, `Dernière sortie longue il y a ${longSince >= 99 ? 'longtemps' : longSince + ' jours'}`] };
+    return { kind: 'good', title: 'Long run', detail: `${dur(Math.min(longest * 1.1, avg * 1.9))} at an easy pace, no pushing${paces ? ` (${range(paces.easy, 'run')})` : ''}.`, why: [...why, `Last long run was ${longSince >= 99 ? 'longtemps' : longSince + ' days ago'}`] };
   }
   if (planWeek && planWeek.recovery) {
-    return { kind: 'good', title: 'Endurance facile', detail: `Semaine allégée du plan : ${dur(avg * 0.85)} faciles${paces ? ` (${range(paces.easy, 'run')})` : ''}.`, why };
+    return { kind: 'good', title: 'Easy endurance', detail: `Lighter week in the plan: ${dur(avg * 0.85)} easy${paces ? ` (${range(paces.easy, 'run')})` : ''}.`, why };
   }
   if (planWeek && sport === 'run' && hard7.length === 0 && last.tsb >= -15) {
-    return { kind: 'good', title: 'Séance clé du plan', detail: planWeek.key, why: [...why, `Phase : ${planWeek.phase.toLowerCase()}`] };
+    return { kind: 'good', title: 'Key session of the plan', detail: planWeek.key, why: [...why, `Phase: ${planWeek.phase.toLowerCase()}`] };
   }
   if (hard7.length === 0 && last.tsb >= -15) {
     const threshold = isoWeek(now) % 2 === 0;
     let detail;
     if (paces) {
       detail = threshold
-        ? `Seuil : 15 min d’échauffement, 3 × 8 min à ${range(paces.threshold, 'run')} (récup 2 min trot), 10 min de retour au calme.`
-        : `VMA : 15 min d’échauffement, 6 × 3 min à ${range(paces.interval, 'run')} (récup 2 min trot), 10 min de retour au calme.`;
+        ? `Threshold: 15 min warm-up, 3 × 8 min at ${range(paces.threshold, 'run')} (2 min jog recovery), 10 min cool-down.`
+        : `VO2max: 15 min warm-up, 6 × 3 min at ${range(paces.interval, 'run')} (2 min jog recovery), 10 min cool-down.`;
     } else {
-      detail = threshold ? 'Seuil : échauffement, 3 × 8 min effort soutenu mais contrôlé (récup 2 min), retour au calme.' : 'Fractionné : échauffement, 6 × 3 min effort dur (récup 2 min), retour au calme.';
+      detail = threshold ? 'Threshold: warm-up, 3 × 8 min strong but controlled (2 min recovery), cool-down.' : 'Intervals: warm-up, 6 × 3 min hard (2 min recovery), cool-down.';
     }
-    return { kind: 'good', title: 'Séance de qualité', detail, why };
+    return { kind: 'good', title: 'Quality session', detail, why };
   }
   if (hard7.length >= 2) {
-    return { kind: 'good', title: 'Endurance facile', detail: `${dur(avg)} faciles : tu as déjà ${hard7.length} séances intenses cette semaine${paces ? ` (${range(paces.easy, 'run')})` : ''}.`, why };
+    return { kind: 'good', title: 'Easy endurance', detail: `${dur(avg)} easy: you already have ${hard7.length} hard sessions this week${paces ? ` (${range(paces.easy, 'run')})` : ''}.`, why };
   }
-  return { kind: 'good', title: 'Endurance', detail: `${dur(avg)} à allure modérée${paces ? `, ${range(paces.easy, 'run')}` : ''}.`, why };
+  return { kind: 'good', title: 'Endurance', detail: `${dur(avg)} at a moderate pace${paces ? `, ${range(paces.easy, 'run')}` : ''}.`, why };
 }

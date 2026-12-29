@@ -5,11 +5,11 @@ import { fold, relTime } from '../../js/util.js';
 
 test('temps relatif en français', () => {
   const now = 1_700_000_000_000;
-  assert.equal(relTime(now - 10_000, now), 'à l’instant');
+  assert.equal(relTime(now - 10_000, now), 'just now');
   assert.equal(relTime(now - 5 * 60_000, now), 'il y a 5 min');
   assert.equal(relTime(now - 3 * 3600_000, now), 'il y a 3 h');
   assert.equal(relTime(now - 2 * 86400_000, now), 'il y a 2 j');
-  assert.equal(relTime(now + 5000, now), 'à l’instant');
+  assert.equal(relTime(now + 5000, now), 'just now');
 });
 
 test('glossaire : chaque terme a un titre et une définition', () => {

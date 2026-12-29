@@ -23,9 +23,9 @@ export function goals(root, { rerender } = {}) {
     const rows = () => {
       const g2 = state.settings.goals[sp] || { year: 0, month: 0 };
       const mk = (label, goalKm, s, e, period) => {
-        if (!goalKm) return h('p', { class: 'muted' }, `Pas d’objectif ${period}.`);
+        if (!goalKm) return h('p', { class: 'muted' }, `No goal ${period}.`);
         const p = goalProgress(sumIn(s, e), goalKm * 1000, s, e, now);
-        const status = p.done >= p.goal ? ['good', 'Objectif atteint'] : p.projected >= p.goal * 0.98 ? ['good', 'Dans les temps'] : p.projected >= p.goal * 0.85 ? ['warn', 'Légèrement en retard'] : ['bad', 'En retard'];
+        const status = p.done >= p.goal ? ['good', 'Goal reached'] : p.projected >= p.goal * 0.98 ? ['good', 'On track'] : p.projected >= p.goal * 0.85 ? ['warn', 'Slightly behind'] : ['bad', 'Behind'];
         return h('div', null,
           h('div', { style: 'display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;gap:8px;flex-wrap:wrap' },
             h('b', null, label), h('span', { class: `pill ${status[0]}` }, status[1])),
@@ -34,13 +34,13 @@ export function goals(root, { rerender } = {}) {
           progress(p.pct, p.expected / p.goal),
           h('p', { class: 'muted', style: 'font-size:12.5px;margin-top:6px' },
             p.done >= p.goal
-              ? `Dépassé de ${F.num(F.distVal(p.done - p.goal), 1)} ${F.distUnit()}.`
-              : `Il reste ${p.daysLeft} j : ${F.num(F.distVal(p.perDay * 7), 1)} ${F.distUnit()} par semaine pour y arriver. Rythme actuel : ${F.num(F.distVal(p.projected), 0)} ${F.distUnit()} projetés.`)
+              ? `Exceeded by ${F.num(F.distVal(p.done - p.goal), 1)} ${F.distUnit()}.`
+              : `Still ${p.daysLeft} j : ${F.num(F.distVal(p.perDay * 7), 1)} ${F.distUnit()} per week to get there. Current pace: ${F.num(F.distVal(p.projected), 0)} ${F.distUnit()} projected.`)
         );
       };
       out.replaceChildren(
-        mk(`Année ${y}`, g2.year, yStart, yEnd, 'annuel'),
-        mk(new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(now), g2.month, mStart, mEnd, 'mensuel')
+        mk(`Year ${y}`, g2.year, yStart, yEnd, 'yearly'),
+        mk(new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(now), g2.month, mStart, mEnd, 'monthly')
       );
     };
     const lastYearKm = acts.filter((a) => new Date(a.ts).getFullYear() === y - 1).reduce((t, a) => t + a.dist, 0) / 1000;
@@ -57,17 +57,17 @@ export function goals(root, { rerender } = {}) {
         }));
     rows();
     return card(SPORTS[sp].label, null,
-      h('div', { class: 'grid cols-2', style: 'margin-bottom:16px' }, input('year', `Annuel (${F.distUnit()})`), input('month', `Mensuel (${F.distUnit()})`)),
+      h('div', { class: 'grid cols-2', style: 'margin-bottom:16px' }, input('year', `Yearly (${F.distUnit()})`), input('month', `Monthly (${F.distUnit()})`)),
       suggest > 0 && !g.year && h('p', { style: 'margin:-6px 0 14px;font-size:13px' },
-        `L’an dernier : ${F.num(F.distVal(lastYearKm * 1000), 0)} ${F.distUnit()}. `,
-        h('button', { class: 'btn sm', onclick: () => { saveSettings({ goals: { ...state.settings.goals, [sp]: { year: suggest, month: Math.round(suggest / 12 / 5) * 5 } } }); rerender && rerender(); } }, `Viser ${F.num(unitKm(suggest), 0)} ${F.distUnit()} (+5 %)`)),
+        `Last year: ${F.num(F.distVal(lastYearKm * 1000), 0)} ${F.distUnit()}. `,
+        h('button', { class: 'btn sm', onclick: () => { saveSettings({ goals: { ...state.settings.goals, [sp]: { year: suggest, month: Math.round(suggest / 12 / 5) * 5 } } }); rerender && rerender(); } }, `Aim for ${F.num(unitKm(suggest), 0)} ${F.distUnit()} (+5 %)`)),
       out
     );
   };
 
   put(root, 
     raceSection(),
-    h('p', { class: 'muted' }, 'Le trait vertical sur la barre indique où tu devrais en être aujourd’hui pour tenir l’objectif de façon régulière.'),
+    h('p', { class: 'muted' }, 'The vertical line on the bar shows where you should be today to reach the goal steadily.'),
     h('div', { class: 'grid cols-3' }, ['run', 'ride', 'swim'].map(block))
   );
 }

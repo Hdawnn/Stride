@@ -9,7 +9,7 @@ import { clamp } from './util.js';
 const DAY = 864e5;
 const WEEKS = 12;
 
-export const LEVELS = ['Débutant', 'Initié', 'Intermédiaire', 'Avancé', 'Expert'];
+export const LEVELS = ['Beginner', 'Novice', 'Intermediate', 'Advanced', 'Expert'];
 export const levelName = (score) => LEVELS[Math.min(4, Math.floor(clamp(score, 0, 99.99) / 20))];
 export const nextLevel = (score) => (score >= 80 ? null : { name: LEVELS[Math.floor(score / 20) + 1], at: (Math.floor(score / 20) + 1) * 20 });
 
@@ -94,34 +94,34 @@ function performance(sport, st, a, ctx, g) {
   if (sport === 'run') {
     if (!ctx.vdot) return null;
     const adj = ctx.vdot.v / g;
-    return { score: interp(SCALES.runPerf, adj), fact: `VDOT ${F.num(ctx.vdot.v, 1)}${g < 1 ? ` (équivalent adulte ${F.num(adj, 1)} après correction âge et sexe)` : ''}`, confidence: ctx.vdot.source === 'activity' ? 'moyenne' : 'haute' };
+    return { score: interp(SCALES.runPerf, adj), fact: `VDOT ${F.num(ctx.vdot.v, 1)}${g < 1 ? ` (adult equivalent ${F.num(adj, 1)} after age and sex correction)` : ''}`, confidence: ctx.vdot.source === 'activity' ? 'medium' : 'high' };
   }
   if (sport === 'ride') {
     if (ctx.ftp > 0 && a.weight > 0) {
       const wkg = ctx.ftp / a.weight;
-      return { score: interp(SCALES.ridePerfWkg, wkg / g), fact: `FTP ${ctx.ftp} W soit ${F.num(wkg, 2)} W/kg`, confidence: 'haute' };
+      return { score: interp(SCALES.ridePerfWkg, wkg / g), fact: `FTP ${ctx.ftp} W, i.e. ${F.num(wkg, 2)} W/kg`, confidence: 'high' };
     }
     const long = st.year.filter((x) => x.dist >= 30000 && x.ts >= ctx.now - 180 * DAY && x.speed > 0);
     if (long.length < 3) return null;
     const v = median(long.map((x) => x.speed)) * 3.6;
-    return { score: interp(SCALES.ridePerfSpeed, v / g), fact: `Vitesse médiane ${F.num(v, 1)} km/h sur ${long.length} sorties de 30 km et plus (dépend du relief)`, confidence: 'faible' };
+    return { score: interp(SCALES.ridePerfSpeed, v / g), fact: `Median speed ${F.num(v, 1)} km/h over ${long.length} rides of 30 km or more (depends on terrain)`, confidence: 'low' };
   }
   if (sport === 'swim') {
     const long = st.year.filter((x) => x.dist >= 400 && x.speed > 0);
     if (long.length < 3) return null;
     const v = median(long.map((x) => x.speed));
-    return { score: interp(SCALES.swimPerf, v / g), fact: `Allure médiane ${F.clock(100 / v)} /100 m sur ${long.length} séances`, confidence: 'moyenne' };
+    return { score: interp(SCALES.swimPerf, v / g), fact: `Median pace ${F.clock(100 / v)} /100 m over ${long.length} sessions`, confidence: 'medium' };
   }
   const longest = Math.max(0, ...st.year.map((x) => x.moving)) / 3600;
   if (!longest) return null;
-  return { score: interp(SCALES.walkPerf, longest), fact: `Plus longue sortie : ${F.hm(longest * 3600)}`, confidence: 'moyenne' };
+  return { score: interp(SCALES.walkPerf, longest), fact: `Longest outing: ${F.hm(longest * 3600)}`, confidence: 'medium' };
 }
 
 function volumeScore(sport, st) {
-  if (sport === 'run') return { score: interp(SCALES.runVol, st.km), fact: `${F.num(st.km, 0)} km par semaine en moyenne sur ${WEEKS} semaines` };
-  if (sport === 'ride') return { score: interp(SCALES.rideVol, st.hours), fact: `${F.num(st.hours, 1)} h par semaine en moyenne` };
-  if (sport === 'swim') return { score: interp(SCALES.swimVol, st.km), fact: `${F.num(st.km, 1)} km par semaine en moyenne` };
-  return { score: interp(SCALES.walkVol, st.hours), fact: `${F.num(st.hours, 1)} h par semaine en moyenne` };
+  if (sport === 'run') return { score: interp(SCALES.runVol, st.km), fact: `${F.num(st.km, 0)} km per week on average over ${WEEKS} weeks` };
+  if (sport === 'ride') return { score: interp(SCALES.rideVol, st.hours), fact: `${F.num(st.hours, 1)} h per week on average` };
+  if (sport === 'swim') return { score: interp(SCALES.swimVol, st.km), fact: `${F.num(st.km, 1)} km per week on average` };
+  return { score: interp(SCALES.walkVol, st.hours), fact: `${F.num(st.hours, 1)} h per week on average` };
 }
 
 // Conseils : au plus quatre, les plus utiles d'abord.
@@ -132,45 +132,45 @@ function advise(sport, d, a, ctx) {
   const wanted = a.sessions ?? 3;
   const km = (v) => `${F.num(F.distVal(v * 1000), 0)} ${F.distUnit()}`;
 
-  if (a.injury === 'yes') add('warn', 'Priorité à la guérison', 'Une blessure en cours passe avant tout objectif : consulte un professionnel de santé, reprends sans douleur et limite la progression à 5 % par semaine. Les projections ci-dessous sont volontairement très prudentes.');
-  else if (a.injury === 'light') add('warn', 'Gêne à surveiller', 'Une gêne qui revient est un signal : réduis l’intensité 1 à 2 semaines, ajoute du renforcement et ne dépasse pas 7 % de hausse par semaine.');
+  if (a.injury === 'yes') add('warn', 'Healing comes first', 'A current injury comes before any goal: see a health professional, resume without pain and limit progress to 5 % per week. The projections below are deliberately very cautious.');
+  else if (a.injury === 'light') add('warn', 'Niggle to watch', 'A recurring niggle is a signal: cut intensity for 1 to 2 weeks, add strength work and do not exceed a 7 % increase per week.');
 
   if (parts.regularity < 60) {
     const target = Math.max(NEED[sport] + 1, Math.min(wanted, Math.ceil(st.sessions) + 1));
-    add('tip', 'Installe la régularité', `Tu as atteint ${st.regular} semaine${st.regular > 1 ? 's' : ''} sur ${WEEKS} avec au moins ${NEED[sport]} sortie${NEED[sport] > 1 ? 's' : ''}. Vise ${target} séances par semaine, faciles, aux mêmes jours : c’est le levier le plus rentable avant d’ajouter de l’intensité.`);
-  } else if (parts.regularity >= 85) add('good', 'Régularité exemplaire', `${st.regular} semaines sur ${WEEKS} actives : c’est ton meilleur atout, il permet d’absorber plus de charge.`);
+    add('tip', 'Build consistency', `You reached ${st.regular} week${st.regular > 1 ? 's' : ''} out of ${WEEKS} with at least ${NEED[sport]} outing${NEED[sport] > 1 ? 's' : ''}. Vise ${target} sessions per week, easy, on the same days: this is the most rewarding lever before adding intensity.`);
+  } else if (parts.regularity >= 85) add('good', 'Outstanding consistency', `${st.regular} active weeks out of ${WEEKS}: your biggest asset, it lets you absorb more load.`);
 
   if (sport === 'run') {
     const cur = st.km;
     if (parts.volume < 60 || (a.goal !== 'health' && parts.volume < parts.perf - 10)) {
       const target = Math.round(Math.min(cur * 1.3 + 3, cur + 15));
-      add('tip', 'Augmente le volume par paliers', `Passe de ${km(cur)} à ${km(target)} par semaine en ajoutant 10 % au plus chaque semaine, avec une semaine allégée toutes les 4. Ajoute d’abord de la durée facile, pas de la vitesse.`);
+      add('tip', 'Build volume in steps', `Go from ${km(cur)} to ${km(target)} per week by adding at most 10 % each week, with a lighter week every 4. Add easy duration first, not speed.`);
     }
     if (ctx.vdot && parts.volume >= 45 && parts.perf != null && parts.perf < parts.volume - 8) {
       const p = trainingPaces(ctx.vdot.v);
-      add('tip', 'Ajoute une séance de qualité', `Ton volume est en avance sur ta performance : une séance par semaine de seuil (3 × 8 min à ${F.speed(p.threshold.fast, 'run')}) ou de VMA (6 × 3 min à ${F.speed(p.interval.fast, 'run')}) fera progresser le chrono.`);
+      add('tip', 'Add a quality session', `Your volume is ahead of your performance: one session a week of threshold (3 × 8 min at ${F.speed(p.threshold.fast, 'run')}) or VO2max (6 × 3 min at ${F.speed(p.interval.fast, 'run')}) will improve your times.`);
     }
     const bins = intensityBins(st.recent.filter((x) => x.ts >= ctx.now - 90 * DAY), ctx.hrMax);
     const tot = bins.reduce((s, b) => s + b.sec, 0);
     const hard = tot > 3600 ? (bins[2].sec + bins[3].sec) / tot : 0;
-    if (hard > 0.3) add('warn', 'Trop d’intensité', `${Math.round(hard * 100)} % de ton temps de course est en zone soutenue ou intense. Vise environ 80 % de footings faciles (conversation possible) : tu récupéreras mieux et progresseras plus longtemps.`);
+    if (hard > 0.3) add('warn', 'Too much intensity', `${Math.round(hard * 100)} % of your running time is in the hard or very hard zone. Aim for about 80 % easy runs (you can talk): you will recover better and keep improving longer.`);
     const longest = Math.max(0, ...st.recent.map((x) => x.dist)) / 1000;
-    if (cur >= 25 && longest < cur * 0.25) add('tip', 'Allonge la sortie longue', `Ta plus longue sortie récente (${km(longest)}) pèse moins de 25 % de ton volume hebdomadaire. Allonge-la de 10 minutes toutes les deux semaines.`);
+    if (cur >= 25 && longest < cur * 0.25) add('tip', 'Extend your long run', `Your longest recent outing (${km(longest)}) is less than 25 % of your weekly volume. Add 10 minutes every two weeks.`);
   } else if (sport === 'ride') {
-    if (!(ctx.ftp > 0)) add('tip', 'Renseigne ton FTP', 'Sans FTP, le niveau vélo s’appuie sur ta vitesse, très dépendante du relief. Saisis ton FTP (et ton poids) dans Réglages pour un indice précis en W/kg.');
-    if (parts.volume < 60) add('tip', 'Ajoute du volume facile', `Tu roules ${F.num(st.hours, 1)} h par semaine : ajoute une sortie de 1 h 30 à allure facile ou prolonge la plus longue de 15 minutes chaque semaine.`);
-    if (parts.perf != null && parts.volume >= 55 && parts.perf < parts.volume - 8) add('tip', 'Travaille la puissance', 'Une séance par semaine de 2 × 20 min juste sous le seuil (sweet spot) développe le plus la puissance durable.');
+    if (!(ctx.ftp > 0)) add('tip', 'Enter your FTP', 'Without FTP, your cycling level relies on speed, which depends heavily on terrain. Enter your FTP (and weight) in Settings for an accurate W/kg index.');
+    if (parts.volume < 60) add('tip', 'Add easy volume', `You ride ${F.num(st.hours, 1)} h per week: add a 1 h 30 easy ride or extend your longest by 15 minutes each week.`);
+    if (parts.perf != null && parts.volume >= 55 && parts.perf < parts.volume - 8) add('tip', 'Work on power', 'One weekly session of 2 × 20 min just below threshold (sweet spot) builds the most durable power.');
   } else if (sport === 'swim') {
-    add('tip', 'Une séance de technique', 'En natation, la technique pèse plus que la forme : une séance par semaine d’éducatifs (battements, glisse, respiration bilatérale) fait gagner plus vite que des kilomètres supplémentaires.');
-    if (parts.volume < 60) add('tip', 'Augmente le volume progressivement', `Tu nages ${F.num(st.km, 1)} km par semaine : ajoute 200 à 300 m par séance, en séries courtes (8 × 100 m avec 15 s de repos).`);
+    add('tip', 'A technique session', 'In swimming, technique matters more than fitness: one weekly drill session (kicking, glide, bilateral breathing) helps faster than extra distance.');
+    if (parts.volume < 60) add('tip', 'Build volume gradually', `You swim ${F.num(st.km, 1)} km per week: add 200 to 300 m per session, in short sets (8 × 100 m with 15 s rest).`);
   } else {
-    if (parts.volume < 60) add('tip', 'Allonge tes sorties', 'Ajoute 30 minutes à ta sortie hebdomadaire la plus longue et un peu de dénivelé : le corps s’adapte bien aux grandes durées faciles.');
-    add('tip', 'Renforce chevilles et jambes', 'Deux séances de 15 minutes par semaine (squats, montées de marche, gainage) réduisent le risque de blessure sur les longues sorties.');
+    if (parts.volume < 60) add('tip', 'Lengthen your outings', 'Add 30 minutes to your longest weekly outing and some climbing: the body adapts well to long easy efforts.');
+    add('tip', 'Strengthen ankles and legs', 'Two 15-minute sessions a week (squats, step-ups, core) reduce injury risk on long outings.');
   }
 
-  if ((a.age ?? 35) >= 45) add('tip', 'Soigne la récupération', 'Après 45 ans, un jour de repos complet par semaine et deux séances courtes de renforcement musculaire protègent les tendons et maintiennent la progression.');
-  if (wanted > st.sessions + 1.5 && parts.regularity >= 60) add('tip', 'Tu peux ajouter une séance', `Tu souhaites ${wanted} séances par semaine mais en fais ${F.num(st.sessions, 1)} : ajoutes-en une courte et facile, puis laisse deux semaines à ton corps pour s’adapter.`);
-  if (!out.length) add('good', 'Bonne dynamique', 'Continue sur ce rythme, c’est la base d’une progression durable.');
+  if ((a.age ?? 35) >= 45) add('tip', 'Look after recovery', 'After 45, one full rest day a week and two short strength sessions protect tendons and keep you progressing.');
+  if (wanted > st.sessions + 1.5 && parts.regularity >= 60) add('tip', 'You can add a session', `You want ${wanted} sessions per week but do ${F.num(st.sessions, 1)}: add a short easy one, then give your body two weeks to adapt.`);
+  if (!out.length) add('good', 'Good momentum', 'Keep this rhythm, it is the basis of lasting progress.');
   const order = { warn: 0, tip: 1, good: 2 };
   return out.sort((x, y) => order[x.tone] - order[y.tone]).slice(0, 4);
 }
@@ -206,12 +206,12 @@ export function analyseLevel(acts, answers = {}, ctx = {}) {
     const w = perf ? { perf: 0.55, volume: 0.3, regularity: 0.15 } : { perf: 0, volume: 0.65, regularity: 0.35 };
     const score = clamp(Math.round(parts.perf != null ? parts.perf * w.perf + parts.volume * w.volume + parts.regularity * w.regularity : parts.volume * w.volume + parts.regularity * w.regularity), 0, 100);
     const rate = monthlyRate(answers, st.regularity);
-    const d = { sport, status: 'ok', score, level: levelName(score), parts, stats: st, rate, confidence: perf ? perf.confidence : 'faible' };
+    const d = { sport, status: 'ok', score, level: levelName(score), parts, stats: st, rate, confidence: perf ? perf.confidence : 'low' };
     if (c.light) {
       d.hours = st.yearHours;
       return d;
     }
-    d.facts = [perf ? perf.fact : 'Performance non évaluée (pas assez de sorties exploitables) : l’indice repose sur le volume et la régularité', vol.fact, `${st.regular} semaine${st.regular > 1 ? 's' : ''} sur ${WEEKS} avec au moins ${NEED[sport]} sortie${NEED[sport] > 1 ? 's' : ''}`];
+    d.facts = [perf ? perf.fact : 'Performance not rated (not enough usable outings): the index relies on volume and consistency', vol.fact, `${st.regular} week${st.regular > 1 ? 's' : ''} out of ${WEEKS} with at least ${NEED[sport]} outing${NEED[sport] > 1 ? 's' : ''}`];
     d.projection = { m3: Math.round(projectScore(score, rate, 3)), m6: Math.round(projectScore(score, rate, 6)), m12: Math.round(projectScore(score, rate, 12)) };
     const nx = nextLevel(score);
     d.next = nx && { ...nx, months: monthsTo(score, rate, nx.at) };

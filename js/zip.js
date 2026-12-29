@@ -4,7 +4,7 @@ const u16 = (v, o) => v.getUint16(o, true);
 const u32 = (v, o) => v.getUint32(o, true);
 
 async function inflateRaw(bytes) {
-  if (typeof DecompressionStream === 'undefined') throw new Error('Ce navigateur ne sait pas décompresser les archives ZIP : extrais le fichier activities.csv et importe-le directement.');
+  if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot unzip archives: extract activities.csv and import it directly.');
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
@@ -20,11 +20,11 @@ export async function readZip(blob) {
       break;
     }
   }
-  if (eocd < 0) throw new Error('Archive ZIP illisible.');
+  if (eocd < 0) throw new Error('Unreadable ZIP archive.');
   const count = u16(tail, eocd + 10);
   const cdSize = u32(tail, eocd + 12);
   const cdOffset = u32(tail, eocd + 16);
-  if (count === 0xffff || cdOffset === 0xffffffff) throw new Error('Archive trop volumineuse (ZIP64) : extrais le fichier activities.csv et importe-le directement.');
+  if (count === 0xffff || cdOffset === 0xffffffff) throw new Error('Archive too large (ZIP64): extract activities.csv and import it directly.');
   const cd = new DataView(await blob.slice(cdOffset, cdOffset + cdSize).arrayBuffer());
   const decoder = new TextDecoder();
   const out = [];
@@ -39,12 +39,12 @@ export async function readZip(blob) {
       name,
       async read() {
         const head = new DataView(await blob.slice(offset, offset + 30).arrayBuffer());
-        if (u32(head, 0) !== 0x04034b50) throw new Error('Archive ZIP corrompue.');
+        if (u32(head, 0) !== 0x04034b50) throw new Error('Corrupted ZIP archive.');
         const start = offset + 30 + u16(head, 26) + u16(head, 28);
         const raw = new Uint8Array(await blob.slice(start, start + csize).arrayBuffer());
         if (method === 0) return raw;
         if (method === 8) return inflateRaw(raw);
-        throw new Error('Méthode de compression ZIP non prise en charge.');
+        throw new Error('Unsupported ZIP compression method.');
       },
     });
     p += 46 + nameLen + extraLen + commentLen;

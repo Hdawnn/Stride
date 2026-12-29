@@ -12,7 +12,7 @@ export function card(title, sub, ...body) {
 }
 
 // Variation en % avec flèche ; `label` précise la période de comparaison.
-export function delta(cur, prev, label = 'vs sem. précédente') {
+export function delta(cur, prev, label = 'vs prev. week') {
   if (!prev) return h('span', { class: 'delta-wrap' }, h('span', { class: 'delta' }, '—'), h('span', { class: 'muted' }, label));
   const p = ((cur - prev) / prev) * 100;
   const cls = Math.abs(p) < 1 ? '' : p > 0 ? 'up' : 'down';
@@ -52,14 +52,14 @@ export function sub(a) {
 }
 
 export const stravaLink = (id) =>
-  h('a', { class: 'strava-link', href: `https://www.strava.com/activities/${id}`, target: '_blank', rel: 'noopener' }, 'Voir sur Strava ↗');
+  h('a', { class: 'strava-link', href: `https://www.strava.com/activities/${id}`, target: '_blank', rel: 'noopener' }, 'View on Strava ↗');
 
 export function activityItem(a) {
   return h(
     'a',
     { class: 'item', href: `#/activite/${a.id}` },
     h('span', { class: 'thumb' }, dot(a.sport)),
-    h('div', null, h('div', { class: 't' }, a.name, a.race && h('span', { class: 'pill good', style: 'margin-left:8px', html: `${icon('flag', 11)} Course` }), feelBadge(a.id)), h('div', { class: 's' }, sub(a))),
+    h('div', null, h('div', { class: 't' }, a.name, a.race && h('span', { class: 'pill good', style: 'margin-left:8px', html: `${icon('flag', 11)} Race` }), feelBadge(a.id)), h('div', { class: 's' }, sub(a))),
     h('div', { class: 'r' }, a.dist > 0 ? F.dist(a.dist, a.sport === 'swim' ? 2 : 1) : F.hm(a.moving), h('small', null, a.dist > 0 ? `${F.clock(a.moving)} · ${F.speed(a.speed, a.sport)}` : `${a.hr ? Math.round(a.hr) + ' bpm' : ''}`))
   );
 }
@@ -139,7 +139,7 @@ export { ring };
 let helpBound = false;
 export function help(key) {
   const [title, text] = GLOSSARY[key] || [key, ''];
-  const b = h('button', { class: 'help', type: 'button', 'aria-label': `Aide : ${title}. ${text}`, html: '?' });
+  const b = h('button', { class: 'help', type: 'button', 'aria-label': `Help: ${title}. ${text}`, html: '?' });
   const show = () => {
     const r = b.getBoundingClientRect();
     tip.show(`<div class="tt-h">${title}</div>${text}`, r.left + r.width / 2 - 12, r.top);

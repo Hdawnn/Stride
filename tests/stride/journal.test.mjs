@@ -19,7 +19,7 @@ test('ressenti selon la fraîcheur : regroupement par tranche de TSB', () => {
   // chaque sortie est classée d'après le TSB du jour de la sortie
   const tsb = new Map(series.map((p) => [dayKey(p.t), p.tsb]));
   assert.ok(acts.slice(0, 20).every((a) => tsb.has(dayKey(a.ts))));
-  assert.equal(feelLabel(4), 'Bien');
+  assert.equal(feelLabel(4), 'Good');
   assert.equal(feelLabel(9), '');
 });
 

@@ -46,7 +46,7 @@ export const EFFORTS = [
   { name: '15k', label: '15 km', d: 15000 },
   { name: '10 mile', label: '10 miles', d: 16093 },
   { name: '20k', label: '20 km', d: 20000 },
-  { name: 'Half-Marathon', label: 'Semi-marathon', d: 21097.5 },
+  { name: 'Half-Marathon', label: 'Half marathon', d: 21097.5 },
   { name: '30k', label: '30 km', d: 30000 },
   { name: 'Marathon', label: 'Marathon', d: 42195 },
 ];

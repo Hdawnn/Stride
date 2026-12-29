@@ -47,10 +47,10 @@ export function activityModal(id, close) {
     back.remove();
     if (prevFocus && prevFocus.isConnected) prevFocus.focus();
   };
-  const closeBtn = h('button', { class: 'btn sm close', onclick: close, 'aria-label': 'Fermer', html: icon('close', 16) });
+  const closeBtn = h('button', { class: 'btn sm close', onclick: close, 'aria-label': 'Close', html: icon('close', 16) });
 
   if (!a) {
-    modal.append(closeBtn, h('h2', { id: 'modal-title' }, 'Activité'), empty('Activité introuvable.'));
+    modal.append(closeBtn, h('h2', { id: 'modal-title' }, 'Activity'), empty('Activity not found.'));
     document.body.append(back);
     modal.focus({ preventScroll: true });
     return dispose;
@@ -62,37 +62,37 @@ export function activityModal(id, close) {
   const big = (k, v, unit) => h('div', { class: 'big-stat' }, h('div', { class: 'k' }, k), h('div', { class: 'v' }, v, unit && h('small', null, unit)));
   const bigStats = h('div', { class: 'big-stats' },
     ...(a.dist
-      ? [big('Distance', F.num(F.distVal(a.dist), 2), F.distUnit()), big('Durée', F.clock(a.moving)), big(`${F.speedLabel(sp)} moy.`, F.speed(a.speed, sp, false), F.speedUnit(sp))]
-      : [big('Durée', F.clock(a.moving)), a.hr > 0 ? big('FC moyenne', Math.round(a.hr), 'bpm') : big('Dénivelé +', F.num(F.elevVal(a.elev)), F.elevUnit()), big('Charge estimée', Math.round(a.load || 0), 'pts')]));
+      ? [big('Distance', F.num(F.distVal(a.dist), 2), F.distUnit()), big('Duration', F.clock(a.moving)), big(`${F.speedLabel(sp)} avg`, F.speed(a.speed, sp, false), F.speedUnit(sp))]
+      : [big('Duration', F.clock(a.moving)), a.hr > 0 ? big('Average HR', Math.round(a.hr), 'bpm') : big('Elevation +', F.num(F.elevVal(a.elev)), F.elevUnit()), big('Estimated load', Math.round(a.load || 0), 'pts')]));
   const steps = stepsOf(a);
   const statsEl = h('div', { class: 'stats' },
-    a.elapsed - a.moving > 60 && stat('Temps total', F.clock(a.elapsed)),
-    a.maxSpeed > 0 && a.dist && stat(sp === 'run' || sp === 'walk' ? 'Allure max' : 'Vitesse max', F.speed(a.maxSpeed, sp)),
-    a.elev > 0 && a.dist && stat('Dénivelé +', F.elev(a.elev)),
-    a.hr > 0 && a.dist && stat('FC moyenne', `${Math.round(a.hr)} bpm`),
-    a.maxHr > 0 && stat('FC max', `${Math.round(a.maxHr)} bpm`),
+    a.elapsed - a.moving > 60 && stat('Elapsed time', F.clock(a.elapsed)),
+    a.maxSpeed > 0 && a.dist && stat(sp === 'run' || sp === 'walk' ? 'Max pace' : 'Max speed', F.speed(a.maxSpeed, sp)),
+    a.elev > 0 && a.dist && stat('Elevation +', F.elev(a.elev)),
+    a.hr > 0 && a.dist && stat('Average HR', `${Math.round(a.hr)} bpm`),
+    a.maxHr > 0 && stat('Max HR', `${Math.round(a.maxHr)} bpm`),
     a.cadence > 0 && stat('Cadence', `${Math.round(a.cadence)} ${sp === 'run' ? 'pas/min' : 'tr/min'}`),
-    steps && stat(labelWithHelp('Pas', 'steps'), `${F.num(steps.steps, 0)}${steps.measured ? '' : ' (estimés)'}`),
-    a.watts > 0 && stat('Puissance moy.', `${Math.round(a.watts)} W`),
-    a.np > 0 && stat('Puissance norm.', `${Math.round(a.np)} W`),
-    a.dist > 0 && stat('Charge estimée', `${Math.round(a.load || 0)} pts`),
+    steps && stat(labelWithHelp('Steps', 'steps'), `${F.num(steps.steps, 0)}${steps.measured ? '' : ' (estimated)'}`),
+    a.watts > 0 && stat('Avg power', `${Math.round(a.watts)} W`),
+    a.np > 0 && stat('Norm. power', `${Math.round(a.np)} W`),
+    a.dist > 0 && stat('Estimated load', `${Math.round(a.load || 0)} pts`),
     a.kudos > 0 && stat('Kudos', a.kudos)
   );
-  const metaEl = h('p', { class: 'muted' }, dot(sp), `${typeLabel(a.type)} · ${fmtDate(d, 'full')} à ${fmtDate(d, 'time')}`);
+  const metaEl = h('p', { class: 'muted' }, dot(sp), `${typeLabel(a.type)} · ${fmtDate(d, 'full')} at ${fmtDate(d, 'time')}`);
 
   modal.append(
     h('div', { class: 'modal-bar' },
       h('div', { class: 'nav-arrows' },
-        h('button', { class: 'btn sm', disabled: idx < 0 || idx >= list.length - 1, onclick: () => go(idx + 1), 'aria-label': 'Activité précédente' }, '← Précédente'),
-        h('button', { class: 'btn sm', disabled: idx <= 0, onclick: () => go(idx - 1), 'aria-label': 'Activité suivante' }, 'Suivante →')),
+        h('button', { class: 'btn sm', disabled: idx < 0 || idx >= list.length - 1, onclick: () => go(idx + 1), 'aria-label': 'Previous activity' }, '← Previous'),
+        h('button', { class: 'btn sm', disabled: idx <= 0, onclick: () => go(idx - 1), 'aria-label': 'Next activity' }, 'Next →')),
       closeBtn),
     h('div', { style: 'margin-top:6px' },
       h('h2', { id: 'modal-title' }, a.name),
       metaEl,
       h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px' },
-        a.race && h('span', { class: 'pill good', html: `${icon('flag', 12)} Compétition` }),
+        a.race && h('span', { class: 'pill good', html: `${icon('flag', 12)} Race` }),
         stravaLink(a.id),
-        h('a', { class: 'strava-link', href: `#/comparer/${a.id}` }, 'Comparer avec une autre sortie'))
+        h('a', { class: 'strava-link', href: `#/comparer/${a.id}` }, 'Compare with another outing'))
     ),
     h('div', null, bigStats, statsEl),
     h('div', { style: 'margin-top:18px' }, journalCard(a.id))

@@ -14,11 +14,11 @@ test('interpolation par morceaux et son inverse', () => {
 });
 
 test('niveaux nommés et palier suivant', () => {
-  assert.equal(levelName(0), 'Débutant');
-  assert.equal(levelName(19.9), 'Débutant');
-  assert.equal(levelName(55), 'Intermédiaire');
+  assert.equal(levelName(0), 'Beginner');
+  assert.equal(levelName(19.9), 'Beginner');
+  assert.equal(levelName(55), 'Intermediate');
   assert.equal(levelName(100), 'Expert');
-  assert.deepEqual(nextLevel(55), { name: 'Avancé', at: 60 });
+  assert.deepEqual(nextLevel(55), { name: 'Advanced', at: 60 });
   assert.equal(nextLevel(85), null);
 });
 
@@ -74,7 +74,7 @@ test('niveau : sans performance mesurable, indice fondé sur volume et régulari
   const res = analyseLevel(withLoad(runs(30)), ANSWERS, { vdot: null });
   const run = res.disciplines[0];
   assert.equal(run.parts.perf, null);
-  assert.equal(run.confidence, 'faible');
+  assert.equal(run.confidence, 'low');
   assert.ok(Number.isFinite(run.score));
 });
 
@@ -85,7 +85,7 @@ test('niveau : vélo avec FTP, natation et marche', () => {
   const res = analyseLevel(withLoad([...rides, ...swims, ...hikes]), ANSWERS, { ftp: 250 });
   const by = Object.fromEntries(res.disciplines.map((d) => [d.sport, d]));
   assert.equal(by.ride.status, 'ok');
-  assert.match(by.ride.facts[0], /3,57 W\/kg/);
+  assert.match(by.ride.facts[0], /3.57 W\/kg/);
   assert.equal(by.swim.status, 'ok');
   assert.equal(by.walk.status, 'ok');
   assert.equal(by.run.status, 'insufficient');
@@ -97,7 +97,7 @@ test('niveau : vélo avec FTP, natation et marche', () => {
 test('conseils : une blessure passe en premier', () => {
   const res = analyseLevel(withLoad(runs(30)), { ...ANSWERS, injury: 'yes' }, { vdot: { v: 45, source: 'race' } });
   assert.equal(res.disciplines[0].advice[0].tone, 'warn');
-  assert.match(res.disciplines[0].advice[0].title, /guérison/);
+  assert.match(res.disciplines[0].advice[0].title, /Healing/);
 });
 
 test('niveau : aucune discipline exploitable', () => {

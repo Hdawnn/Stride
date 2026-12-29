@@ -8,49 +8,49 @@ const kbd = (...keys) => keys.map((k) => h('span', { class: 'kbd' }, k));
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '');
 
 export const SHORTCUTS = [
-  [[isMac ? '⌘' : 'Ctrl', 'K'], 'Ouvrir la recherche et les commandes (ou la touche /)'],
-  [['?'], 'Afficher les raccourcis clavier'],
-  [['g', 'd'], 'Aller au tableau de bord'],
-  [['g', 'a'], 'Aller aux activités'],
-  [['g', 'b'], 'Aller aux bilans'],
-  [['g', 'c'], 'Aller à la charge d’entraînement'],
-  [['g', 'n'], 'Aller à mon niveau'],
-  [['g', 'p'], 'Aller à la santé et à la récupération'],
-  [['g', 'v'], 'Aller à la comparaison (versus)'],
-  [['g', 'r'], 'Aller aux records'],
-  [['g', 'o'], 'Aller aux objectifs'],
-  [['g', 'u'], 'Aller aux outils'],
-  [['g', 's'], 'Aller aux réglages'],
-  [['g', 'h'], 'Aller à l’aide'],
-  [['←', '→'], 'Activité précédente ou suivante (dans le détail d’une sortie)'],
-  [['Échap'], 'Fermer une fenêtre ou la recherche'],
+  [[isMac ? '⌘' : 'Ctrl', 'K'], 'Open search and commands (or press /)'],
+  [['?'], 'Show keyboard shortcuts'],
+  [['g', 'd'], 'Go to dashboard'],
+  [['g', 'a'], 'Go to activities'],
+  [['g', 'b'], 'Go to reviews'],
+  [['g', 'c'], 'Go to training load'],
+  [['g', 'n'], 'Go to my level'],
+  [['g', 'p'], 'Go to health and recovery'],
+  [['g', 'v'], 'Go to comparison (versus)'],
+  [['g', 'r'], 'Go to records'],
+  [['g', 'o'], 'Go to goals'],
+  [['g', 'u'], 'Go to tools'],
+  [['g', 's'], 'Go to settings'],
+  [['g', 'h'], 'Go to help'],
+  [['←', '→'], 'Previous or next activity (inside an outing)'],
+  [['Esc'], 'Close a window or the search'],
 ];
 
 const FAQ = [
-  ['Comment ajouter mes nouvelles sorties ?', 'Demande une nouvelle archive à Strava puis importe-la dans Réglages : les activités déjà présentes sont conservées, seules les nouvelles sont ajoutées.'],
-  ['Pourquoi mes records diffèrent-ils de ceux de Strava ?', 'L’archive contient les totaux de chaque sortie. Les records de Stride portent donc sur des sorties entières, sans les segments à l’intérieur d’une sortie.'],
-  ['Mes données sont-elles envoyées quelque part ?', 'Non. L’archive est lue par ton navigateur, qui stocke les activités (IndexedDB) et fait tous les calculs.'],
-  ['Comment corriger la charge ou les zones ?', 'Renseigne ta FC max, ta FC repos et, à vélo, ton FTP dans Réglages. Sans valeur, Stride estime la FC max d’après tes sorties.'],
-  ['Comment installer Stride comme une application ?', 'Sur ordinateur et Android : icône d’installation dans la barre d’adresse (ou Réglages). Sur iPhone : Partager › Sur l’écran d’accueil.'],
-  ['Comment effacer toutes mes données ?', 'Réglages › Supprimer les données importées. Effacer les données de navigation de ce site supprime aussi les notes et les réglages.'],
+  ['How do I add my new outings?', 'Request a new archive from Strava and import it in Settings: existing activities are kept, only new ones are added.'],
+  ['Why do my records differ from Strava’s?', 'The archive holds the totals of each outing. Stride records therefore cover whole outings, not segments inside them.'],
+  ['Is my data sent anywhere?', 'No. Your browser reads the archive, stores the activities (IndexedDB) and does all the calculations.'],
+  ['How do I adjust load or zones?', 'Enter your max HR, resting HR and, for cycling, your FTP in Settings. Without a value, Stride estimates max HR from your outings.'],
+  ['How do I install Stride as an app?', 'Computer and Android: install icon in the address bar (or Settings). iPhone: Share › Add to Home Screen.'],
+  ['How do I delete all my data?', 'Settings › Delete imported data. Clearing this site’s browsing data also removes notes and settings.'],
 ];
 
 export function help(root) {
   const gl = Object.values(GLOSSARY);
   put(root, 
-    card('Prise en main', 'Trois minutes pour tirer le meilleur de Stride',
+    card('Getting started', 'Three minutes to get the most out of Stride',
       h('ol', { class: 'steps' },
-        h('li', null, h('b', null, 'Importe ton archive Strava. '), 'Toutes tes sorties apparaissent d’un coup, sans compte ni connexion.'),
-        h('li', null, h('b', null, 'Fixe une course et des objectifs. '), 'Dans Objectifs : date, distance et temps visé donnent un plan semaine par semaine ; la séance conseillée du tableau de bord s’y adapte.'),
-        h('li', null, h('b', null, 'Ouvre une sortie. '), 'Note ton ressenti et compare-la avec une autre sortie.'),
-        h('li', null, h('b', null, 'Navigue au clavier. '), 'Ctrl/Cmd + K cherche une page, une activité ou une action.')
+        h('li', null, h('b', null, 'Import your Strava archive. '), 'All your outings appear at once, with no account or sign-in.'),
+        h('li', null, h('b', null, 'Set a race and goals. '), 'In Goals: date, distance and target time give a week-by-week plan; the dashboard’s suggested session follows it.'),
+        h('li', null, h('b', null, 'Open an outing. '), 'Note how it felt and compare it with another.'),
+        h('li', null, h('b', null, 'Use the keyboard. '), 'Ctrl/Cmd + K finds a page, an activity or an action.')
       )),
-    card('Glossaire', 'Les termes techniques utilisés dans Stride',
+    card('Glossary', 'Technical terms used in Stride',
       h('div', { class: 'help-grid' }, gl.map(([t, d]) => h('div', { class: 'gl-item' }, h('b', null, t), h('p', null, d))))),
-    card('Raccourcis clavier', null,
+    card('Keyboard shortcuts', null,
       h('table', { class: 'sc-table' }, h('tbody', null, SHORTCUTS.map(([keys, d]) => h('tr', null, h('td', null, kbd(...keys)), h('td', null, d)))))),
-    card('Questions fréquentes', null, FAQ.map(([q, a]) => h('details', { class: 'faq' }, h('summary', null, q), h('p', null, a)))),
-    card('À propos', null,
-      h('p', { style: 'font-size:14px' }, 'Stride analyse l’archive d’export de tes données Strava. Typographies Inter et Instrument Serif (licence SIL OFL). Les calculs de charge, de niveau (VDOT) et de plan sont des estimations indicatives, pas des avis médicaux.'))
+    card('Frequently asked questions', null, FAQ.map(([q, a]) => h('details', { class: 'faq' }, h('summary', null, q), h('p', null, a)))),
+    card('About', null,
+      h('p', { style: 'font-size:14px' }, 'Stride analyses the export archive of your Strava data. Inter and Instrument Serif fonts (SIL OFL licence). Load, level (VDOT) and plan calculations are indicative estimates, not medical advice.'))
   );
 }

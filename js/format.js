@@ -12,7 +12,7 @@ export const distVal = (m) => (imperial ? m / MI : m / KM);
 export const dist = (m, d = 1) => `${num(distVal(m), d)} ${distUnit()}`;
 export const elevUnit = () => (imperial ? 'ft' : 'm');
 export const elevVal = (m) => (imperial ? m * 3.28084 : m);
-export const elev = (m) => `${Math.round(elevVal(m)).toLocaleString('fr-FR')} ${elevUnit()}`;
+export const elev = (m) => `${Math.round(elevVal(m)).toLocaleString('en-GB')} ${elevUnit()}`;
 
 export function clock(s) {
   s = Math.round(s);
@@ -29,7 +29,7 @@ export function hm(s) {
   return h ? `${h} h ${pad(m)}` : `${m} min`;
 }
 
-export const num = (n, d = 0) => Number(n).toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+export const num = (n, d = 0) => Number(n).toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
 
 // Allure ou vitesse selon le sport : course/marche en min/km, natation en min/100 m, vélo en km/h.
 export function paceKind(sport) {
@@ -54,6 +54,6 @@ export const speedUnit = (sport) => {
   return k === 'pace' ? `/${distUnit()}` : k === 'swim' ? '/100 m' : imperial ? 'mph' : 'km/h';
 };
 
-export const speedLabel = (sport) => (paceKind(sport) === 'speed' ? 'Vitesse' : 'Allure');
+export const speedLabel = (sport) => (paceKind(sport) === 'speed' ? 'Speed' : 'Pace');
 
 export const signed = (v, d = 0, unit = '') => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(d)}${unit}`;

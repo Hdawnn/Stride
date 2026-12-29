@@ -6,7 +6,7 @@ import { setPref } from './prefs.js';
 import { SPORTS } from './sports.js';
 import { estimateHrMax, profile, saveSettings, state } from './state.js';
 import { animateCounts, seg, topo } from './ui.js';
-import { $, $$, fmtDate, h, icon, typo } from './util.js';
+import { $, $$, fmtDate, h, icon } from './util.js';
 import { activities } from './views/activities.js';
 import { activityModal } from './views/activity.js';
 import { dashboard } from './views/dashboard.js';
@@ -27,19 +27,19 @@ import { tools } from './views/tools.js';
 
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const ROUTES = {
-  '': { label: 'Tableau de bord', short: 'Accueil', icon: 'home', group: 'Principal', view: dashboard, sub: () => cap(fmtDate(new Date(), 'full')) },
-  activites: { label: 'Activités', icon: 'list', group: 'Principal', view: activities, sub: () => 'Toutes tes sorties, filtrables et détaillées' },
-  bilans: { label: 'Bilans', icon: 'cal', group: 'Principal', view: recap, sub: () => 'Une semaine, un mois ou une année en un coup d’œil' },
-  charge: { label: 'Charge', nofilter: true, icon: 'pulse', group: 'Analyse', view: load, sub: () => 'Forme, fatigue et fraîcheur au fil du temps' },
-  records: { label: 'Records', icon: 'award', group: 'Analyse', view: recordsView, sub: () => 'Niveau de course, compétitions et meilleurs efforts' },
-  niveau: { label: 'Mon niveau', short: 'Niveau', nofilter: true, icon: 'trend', group: 'Analyse', view: level, sub: () => 'Ton indice sur 100 par discipline, tes projections et des conseils' },
-  analyses: { label: 'Analyses', icon: 'chart', group: 'Analyse', view: insights, sub: () => 'Régularité et tendances' },
-  sante: { label: 'Santé et récup', short: 'Santé', nofilter: true, icon: 'shield', group: 'Suivi', view: healthView, sub: () => 'Risque de surcharge, signaux d’alerte et charge conseillée' },
-  comparer: { label: 'Comparer', icon: 'trend', group: 'Suivi', view: compare, sub: () => 'Deux périodes ou deux activités côte à côte' },
-  objectifs: { label: 'Objectifs', nofilter: true, icon: 'target', group: 'Préparation', view: goals, sub: () => 'Ta prochaine course, ton plan et tes kilomètres' },
-  outils: { label: 'Outils', nofilter: true, icon: 'calc', group: 'Préparation', view: tools, sub: () => 'Allures, équivalences et zones de fréquence' },
-  reglages: { label: 'Réglages', nofilter: true, icon: 'sliders', group: 'Compte', view: settings, sub: () => 'Profil, affichage et données' },
-  aide: { label: 'Aide', nofilter: true, icon: 'help', group: 'Compte', view: help, sub: () => 'Prise en main, glossaire, raccourcis et questions fréquentes' },
+  '': { label: 'Dashboard', short: 'Home', icon: 'home', group: 'Main', view: dashboard, sub: () => cap(fmtDate(new Date(), 'full')) },
+  activites: { label: 'Activities', icon: 'list', group: 'Main', view: activities, sub: () => 'All your outings, filterable and detailed' },
+  bilans: { label: 'Reviews', icon: 'cal', group: 'Main', view: recap, sub: () => 'A week, a month or a year at a glance' },
+  charge: { label: 'Load', nofilter: true, icon: 'pulse', group: 'Analysis', view: load, sub: () => 'Fitness, fatigue and form over time' },
+  records: { label: 'Records', icon: 'award', group: 'Analysis', view: recordsView, sub: () => 'Running level, races and best efforts' },
+  niveau: { label: 'My level', short: 'Level', nofilter: true, icon: 'trend', group: 'Analysis', view: level, sub: () => 'Your score out of 100 per discipline, projections and advice' },
+  analyses: { label: 'Insights', icon: 'chart', group: 'Analysis', view: insights, sub: () => 'Consistency and trends' },
+  sante: { label: 'Health & recovery', short: 'Health', nofilter: true, icon: 'shield', group: 'Tracking', view: healthView, sub: () => 'Overload risk, warning signs and advised load' },
+  comparer: { label: 'Compare', icon: 'trend', group: 'Tracking', view: compare, sub: () => 'Two periods or two activities side by side' },
+  objectifs: { label: 'Goals', nofilter: true, icon: 'target', group: 'Planning', view: goals, sub: () => 'Your next race, your plan and your mileage' },
+  outils: { label: 'Tools', nofilter: true, icon: 'calc', group: 'Planning', view: tools, sub: () => 'Paces, equivalents and heart rate zones' },
+  reglages: { label: 'Settings', nofilter: true, icon: 'sliders', group: 'Account', view: settings, sub: () => 'Profile, display and data' },
+  aide: { label: 'Help', nofilter: true, icon: 'help', group: 'Account', view: help, sub: () => 'Getting started, glossary, shortcuts and FAQ' },
 };
 const PRIMARY = ['', 'activites', 'bilans', 'records'];
 
@@ -57,9 +57,9 @@ function landing() {
       h('div', { class: 'welcome-in' },
         h('div', { class: 'hero' },
           logo(),
-          h('h1', { html: 'Comprends <em>ton entraînement</em>.' }),
+          h('h1', { html: 'Understand <em>your training</em>.' }),
           h('div', { class: 'cta' }, importButton({ primary: true, onDone: () => location.reload() })),
-          h('details', { class: 'muted', style: 'max-width:520px;font-size:13px' }, h('summary', null, 'Comment obtenir mon archive ?'), h('p', { style: 'margin-top:8px' }, HOW_TO))
+          h('details', { class: 'muted', style: 'max-width:520px;font-size:13px' }, h('summary', null, 'How do I get my archive?'), h('p', { style: 'margin-top:8px' }, HOW_TO))
         )
       )
     )
@@ -70,7 +70,7 @@ function landing() {
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '');
 const THEMES = ['auto', 'light', 'dark'];
 const THEME_ICON = { auto: 'monitor', light: 'sun', dark: 'moon' };
-const THEME_LABEL = { auto: 'Thème automatique', light: 'Thème clair', dark: 'Thème sombre' };
+const THEME_LABEL = { auto: 'Automatic theme', light: 'Light theme', dark: 'Dark theme' };
 
 function cycleTheme() {
   saveSettings({ theme: THEMES[(THEMES.indexOf(state.settings.theme) + 1) % THEMES.length] });
@@ -81,10 +81,10 @@ function openSearch() {
   openPalette({
     pages: Object.entries(ROUTES).map(([k, v]) => ({ label: v.label, hash: `#/${k}` })),
     actions: [
-      { label: 'Changer de thème (automatique, clair, sombre)', run: cycleTheme },
-      { label: 'Exporter mes activités en CSV', run: () => exportCsv() },
-      { label: 'Basculer entre kilomètres et miles', run: () => { saveSettings({ units: state.settings.units === 'metric' ? 'imperial' : 'metric' }); refresh(); } },
-      { label: 'Afficher les raccourcis clavier', run: openShortcuts },
+      { label: 'Change theme (auto, light, dark)', run: cycleTheme },
+      { label: 'Export my activities as CSV', run: () => exportCsv() },
+      { label: 'Switch between kilometres and miles', run: () => { saveSettings({ units: state.settings.units === 'metric' ? 'imperial' : 'metric' }); refresh(); } },
+      { label: 'Show keyboard shortcuts', run: openShortcuts },
     ],
   });
 }
@@ -100,7 +100,7 @@ function openSheet() {
   };
   const onKey = (e) => e.key === 'Escape' && close();
   const back = h('div', { class: 'sheet-back', onclick: close });
-  const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Autres pages' },
+  const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Other pages' },
     h('div', { class: 'grab' }),
     h('div', { class: 'sheet-grid' }, [...Object.entries(ROUTES).filter(([k]) => !PRIMARY.includes(k)).map(([k, v]) =>
       h('a', { href: `#/${k}`, 'aria-current': baseRoute === k ? 'page' : null, onclick: close, html: `${icon(v.icon, 22)}<span>${v.label}</span>` }))]));
@@ -113,24 +113,24 @@ function shell() {
   const link = (key, v, short) => h('a', { href: `#/${key}`, 'data-r': key, title: v.label, html: `${icon(v.icon, short ? 22 : 19)}<span>${short ? v.short || v.label : v.label}</span>` });
   const groups = [...new Set(Object.values(ROUTES).map((r) => r.group))];
   app.replaceChildren(
-    h('button', { class: 'skip', type: 'button', onclick: () => viewEl && viewEl.focus() }, 'Aller au contenu'),
+    h('button', { class: 'skip', type: 'button', onclick: () => viewEl && viewEl.focus() }, 'Skip to content'),
     h('div', { class: 'shell' },
       h('aside', { class: 'side' },
         logo(),
-        h('nav', { class: 'nav', 'aria-label': 'Navigation principale' }, groups.map((g) => [
+        h('nav', { class: 'nav', 'aria-label': 'Main navigation' }, groups.map((g) => [
           h('div', { class: 'nav-label' }, g),
           Object.entries(ROUTES).filter(([, r]) => r.group === g).map(([k, v]) => link(k, v)),
         ])),
         h('div', { class: 'side-foot' },
-          h('div', { class: 'sync' }, h('span', { html: `${icon('check', 14)} Données importées` }))
+          h('div', { class: 'sync' }, h('span', { html: `${icon('check', 14)} Data imported` }))
         )
       ),
       h('div', { class: 'main' },
         h('header', { class: 'top' },
           h('div', { class: 'top-title' }, h('h1', { id: 'title' }), h('p', { class: 'sub', id: 'subtitle' })),
           h('div', { id: 'filter' }),
-          h('button', { class: 'search-btn', type: 'button', onclick: openSearch, 'aria-label': 'Rechercher', html: `${icon('search', 16)}<span>Rechercher</span><span class="kbd">${isMac ? '⌘' : 'Ctrl'} K</span>` }),
-          h('button', { class: 'icon-btn theme-btn', type: 'button', title: THEME_LABEL[state.settings.theme], 'aria-label': `${THEME_LABEL[state.settings.theme]} (changer)`, onclick: cycleTheme, html: icon(THEME_ICON[state.settings.theme] || 'monitor', 18) })),
+          h('button', { class: 'search-btn', type: 'button', onclick: openSearch, 'aria-label': 'Search', html: `${icon('search', 16)}<span>Search</span><span class="kbd">${isMac ? '⌘' : 'Ctrl'} K</span>` }),
+          h('button', { class: 'icon-btn theme-btn', type: 'button', title: THEME_LABEL[state.settings.theme], 'aria-label': `${THEME_LABEL[state.settings.theme]} (change)`, onclick: cycleTheme, html: icon(THEME_ICON[state.settings.theme] || 'monitor', 18) })),
         h('div', { id: 'banner' }),
         h('main', { id: 'view', class: 'view', tabindex: '-1' })
       ),
@@ -149,7 +149,7 @@ function shell() {
 
 function renderFilter() {
   const present = ['run', 'ride', 'swim', 'walk', 'other'].filter((s) => state.all.some((a) => a.sport === s));
-  const opts = [['all', 'Tout'], ...present.map((s) => [s, SPORTS[s].label.split(' ')[0]])];
+  const opts = [['all', 'All'], ...present.map((s) => [s, SPORTS[s].label.split(' ')[0]])];
   if (state.sport !== 'all' && !present.includes(state.sport)) state.sport = 'all';
   const box = $('#filter');
   if (opts.length <= 2 || (ROUTES[baseRoute] || ROUTES['']).nofilter) return box.replaceChildren();
@@ -162,7 +162,7 @@ function renderFilter() {
 function updateBanner() {
   const box = $('#banner');
   if (!box) return;
-  box.replaceChildren(...(navigator.onLine ? [] : [h('div', { class: 'banner', role: 'status' }, 'Hors ligne : tu consultes les données enregistrées sur cet appareil.')]));
+  box.replaceChildren(...(navigator.onLine ? [] : [h('div', { class: 'banner', role: 'status' }, 'Offline: you are viewing the data saved on this device.')]));
 }
 
 // ---------- Routage ----------
@@ -187,13 +187,12 @@ function render() {
     def.view(viewEl, { rerender: refresh });
   } catch (e) {
     console.error(e);
-    viewEl.append(h('div', { class: 'card empty' }, 'Une erreur est survenue lors de l’affichage de cette page.'));
+    viewEl.append(h('div', { class: 'card empty' }, 'Something went wrong while displaying this page.'));
   }
   [...viewEl.children].slice(0, 14).forEach((c, i) => c.style.setProperty('--i', i));
   void viewEl.offsetWidth;
   viewEl.classList.add('enter');
   animateCounts(viewEl);
-  typo(viewEl);
 }
 
 function route(focus = false) {
@@ -263,8 +262,8 @@ function openShortcuts() {
       close();
     }
   };
-  const box = h('div', { class: 'pal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Raccourcis clavier', tabindex: '-1', style: 'padding:22px 24px' },
-    h('h2', { style: 'font-size:18px;letter-spacing:-.03em;margin-bottom:10px' }, 'Raccourcis clavier'),
+  const box = h('div', { class: 'pal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Keyboard shortcuts', tabindex: '-1', style: 'padding:22px 24px' },
+    h('h2', { style: 'font-size:18px;letter-spacing:-.03em;margin-bottom:10px' }, 'Keyboard shortcuts'),
     h('table', { class: 'sc-table' }, h('tbody', null, SHORTCUTS.map(([keys, d]) => h('tr', null, h('td', null, keys.map((k) => h('span', { class: 'kbd' }, k))), h('td', null, d))))));
   const back = h('div', { class: 'pal-back', onclick: (e) => e.target === back && close() }, box);
   document.addEventListener('keydown', onKey, true);

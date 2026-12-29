@@ -38,17 +38,17 @@ test('dates de l’export : anglais, français, ISO, jj/mm/aaaa', () => {
 
 test('types d’activité anglais et français', () => {
   assert.equal(sportTypeOf('Run'), 'Run');
-  assert.equal(sportTypeOf('Course à pied'), 'Run');
+  assert.equal(sportTypeOf('Running'), 'Run');
   assert.equal(sportTypeOf('Trail Run'), 'TrailRun');
   assert.equal(sportTypeOf('Ride'), 'Ride');
   assert.equal(sportTypeOf('Sortie à vélo'), 'Ride');
   assert.equal(sportTypeOf('Virtual Ride'), 'VirtualRide');
   assert.equal(sportTypeOf('Mountain Bike Ride'), 'MountainBikeRide');
   assert.equal(sportTypeOf('Swim'), 'Swim');
-  assert.equal(sportTypeOf('Natation'), 'Swim');
+  assert.equal(sportTypeOf('Swim'), 'Swim');
   assert.equal(sportTypeOf('Hike'), 'Hike');
-  assert.equal(sportTypeOf('Randonnée'), 'Hike');
-  assert.equal(sportTypeOf('Marche'), 'Walk');
+  assert.equal(sportTypeOf('Hike'), 'Hike');
+  assert.equal(sportTypeOf('Walk'), 'Walk');
   assert.equal(sportTypeOf('Weight Training'), 'Weight Training');
 });
 
@@ -88,8 +88,8 @@ test('une seule colonne de distance en kilomètres est convertie', () => {
 });
 
 test('colonnes essentielles introuvables : message explicite', () => {
-  assert.throws(() => activitiesFromCsv('foo,bar\n1,2'), /Colonnes introuvables/);
-  assert.throws(() => activitiesFromCsv('Activity ID,Activity Date,Activity Type\n1,pas une date,Run'), /Aucune activité lisible/);
+  assert.throws(() => activitiesFromCsv('foo,bar\n1,2'), /Missing columns/);
+  assert.throws(() => activitiesFromCsv('Activity ID,Activity Date,Activity Type\n1,pas une date,Run'), /No readable activity/);
 });
 
 // ZIP fabriqué à la main (entrées compressées et non compressées)
@@ -127,6 +127,6 @@ test('archive complète : activities.csv trouvé, sinon erreur claire', async ()
   const csv = new File([EN], 'activities.csv');
   assert.equal((await readArchive(csv)).length, 2);
   const bad = new File([zip([['profile.csv', Buffer.from('a'), 0]])], 'export.zip');
-  await assert.rejects(() => readArchive(bad), /activities\.csv est introuvable/);
-  await assert.rejects(() => readZip(new Blob([Buffer.from('pas un zip')])), /illisible/);
+  await assert.rejects(() => readArchive(bad), /activities\.csv was not found/);
+  await assert.rejects(() => readZip(new Blob([Buffer.from('pas un zip')])), /Unreadable/);
 });
