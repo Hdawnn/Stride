@@ -525,11 +525,7 @@ function shortcuts() {
 
 async function boot() {
   saveSettings({});
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    // Retire les anciens service workers encore installés sous d'autres chemins.
-    navigator.serviceWorker.getRegistrations().then((l) => l.forEach((r) => new URL(r.scope).pathname !== '/' && r.unregister())).catch(() => {});
-    navigator.serviceWorker.register('sw.js').catch(() => {});
-  }
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
   const params = new URLSearchParams(location.search);
   const authError = params.get('auth');
   if (authError) history.replaceState(null, '', location.pathname + location.hash);

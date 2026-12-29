@@ -30,7 +30,6 @@ try {
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
   for (const r of RULES) if (r.re.test(url.pathname)) for (const { key, value } of r.headers) res.setHeader(key, value);
-  if (/^\/stride\/?$/.test(url.pathname)) return res.writeHead(302, { Location: `/${url.search}` }).end();
   const api = url.pathname.match(/^\/api\/([a-z]+)$/);
   if (api && fs.existsSync(path.join(__dirname, 'api', `${api[1]}.js`)) && api[1] !== '_lib') {
     return Promise.resolve(require(`./api/${api[1]}.js`)(req, res)).catch((e) => {
