@@ -57,7 +57,7 @@ function mount(container, render) {
     const el = render(w, first);
     if (el.setAttribute && !el.getAttribute('aria-label')) {
       const t = container.closest('.card')?.querySelector('h2, .card-h');
-      el.setAttribute('aria-label', ((t && (t.firstChild ? t.firstChild.textContent : t.textContent)) || 'Graphique').trim());
+      el.setAttribute('aria-label', ((t && (t.firstChild ? t.firstChild.textContent : t.textContent)) || 'Chart').trim());
     }
     container.replaceChildren(el);
   };
@@ -188,7 +188,7 @@ export function lineChart(container, { series, height = 220, xFormat = (x) => x,
     const pts = series.flatMap((x) => x.points).filter((p) => Number.isFinite(p.y));
     const svg = s('svg', { viewBox: `0 0 ${w} ${height}`, width: w, height, class: `chart${first ? ' anim' : ''}`, role: 'img' });
     if (!pts.length) {
-      svg.append(s('text', { x: w / 2, y: height / 2, class: 'tick', 'text-anchor': 'middle' }, 'Pas assez de données'));
+      svg.append(s('text', { x: w / 2, y: height / 2, class: 'tick', 'text-anchor': 'middle' }, 'Not enough data'));
       return svg;
     }
     const defs = s('defs');
@@ -275,8 +275,8 @@ export function lineChart(container, { series, height = 220, xFormat = (x) => x,
 
 // ---------- Calendrier (type contributions) ----------
 export function calendarChart(container, { values, start, weeks, format, keyOf, onSelect }) {
-  const monthFmt = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
-  const dayFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const monthFmt = new Intl.DateTimeFormat('en-GB', { month: 'short' });
+  const dayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   mount(container, (w) => {
     const left = 28, top = 18;
     const cell = Math.max(11, Math.min(19, Math.floor((w - left) / weeks)));
@@ -300,7 +300,7 @@ export function calendarChart(container, { values, start, weeks, format, keyOf, 
         const v = values.get(keyOf(d)) || 0;
         const lvl = v ? Math.ceil((v / max) * 4) : 0;
         const rect = s('rect', { x: left + c * cell, y: top + r * cell, width: cell - gap, height: cell - gap, rx: 4, class: `cal l${lvl}` });
-        onPoint(rect, (e) => tip.show(`<div class="tt-h">${esc(dayFmt.format(d))}</div><div class="tt-r"><b style="margin:0;padding:0">${v ? esc(format(v)) : 'Repos'}</b></div>`, e.clientX, e.clientY), tip.hide);
+        onPoint(rect, (e) => tip.show(`<div class="tt-h">${esc(dayFmt.format(d))}</div><div class="tt-r"><b style="margin:0;padding:0">${v ? esc(format(v)) : 'Rest'}</b></div>`, e.clientX, e.clientY), tip.hide);
         if (onSelect && v) {
           rect.style.cursor = 'pointer';
           rect.addEventListener('click', () => onSelect(keyOf(d)));
@@ -317,7 +317,7 @@ export function donut(container, { slices, size = 156, center, format = (v) => v
   const total = slices.reduce((a, b) => a + b.value, 0);
   const svg = s('svg', { viewBox: '0 0 100 100', width: size, height: size, class: 'chart', role: 'img' });
   const heading = container.closest('.card')?.querySelector('h2, .card-h');
-  svg.setAttribute('aria-label', `${(heading && heading.textContent) || 'Répartition'} : ${slices.filter((x) => x.value > 0).map((x) => `${x.label} ${Math.round((x.value / (total || 1)) * 100)} %`).join(', ') || 'aucune donnée'}`);
+  svg.setAttribute('aria-label', `${(heading && heading.textContent) || 'Breakdown'} : ${slices.filter((x) => x.value > 0).map((x) => `${x.label} ${Math.round((x.value / (total || 1)) * 100)} %`).join(', ') || 'no data'}`);
   const R = 39, W = 12;
   if (!total) {
     svg.append(s('circle', { cx: 50, cy: 50, r: R, fill: 'none', stroke: 'var(--surface-3)', 'stroke-width': W }));

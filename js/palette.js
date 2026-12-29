@@ -10,9 +10,9 @@ export function openPalette({ pages, actions }) {
   if (open) return;
   open = true;
   const prev = document.activeElement;
-  const input = h('input', { type: 'text', placeholder: 'Aller à une page, chercher une activité…', 'aria-label': 'Rechercher', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'pal-list', 'aria-autocomplete': 'list', autocomplete: 'off', spellcheck: 'false' });
-  const ul = h('ul', { id: 'pal-list', role: 'listbox', 'aria-label': 'Résultats', tabindex: '-1' });
-  const back = h('div', { class: 'pal-back', onclick: (e) => e.target === back && close() }, h('div', { class: 'pal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Recherche' }, input, ul));
+  const input = h('input', { type: 'text', placeholder: 'Go to a page, search an activity…', 'aria-label': 'Search', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'pal-list', 'aria-autocomplete': 'list', autocomplete: 'off', spellcheck: 'false' });
+  const ul = h('ul', { id: 'pal-list', role: 'listbox', 'aria-label': 'Results', tabindex: '-1' });
+  const back = h('div', { class: 'pal-back', onclick: (e) => e.target === back && close() }, h('div', { class: 'pal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Search' }, input, ul));
   let items = [];
   let sel = 0;
 
@@ -39,10 +39,10 @@ export function openPalette({ pages, actions }) {
       const acts = state.all
         .filter((a) => match(`${a.name} ${typeLabel(a.type)} ${fmtDate(a.ts, 'med')} ${dayKey(a.ts)}`.toLowerCase()))
         .slice(0, 8);
-      if (acts.length) out.push({ group: 'Activités' }, ...acts.map((a) => ({ label: a.name, hint: `${fmtDate(a.ts, 'short')} · ${a.dist ? F.dist(a.dist, 1) : F.hm(a.moving)}`, run: () => (location.hash = `#/activite/${a.id}`) })));
+      if (acts.length) out.push({ group: 'Activities' }, ...acts.map((a) => ({ label: a.name, hint: `${fmtDate(a.ts, 'short')} · ${a.dist ? F.dist(a.dist, 1) : F.hm(a.moving)}`, run: () => (location.hash = `#/activite/${a.id}`) })));
     } else {
       const rec = state.all.slice(0, 5);
-      if (rec.length) out.push({ group: 'Dernières activités' }, ...rec.map((a) => ({ label: a.name, hint: `${fmtDate(a.ts, 'short')} · ${a.dist ? F.dist(a.dist, 1) : F.hm(a.moving)}`, run: () => (location.hash = `#/activite/${a.id}`) })));
+      if (rec.length) out.push({ group: 'Latest activities' }, ...rec.map((a) => ({ label: a.name, hint: `${fmtDate(a.ts, 'short')} · ${a.dist ? F.dist(a.dist, 1) : F.hm(a.moving)}`, run: () => (location.hash = `#/activite/${a.id}`) })));
     }
     items = out;
     sel = Math.max(0, out.findIndex((x) => !x.group));

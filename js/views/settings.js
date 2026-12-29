@@ -20,42 +20,42 @@ export function settings(root, { rerender }) {
   const csv = () => exportCsv();
 
   const wipe = async () => {
-    if (!confirm('Supprimer toutes les activités importées de cet appareil ? Tes notes de ressenti sont conservées.')) return;
+    if (!confirm('Delete all imported activities from this device? Your feeling notes are kept.')) return;
     await store.clear('activities');
     location.href = './';
   };
   put(root, 
     h('div', { class: 'grid cols-2' },
-      card('Profil physiologique', 'Affine la charge d’entraînement et les zones. Laisse vide pour l’estimation automatique.',
+      card('Body profile', 'Refines training load and zones. Leave empty for automatic estimation.',
         h('div', { class: 'grid cols-2' },
-          num('hrMax', 'FC max (bpm)', state.hrMaxAuto ? `Estimée d’après tes sorties : ${state.hrMaxAuto}` : 'Ex. 220 − âge, ou valeur mesurée', `auto (${p.hrMax})`, 120, 230),
-          num('hrRest', 'FC repos (bpm)', 'Au réveil, au calme', `auto (${p.hrRest})`, 30, 100),
-          num('ftp', 'FTP vélo (W)', 'Optionnel : charge vélo via la puissance', '—', 0, 600)
+          num('hrMax', 'Max HR (bpm)', state.hrMaxAuto ? `Estimated from your outings: ${state.hrMaxAuto}` : 'E.g. 220 − age, or a measured value', `auto (${p.hrMax})`, 120, 230),
+          num('hrRest', 'Resting HR (bpm)', 'On waking, at rest', `auto (${p.hrRest})`, 30, 100),
+          num('ftp', 'Cycling FTP (W)', 'Optional: cycling load from power', '—', 0, 600)
         )),
-      card('Affichage', null,
+      card('Display', null,
         h('div', { class: 'grid cols-2' },
-          select('units', 'Unités', [['metric', 'Métrique (km, m)'], ['imperial', 'Impérial (mi, ft)']]),
-          select('theme', 'Thème', [['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']])
+          select('units', 'Units', [['metric', 'Metric (km, m)'], ['imperial', 'Imperial (mi, ft)']]),
+          select('theme', 'Theme', [['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']])
         ))
     ),
     importCard(),
     installCard(),
-    card('Données', `${state.all.length} activités enregistrées dans ton navigateur${state.all.length ? `, la plus ancienne du ${fmtDate(Math.min(...state.all.map((a) => a.ts)))}` : ''}.`,
+    card('Data', `${state.all.length} activities saved in your browser${state.all.length ? `, the oldest from ${fmtDate(Math.min(...state.all.map((a) => a.ts)))}` : ''}.`,
       h('div', { class: 'toolbar' },
-        h('button', { class: 'btn', onclick: csv, disabled: !state.all.length }, 'Exporter en CSV'),
-        h('button', { class: 'btn danger', onclick: wipe }, 'Supprimer les données importées'))
+        h('button', { class: 'btn', onclick: csv, disabled: !state.all.length }, 'Export as CSV'),
+        h('button', { class: 'btn danger', onclick: wipe }, 'Delete imported data'))
     ),
-    card('À propos', null,
-      h('p', { style: 'font-size:13.5px' }, 'Stride lit l’archive d’export de tes données Strava. Tout reste et se calcule dans ton navigateur : rien n’est envoyé à un serveur.')
+    card('About', null,
+      h('p', { style: 'font-size:13.5px' }, 'Stride reads the export archive of your Strava data. Everything stays and is computed in your browser: nothing is sent to a server.')
     )
   );
 }
 
 // Propose d'installer Stride comme application (si le navigateur le permet) ou explique comment le faire.
 function importCard() {
-  return card('Importer une archive Strava', 'Pour ajouter tes nouvelles sorties : importe une archive plus récente, les activités déjà présentes sont conservées.',
+  return card('Import a Strava archive', 'To add your new outings, import a more recent archive; existing activities are kept.',
     h('p', { class: 'muted', style: 'font-size:13px;margin-bottom:12px' }, HOW_TO),
-    importButton({ label: 'Choisir une archive', onDone: () => setTimeout(() => location.reload(), 900) }));
+    importButton({ label: 'Choose an archive', onDone: () => setTimeout(() => location.reload(), 900) }));
 }
 
 function installCard() {
@@ -64,8 +64,8 @@ function installCard() {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
   const prompt = window.__installPrompt;
   if (!prompt && !ios) return null;
-  return card('Installer l’application', 'Un accès direct depuis ton écran d’accueil, en plein écran et même hors ligne.',
+  return card('Install the app', 'Direct access from your home screen, full screen and even offline.',
     prompt
-      ? h('button', { class: 'btn primary', type: 'button', onclick: async () => { prompt.prompt(); await prompt.userChoice; window.__installPrompt = null; } }, 'Installer Stride')
-      : h('p', { style: 'font-size:14px' }, 'Dans Safari : touche Partager, puis « Sur l’écran d’accueil ».'));
+      ? h('button', { class: 'btn primary', type: 'button', onclick: async () => { prompt.prompt(); await prompt.userChoice; window.__installPrompt = null; } }, 'Install Stride')
+      : h('p', { style: 'font-size:14px' }, 'In Safari: tap Share, then “Add to Home Screen”.'));
 }

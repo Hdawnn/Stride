@@ -15,18 +15,18 @@ function bounds(minTs) {
   const now = new Date();
   if (kind === 'all') {
     const s = startOfDay(new Date(minTs));
-    return { s, e: addDays(startOfDay(now), 1), ps: s, pe: s, label: 'Toutes les activités' };
+    return { s, e: addDays(startOfDay(now), 1), ps: s, pe: s, label: 'All activities' };
   }
   if (kind === 'week') {
     const s = addDays(startOfWeek(now), offset * 7);
-    return { s, e: addDays(s, 7), ps: addDays(s, -7), pe: s, label: `Semaine du ${fmtDate(s, 'short')} au ${fmtDate(addDays(s, 6), 'med')}` };
+    return { s, e: addDays(s, 7), ps: addDays(s, -7), pe: s, label: `Week of ${fmtDate(s, 'short')} to ${fmtDate(addDays(s, 6), 'med')}` };
   }
   if (kind === 'year') {
     const y = now.getFullYear() + offset;
     return { s: new Date(y, 0, 1), e: new Date(y + 1, 0, 1), ps: new Date(y - 1, 0, 1), pe: new Date(y, 0, 1), label: String(y) };
   }
   const s = new Date(now.getFullYear(), now.getMonth() + offset, 1);
-  return { s, e: new Date(s.getFullYear(), s.getMonth() + 1, 1), ps: new Date(s.getFullYear(), s.getMonth() - 1, 1), pe: s, label: new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(s) };
+  return { s, e: new Date(s.getFullYear(), s.getMonth() + 1, 1), ps: new Date(s.getFullYear(), s.getMonth() - 1, 1), pe: s, label: new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(s) };
 }
 
 // Calendrier du mois : une case par jour, pastilles par sport et distance.
@@ -35,9 +35,9 @@ function calendarCard(b, items) {
   const first = startOfWeek(b.s);
   const days = [];
   for (let d = first; d < b.e || d.getDay() !== 1; d = addDays(d, 1)) days.push(d);
-  return card('Calendrier', null,
+  return card('Calendar', null,
     h('div', { class: 'cal-grid' },
-      ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map((n) => h('div', { class: 'cal-h' }, n)),
+      ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((n) => h('div', { class: 'cal-h' }, n)),
       days.map((d) => {
         const its = between(items, d, addDays(d, 1));
         const dist = its.reduce((t, a) => t + a.dist, 0);
@@ -60,7 +60,7 @@ export function recap(root) {
     const items = between(all, b.s, b.e);
     const prev = between(all, b.ps, b.pe);
     const t = totals(items), p = totals(prev);
-    const cmp = kind === 'all' ? '' : kind === 'week' ? 'vs sem. préc.' : kind === 'month' ? 'vs mois préc.' : 'vs année préc.';
+    const cmp = kind === 'all' ? '' : kind === 'week' ? 'vs prev. week' : kind === 'month' ? 'vs prev. month' : 'vs prev. year';
     const activeDays = new Set(items.map((a) => dayKey(a.ts))).size;
     const longest = items.reduce((m, a) => (a.dist > (m ? m.dist : 0) ? a : m), null);
     const climb = items.reduce((m, a) => (a.elev > (m ? m.elev : 0) ? a : m), null);
@@ -69,23 +69,23 @@ export function recap(root) {
     const top = [...items].sort((x, y) => (y.load || 0) - (x.load || 0)).slice(0, 3);
 
     const buckets = [];
-    if (kind === 'week') for (let i = 0; i < 7; i++) buckets.push({ label: ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'][i], s: addDays(b.s, i), e: addDays(b.s, i + 1) });
+    if (kind === 'week') for (let i = 0; i < 7; i++) buckets.push({ label: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i], s: addDays(b.s, i), e: addDays(b.s, i + 1) });
     else if (kind === 'month') for (let d = new Date(b.s); d < b.e; d = addDays(d, 7)) buckets.push({ label: fmtDate(d, 'short'), s: d, e: addDays(d, 7) > b.e ? b.e : addDays(d, 7) });
     else if (kind === 'all') {
       // jusqu'à deux ans : un point par mois ; au-delà : un point par année
       const now = new Date();
       const months = (now.getFullYear() - b.s.getFullYear()) * 12 + now.getMonth() - b.s.getMonth() + 1;
-      if (months <= 24) for (let i = 0; i < months; i++) buckets.push({ unit: 'month', label: new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit' }).format(new Date(b.s.getFullYear(), b.s.getMonth() + i, 1)), s: new Date(b.s.getFullYear(), b.s.getMonth() + i, 1), e: new Date(b.s.getFullYear(), b.s.getMonth() + i + 1, 1) });
+      if (months <= 24) for (let i = 0; i < months; i++) buckets.push({ unit: 'month', label: new Intl.DateTimeFormat('en-GB', { month: 'short', year: '2-digit' }).format(new Date(b.s.getFullYear(), b.s.getMonth() + i, 1)), s: new Date(b.s.getFullYear(), b.s.getMonth() + i, 1), e: new Date(b.s.getFullYear(), b.s.getMonth() + i + 1, 1) });
       else for (let y = b.s.getFullYear(); y <= now.getFullYear(); y++) buckets.push({ unit: 'year', label: String(y), s: new Date(y, 0, 1), e: new Date(y + 1, 0, 1) });
-    } else for (let m = 0; m < 12; m++) buckets.push({ label: new Intl.DateTimeFormat('fr-FR', { month: 'short' }).format(new Date(b.s.getFullYear(), m, 1)), s: new Date(b.s.getFullYear(), m, 1), e: new Date(b.s.getFullYear(), m + 1, 1) });
+    } else for (let m = 0; m < 12; m++) buckets.push({ label: new Intl.DateTimeFormat('en-GB', { month: 'short' }).format(new Date(b.s.getFullYear(), m, 1)), s: new Date(b.s.getFullYear(), m, 1), e: new Date(b.s.getFullYear(), m + 1, 1) });
     const chart = h('div');
 
     const summary = [
-      `Bilan ${b.label}`,
-      `${t.count} séances · ${F.dist(t.dist, 0)} · ${F.hm(t.moving)} · ${F.elev(t.elev)} de D+`,
-      st.steps ? `≈ ${F.num(st.steps, 0)} pas (course et marche)` : '',
-      longest ? `Plus longue sortie : ${longest.name}, ${F.dist(longest.dist, 1)}` : '',
-      p.dist ? `${t.dist >= p.dist ? '+' : '−'}${Math.abs(Math.round(((t.dist - p.dist) / p.dist) * 100))} % de distance ${cmp}` : '',
+      `Review ${b.label}`,
+      `${t.count} sessions · ${F.dist(t.dist, 0)} · ${F.hm(t.moving)} · ${F.elev(t.elev)} of climbing`,
+      st.steps ? `≈ ${F.num(st.steps, 0)} steps (running and walking)` : '',
+      longest ? `Longest outing: ${longest.name}, ${F.dist(longest.dist, 1)}` : '',
+      p.dist ? `${t.dist >= p.dist ? '+' : '−'}${Math.abs(Math.round(((t.dist - p.dist) / p.dist) * 100))} % distance ${cmp}` : '',
     ].filter(Boolean).join('\n');
 
     // Un clic sur une barre descend d'un niveau : année → mois → semaine → activité du jour.
@@ -118,31 +118,31 @@ export function recap(root) {
       h('div', { class: 'card-head' },
         h('h2', { style: 'font-size:20px;text-transform:capitalize' }, b.label),
         h('div', { class: 'toolbar' },
-          h('button', { class: 'btn sm', onclick: async () => { try { await navigator.clipboard.writeText(summary); toast('Résumé copié.'); } catch { toast('Copie impossible.'); } } }, 'Copier le résumé'),
+          h('button', { class: 'btn sm', onclick: async () => { try { await navigator.clipboard.writeText(summary); toast('Summary copied.'); } catch { toast('Copy failed.'); } } }, 'Copy summary'),
           h('div', { class: 'nav-arrows' },
-            h('button', { class: 'btn sm', 'aria-label': 'Période précédente', disabled: kind === 'all', onclick: () => { offset--; draw(); } }, '←'),
-            h('button', { class: 'btn sm', 'aria-label': 'Période suivante', disabled: kind === 'all' || offset >= 0, onclick: () => { offset++; draw(); } }, '→')))
+            h('button', { class: 'btn sm', 'aria-label': 'Previous period', disabled: kind === 'all', onclick: () => { offset--; draw(); } }, '←'),
+            h('button', { class: 'btn sm', 'aria-label': 'Next period', disabled: kind === 'all' || offset >= 0, onclick: () => { offset++; draw(); } }, '→')))
       ),
       !items.length
-        ? empty('Aucune activité sur cette période.')
+        ? empty('No activity in this period.')
         : h('div', { class: 'view' },
           h('div', { class: 'grid cols-4' },
             kpi({ label: 'Distance', value: F.num(F.distVal(t.dist), 1), unit: F.distUnit(), sub: kind === 'all' ? null : delta(t.dist, p.dist, cmp) }),
-            kpi({ label: 'Temps', value: F.hm(t.moving), sub: kind === 'all' ? null : delta(t.moving, p.moving, cmp) }),
-            kpi({ label: 'Dénivelé', value: F.num(F.elevVal(t.elev)), unit: F.elevUnit(), sub: kind === 'all' ? null : delta(t.elev, p.elev, cmp) }),
-            kpi({ label: 'Séances', value: t.count, sub: kind === 'all' ? null : delta(t.count, p.count, cmp) })
+            kpi({ label: 'Time', value: F.hm(t.moving), sub: kind === 'all' ? null : delta(t.moving, p.moving, cmp) }),
+            kpi({ label: 'Elevation', value: F.num(F.elevVal(t.elev)), unit: F.elevUnit(), sub: kind === 'all' ? null : delta(t.elev, p.elev, cmp) }),
+            kpi({ label: 'Sessions', value: t.count, sub: kind === 'all' ? null : delta(t.count, p.count, cmp) })
           ),
           kind === 'month' && calendarCard(b, items),
           h('div', { class: 'grid cols-32' },
-            card('Répartition', `Distance par ${kind === 'week' ? 'jour' : kind === 'month' ? 'semaine' : kind === 'all' ? (buckets[0] && buckets[0].unit === 'year' ? 'année' : 'mois') : 'mois'} · clique une barre pour zoomer`, chart),
-            card('Faits marquants', null,
-              h('p', { style: 'margin-bottom:8px' }, h('b', null, activeDays), ` jour${activeDays > 1 ? 's' : ''} actif${activeDays > 1 ? 's' : ''}`),
-              longest && h('p', { style: 'margin-bottom:8px' }, 'Plus longue sortie : ', h('a', { href: `#/activite/${longest.id}` }, longest.name), ` (${F.dist(longest.dist, 1)})`),
-              climb && climb.elev > 0 && h('p', { style: 'margin-bottom:8px' }, 'Plus gros dénivé : ', h('a', { href: `#/activite/${climb.id}` }, climb.name), ` (${F.elev(climb.elev)})`),
-              st.steps > 0 && h('p', { style: 'margin-bottom:8px' }, h('b', null, `≈ ${F.num(st.steps, 0)}`), ' pas en course et marche', ` (${Math.round((st.measured / st.steps) * 100)} % mesurés par ta montre)`),
+            card('Breakdown', `Distance per ${kind === 'week' ? 'day' : kind === 'month' ? 'week' : kind === 'all' ? (buckets[0] && buckets[0].unit === 'year' ? 'year' : 'month') : 'month'} · click a bar to zoom`, chart),
+            card('Highlights', null,
+              h('p', { style: 'margin-bottom:8px' }, h('b', null, activeDays), ` day${activeDays > 1 ? 's' : ''} active`),
+              longest && h('p', { style: 'margin-bottom:8px' }, 'Longest outing: ', h('a', { href: `#/activite/${longest.id}` }, longest.name), ` (${F.dist(longest.dist, 1)})`),
+              climb && climb.elev > 0 && h('p', { style: 'margin-bottom:8px' }, 'Biggest climb: ', h('a', { href: `#/activite/${climb.id}` }, climb.name), ` (${F.elev(climb.elev)})`),
+              st.steps > 0 && h('p', { style: 'margin-bottom:8px' }, h('b', null, `≈ ${F.num(st.steps, 0)}`), ' steps running and walking', ` (${Math.round((st.measured / st.steps) * 100)} % measured by your watch)`),
               h('div', { class: 'legend', style: 'margin-top:12px' }, bySport.map((x) => h('span', null, h('span', { class: 'dot', style: `background:${SPORTS[x.s].color}` }), `${SPORTS[x.s].label} · ${x.count} · ${F.dist(x.dist, 0)}`))))
           ),
-          card('Séances les plus intenses', 'Classées par charge estimée', top.map(activityItem))
+          card('Hardest sessions', 'Ranked by estimated load', top.map(activityItem))
         )
     );
     if (items.length) {
@@ -152,7 +152,7 @@ export function recap(root) {
           onSelect: (d) => dive(d.k),
           data: buckets.map((k) => {
             const its = between(items, k.s, k.e);
-            return { k, label: k.label, value: totals(its).dist, tip: `<b>${k.label}</b><br>${F.dist(totals(its).dist, 1)} · ${its.length} séance${its.length > 1 ? 's' : ''}` };
+            return { k, label: k.label, value: totals(its).dist, tip: `<b>${k.label}</b><br>${F.dist(totals(its).dist, 1)} · ${its.length} session${its.length > 1 ? 's' : ''}` };
           }),
         })
       );
@@ -161,7 +161,7 @@ export function recap(root) {
 
   const build = () => {
     wrap.replaceChildren(
-      h('div', { class: 'toolbar' }, seg([['week', 'Semaine'], ['month', 'Mois'], ['year', 'Année'], ['all', 'Tout']], kind, (v) => { kind = v; setPref('recapKind', v); offset = 0; draw(); })),
+      h('div', { class: 'toolbar' }, seg([['week', 'Week'], ['month', 'Month'], ['year', 'Year'], ['all', 'All']], kind, (v) => { kind = v; setPref('recapKind', v); offset = 0; draw(); })),
       card(null, null, body)
     );
     draw();

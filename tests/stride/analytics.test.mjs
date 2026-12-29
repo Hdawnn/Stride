@@ -51,7 +51,7 @@ test('fitness/fatigue : une charge constante converge, une pause fait baisser la
 
 test('conseil de forme', () => {
   assert.equal(formAdvice(-40, 1, 0).tone, 'bad');
-  assert.equal(formAdvice(0, 1, 0).title, 'Équilibre');
+  assert.equal(formAdvice(0, 1, 0).title, 'Balanced');
   assert.equal(formAdvice(30, 1, 0).tone, 'warn');
   assert.equal(formAdvice(0, 1.7, 5).flags.length, 2);
 });

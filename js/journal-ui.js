@@ -8,7 +8,7 @@ export function feelBadge(id) {
   if (!e) return null;
   const emoji = (FEELS.find(([k]) => k === e.feel) || [])[1] || '';
   const txt = `${emoji}${(e.note || '').trim() ? '📝' : ''}`;
-  return txt ? h('span', { class: 'feel', title: `${e.feel ? `Ressenti : ${feelLabel(e.feel)}` : 'Note'}${(e.note || '').trim() ? ' · note enregistrée' : ''}` }, txt) : null;
+  return txt ? h('span', { class: 'feel', title: `${e.feel ? `Feeling: ${feelLabel(e.feel)}` : 'Note'}${(e.note || '').trim() ? ' · note saved' : ''}` }, txt) : null;
 }
 
 // Carte « Mon ressenti » : cinq boutons et une note, enregistrés au fil de la saisie.
@@ -18,13 +18,13 @@ export function journalCard(id) {
   let timer;
   const saved = (p) => {
     setEntry(id, p);
-    status.textContent = 'Enregistré sur cet appareil';
+    status.textContent = 'Saved on this device';
     clearTimeout(timer);
     timer = setTimeout(() => (status.textContent = ''), 2500);
   };
   const buttons = FEELS.map(([v, emoji, label]) =>
     h('button', {
-      type: 'button', class: 'feel-btn', title: label, 'aria-label': `Ressenti ${v} sur 5 : ${label}`,
+      type: 'button', class: 'feel-btn', title: label, 'aria-label': `Feeling ${v} out of 5: ${label}`,
       onclick: () => {
         cur.feel = cur.feel === v ? 0 : v;
         paint();
@@ -33,10 +33,10 @@ export function journalCard(id) {
     }, emoji));
   const paint = () => buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(cur.feel === FEELS[i][0])));
   paint();
-  const note = h('textarea', { rows: 3, maxlength: 1000, placeholder: 'Sensations, météo, fatigue…', 'aria-label': 'Note sur cette sortie', oninput: (e) => { cur.note = e.target.value; saved({ note: cur.note }); } }, cur.note || '');
+  const note = h('textarea', { rows: 3, maxlength: 1000, placeholder: 'How it felt, weather, fatigue…', 'aria-label': 'Note about this outing', oninput: (e) => { cur.note = e.target.value; saved({ note: cur.note }); } }, cur.note || '');
   return h('section', { class: 'card journal' },
-    h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' }, h('h2', { style: 'margin:0' }, 'Mon ressenti'), status),
-    h('p', { class: 'card-sub', style: 'margin:4px 0 12px' }, 'Visible seulement ici : Stride croise ton ressenti avec ta fraîcheur dans Analyses.'),
-    h('div', { class: 'feel-row', role: 'group', 'aria-label': 'Ressenti de la sortie' }, buttons),
+    h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' }, h('h2', { style: 'margin:0' }, 'How I felt'), status),
+    h('p', { class: 'card-sub', style: 'margin:4px 0 12px' }, 'Only visible here: Stride compares your feeling with your form in Insights.'),
+    h('div', { class: 'feel-row', role: 'group', 'aria-label': 'How the outing felt' }, buttons),
     note);
 }

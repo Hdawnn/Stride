@@ -10,15 +10,15 @@ import { fmtDate, fold, h, icon, put } from '../util.js';
 const PAGE = 50;
 const q = { text: '', type: '', period: pref('actPeriod', 'all'), sort: pref('actSort', 'date'), dir: pref('actDir', 'desc') };
 
-const PERIODS = [['all', 'Toute la période'], ['30', '30 derniers jours'], ['90', '90 derniers jours'], ['365', '12 derniers mois'], ['y0', 'Cette année'], ['y1', 'Année dernière']];
+const PERIODS = [['all', 'All time'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['365', 'Last 12 months'], ['y0', 'This year'], ['y1', 'Last year']];
 const SORTS = {
   date: ['Date', (a) => a.ts],
   dist: ['Distance', (a) => a.dist],
-  time: ['Durée', (a) => a.moving],
-  speed: ['Allure / vitesse', (a) => a.speed],
-  elev: ['Dénivelé', (a) => a.elev],
-  hr: ['FC moyenne', (a) => a.hr],
-  load: ['Charge', (a) => a.load || 0],
+  time: ['Duration', (a) => a.moving],
+  speed: ['Pace / speed', (a) => a.speed],
+  elev: ['Elevation', (a) => a.elev],
+  hr: ['Average HR', (a) => a.hr],
+  load: ['Load', (a) => a.load || 0],
 };
 
 function bounds() {
@@ -71,7 +71,7 @@ export function activities(root) {
   };
   const paintDir = () => {
     if (!dirBtn) return;
-    const t = q.dir === 'desc' ? 'Tri décroissant (cliquer pour inverser)' : 'Tri croissant (cliquer pour inverser)';
+    const t = q.dir === 'desc' ? 'Sorted descending (click to reverse)' : 'Sorted ascending (click to reverse)';
     dirBtn.innerHTML = icon(q.dir === 'desc' ? 'down' : 'up', 16);
     dirBtn.title = t;
     dirBtn.setAttribute('aria-label', t);
@@ -80,11 +80,11 @@ export function activities(root) {
   const render = (limit = PAGE, focusAt = -1) => {
     const rows = filtered();
     const tot = rows.reduce((s, a) => ({ d: s.d + a.dist, t: s.t + a.moving, e: s.e + a.elev }), { d: 0, t: 0, e: 0 });
-    summary.replaceChildren(h('span', null, h('b', null, rows.length), ` activité${rows.length > 1 ? 's' : ''}`), h('span', null, h('b', null, F.dist(tot.d, 0))), h('span', null, h('b', null, F.hm(tot.t))), h('span', null, h('b', null, F.elev(tot.e)), ' de dénivelé'));
+    summary.replaceChildren(h('span', null, h('b', null, rows.length), ` activit${rows.length > 1 ? 'ies' : 'y'}`), h('span', null, h('b', null, F.dist(tot.d, 0))), h('span', null, h('b', null, F.hm(tot.t))), h('span', null, h('b', null, F.elev(tot.e)), ' elevation gain'));
     if (!rows.length) {
-      return list.replaceChildren(h('div', { class: 'empty' }, h('p', null, 'Aucune activité ne correspond à ces filtres.'), h('p', { style: 'margin-top:12px' }, h('button', { class: 'btn sm', type: 'button', onclick: reset }, 'Réinitialiser les filtres'))));
+      return list.replaceChildren(h('div', { class: 'empty' }, h('p', null, 'No activity matches these filters.'), h('p', { style: 'margin-top:12px' }, h('button', { class: 'btn sm', type: 'button', onclick: reset }, 'Reset filters'))));
     }
-    const more = rows.length <= limit ? null : h('div', { class: 'more' }, h('button', { class: 'btn', onclick: () => render(limit + PAGE, limit) }, `Afficher plus (${rows.length - limit})`));
+    const more = rows.length <= limit ? null : h('div', { class: 'more' }, h('button', { class: 'btn', onclick: () => render(limit + PAGE, limit) }, `Show more (${rows.length - limit})`));
     // Petit écran : liste à vignettes plutôt qu'un tableau trop large.
     // après « Afficher plus », le focus passe à la première ligne ajoutée (sinon il se perd avec le bouton remplacé)
     const paint = (...kids) => {
@@ -93,12 +93,12 @@ export function activities(root) {
     };
     if (narrow.matches) return paint(h('div', null, rows.slice(0, limit).map(activityItem)), more);
     const showHr = rows.some((a) => a.hr);
-    const th = (label, key, cls) => h('th', { class: `sortable ${cls || ''}`, tabindex: '0', 'aria-sort': q.sort === key ? (q.dir === 'desc' ? 'descending' : 'ascending') : null, title: `Trier par ${label.toLowerCase()}`, onclick: () => sortBy(key), onkeydown: (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), sortBy(key)) }, label);
+    const th = (label, key, cls) => h('th', { class: `sortable ${cls || ''}`, tabindex: '0', 'aria-sort': q.sort === key ? (q.dir === 'desc' ? 'descending' : 'ascending') : null, title: `Sort by ${label.toLowerCase()}`, onclick: () => sortBy(key), onkeydown: (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), sortBy(key)) }, label);
     const table = h('table', { class: 'acts' },
-      h('thead', null, h('tr', null, th('Activité', 'date'), th('Distance', 'dist'), th('Durée', 'time'), th('Allure / vitesse', 'speed'), th('Dénivelé', 'elev', 'hide-s'), showHr && th('FC moy.', 'hr', 'hide-s'), th('Charge', 'load', 'hide-s'))),
+      h('thead', null, h('tr', null, th('Activity', 'date'), th('Distance', 'dist'), th('Duration', 'time'), th('Pace / speed', 'speed'), th('Elevation', 'elev', 'hide-s'), showHr && th('Avg HR', 'hr', 'hide-s'), th('Load', 'load', 'hide-s'))),
       h('tbody', null, rows.slice(0, limit).map((a) =>
         h('tr', { tabindex: 0, onclick: () => (location.hash = `#/activite/${a.id}`), onkeydown: (e) => e.key === 'Enter' && (location.hash = `#/activite/${a.id}`) },
-          h('td', null, h('div', { style: 'display:flex;align-items:center;gap:12px;min-width:0' }, h('span', { class: 'thumb' }, dot(a.sport)), h('div', { class: 'name' }, h('b', null, highlight(a.name), a.race && h('span', { class: 'pill good', style: 'margin-left:8px' }, 'Course'), feelBadge(a.id)), h('span', null, `${fmtDate(a.ts, 'med')} · ${typeLabel(a.type)}`)))),
+          h('td', null, h('div', { style: 'display:flex;align-items:center;gap:12px;min-width:0' }, h('span', { class: 'thumb' }, dot(a.sport)), h('div', { class: 'name' }, h('b', null, highlight(a.name), a.race && h('span', { class: 'pill good', style: 'margin-left:8px' }, 'Race'), feelBadge(a.id)), h('span', null, `${fmtDate(a.ts, 'med')} · ${typeLabel(a.type)}`)))),
           h('td', null, a.dist ? F.dist(a.dist, 2) : '—'),
           h('td', null, F.clock(a.moving)),
           h('td', null, a.dist ? F.speed(a.speed, a.sport) : '—'),
@@ -118,10 +118,10 @@ export function activities(root) {
     const el = h('select', { 'aria-label': label, onchange: (e) => { onChange(e.target.value); render(); } }, opts.map(([v, l]) => h('option', { value: v, selected: v === value }, l)));
     return el;
   };
-  const search = h('input', { type: 'search', placeholder: 'Rechercher une activité…', value: q.text, 'aria-label': 'Rechercher une activité', oninput: (e) => { q.text = e.target.value; render(); } });
-  const typeSel = sel([['', 'Tous les types'], ...(acts.some((a) => a.race) ? [['__race', 'Compétitions']] : []), ...types.map((t) => [t, TYPE_LABELS[t] || t])], q.type, (v) => (q.type = v), 'Type');
-  const periodSel = sel(PERIODS, q.period, (v) => { q.period = v; setPref('actPeriod', v); }, 'Période');
-  selSort = sel(Object.entries(SORTS).map(([k, v]) => [k, v[0]]), q.sort, (v) => { q.sort = v; setPref('actSort', v); }, 'Trier par');
+  const search = h('input', { type: 'search', placeholder: 'Search an activity…', value: q.text, 'aria-label': 'Search an activity', oninput: (e) => { q.text = e.target.value; render(); } });
+  const typeSel = sel([['', 'All types'], ...(acts.some((a) => a.race) ? [['__race', 'Races']] : []), ...types.map((t) => [t, TYPE_LABELS[t] || t])], q.type, (v) => (q.type = v), 'Type');
+  const periodSel = sel(PERIODS, q.period, (v) => { q.period = v; setPref('actPeriod', v); }, 'Period');
+  selSort = sel(Object.entries(SORTS).map(([k, v]) => [k, v[0]]), q.sort, (v) => { q.sort = v; setPref('actSort', v); }, 'Sort by');
   dirBtn = h('button', { type: 'button', class: 'icon-btn', onclick: () => { q.dir = q.dir === 'desc' ? 'asc' : 'desc'; setPref('actDir', q.dir); paintDir(); render(); } });
   paintDir();
   const reset = () => {
@@ -140,7 +140,7 @@ export function activities(root) {
       h('div', { class: 'toolbar', style: 'margin-bottom:14px' },
         h('div', { class: 'grow', html: icon('search', 16) }, search),
         typeSel, periodSel, selSort, dirBtn,
-        h('button', { class: 'btn', type: 'button', title: 'Exporter la sélection en CSV', onclick: () => exportCsv(filtered(), 'stride-selection.csv'), html: `${icon('download', 16)}<span>Exporter</span>` })),
+        h('button', { class: 'btn', type: 'button', title: 'Export selection as CSV', onclick: () => exportCsv(filtered(), 'stride-selection.csv'), html: `${icon('download', 16)}<span>Exporter</span>` })),
       summary,
       list
     )

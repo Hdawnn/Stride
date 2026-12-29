@@ -118,11 +118,11 @@ const localIso = (ms) => {
 // Lignes du CSV → activités normalisées. Lève une erreur claire si les colonnes essentielles sont introuvables.
 export function activitiesFromCsv(text) {
   const rows = parseCsv(text);
-  if (rows.length < 2) throw new Error('Le fichier ne contient aucune activité.');
+  if (rows.length < 2) throw new Error('The file contains no activity.');
   const [header, ...body] = rows;
   const col = resolveColumns(header);
   const missing = ['date', 'type'].filter((k) => !col[k].length);
-  if (missing.length) throw new Error(`Colonnes introuvables (${missing.join(', ')}). Intitulés lus : ${header.slice(0, 12).join(' | ')}…`);
+  if (missing.length) throw new Error(`Missing columns (${missing.join(', ')}). Headers found: ${header.slice(0, 12).join(' | ')}…`);
   const last = (r, k) => (col[k].length ? r[col[k][col[k].length - 1]] : undefined);
   const out = [];
   const seen = new Set();
@@ -144,7 +144,7 @@ export function activitiesFromCsv(text) {
     const hr = num(last(r, 'avgHr'));
     out.push(normalize({
       id,
-      name: (col.name.length && r[col.name[0]]) || 'Sans titre',
+      name: (col.name.length && r[col.name[0]]) || 'Untitled',
       sport_type: type,
       start_date_local: localIso(utc),
       distance: dist,
@@ -162,7 +162,7 @@ export function activitiesFromCsv(text) {
       kudos_count: 0,
     }));
   }
-  if (!out.length) throw new Error('Aucune activité lisible dans ce fichier (dates non reconnues).');
+  if (!out.length) throw new Error('No readable activity in this file (dates not recognised).');
   return out;
 }
 
@@ -171,6 +171,6 @@ export async function readArchive(file) {
   if (/\.csv$/i.test(file.name)) return activitiesFromCsv(await file.text());
   const entries = await readZip(file);
   const e = entries.find((x) => /(^|\/)activities\.csv$/i.test(x.name));
-  if (!e) throw new Error('activities.csv est introuvable dans cette archive : choisis le ZIP envoyé par Strava.');
+  if (!e) throw new Error('activities.csv was not found in this archive: pick the ZIP sent by Strava.');
   return activitiesFromCsv(new TextDecoder().decode(await e.read()));
 }

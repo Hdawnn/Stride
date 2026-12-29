@@ -8,7 +8,7 @@ export function normalize(a) {
   const ll = Array.isArray(a.start_latlng) && a.start_latlng.length === 2 ? a.start_latlng : null;
   return {
     id: a.id,
-    name: a.name || 'Sans titre',
+    name: a.name || 'Untitled',
     type,
     sport,
     ts: Date.parse(local),
@@ -91,28 +91,28 @@ export function formAdvice(tsb, acwr, daysOff) {
   let tone = 'ok', title, text;
   if (tsb < -30) {
     tone = 'bad';
-    title = 'Fatigue élevée';
-    text = 'Priorité à la récupération : repos ou 30 à 40 min très faciles. Évite toute séance intense dans les 48 h.';
+    title = 'High fatigue';
+    text = 'Put recovery first: rest, or 30 to 40 very easy minutes. Avoid any hard session for 48 h.';
   } else if (tsb < -10) {
     tone = 'good';
-    title = 'Charge productive';
-    text = 'Tu accumules de la forme. Séance facile à modérée ; n’enchaîne pas deux séances dures.';
+    title = 'Productive load';
+    text = 'You are building fitness. Easy to moderate session; do not stack two hard sessions.';
   } else if (tsb < 5) {
     tone = 'good';
-    title = 'Équilibre';
-    text = 'Bon moment pour une séance de qualité (seuil, fractionné, sortie longue).';
+    title = 'Balanced';
+    text = 'Good time for a quality session (threshold, intervals, long run).';
   } else if (tsb < 20) {
     tone = 'good';
-    title = 'Frais et disponible';
-    text = 'Fenêtre idéale pour une séance clé ou une compétition.';
+    title = 'Fresh and ready';
+    text = 'Ideal window for a key session or a race.';
   } else {
     tone = 'warn';
-    title = 'Très frais';
-    text = 'Tu perds de la forme faute de charge. Reprends du volume progressivement.';
+    title = 'Very fresh';
+    text = 'You are losing fitness for lack of load. Build volume back gradually.';
   }
   const flags = [];
-  if (acwr > 1.5) flags.push('Ratio charge aiguë/chronique élevé (> 1,5) : hausse brutale, risque de blessure accru.');
-  if (daysOff >= 4) flags.push(`${daysOff} jours sans activité.`);
+  if (acwr > 1.5) flags.push('High acute/chronic load ratio (> 1.5): sudden jump, higher injury risk.');
+  if (daysOff >= 4) flags.push(`${daysOff} days without activity.`);
   return { tone, title, text, flags };
 }
 
@@ -186,7 +186,7 @@ export function streaks(acts, now = new Date()) {
 export const RUN_WINDOWS = [
   { label: '5 km', target: 5000, min: 4800, max: 6000 },
   { label: '10 km', target: 10000, min: 9700, max: 11500 },
-  { label: 'Semi-marathon', target: 21097.5, min: 20500, max: 23000 },
+  { label: 'Half marathon', target: 21097.5, min: 20500, max: 23000 },
   { label: 'Marathon', target: 42195, min: 41000, max: 45000 },
 ];
 
@@ -232,10 +232,10 @@ export function records(acts, sport) {
 // ---------- Analyses ----------
 export function intensityBins(acts, hrMax) {
   const bins = [
-    { label: 'Facile', hint: '< 70 % FCmax', sec: 0, color: '#10b0a0' },
-    { label: 'Modéré', hint: '70–80 %', sec: 0, color: '#7c9a2d' },
-    { label: 'Soutenu', hint: '80–90 %', sec: 0, color: '#f2a516' },
-    { label: 'Intense', hint: '> 90 %', sec: 0, color: '#e5484d' },
+    { label: 'Easy', hint: '< 70 % max HR', sec: 0, color: '#10b0a0' },
+    { label: 'Moderate', hint: '70–80 %', sec: 0, color: '#7c9a2d' },
+    { label: 'Hard', hint: '80–90 %', sec: 0, color: '#f2a516' },
+    { label: 'Very hard', hint: '> 90 %', sec: 0, color: '#e5484d' },
   ];
   for (const a of acts) {
     if (!a.hr) continue;

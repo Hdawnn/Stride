@@ -7,7 +7,7 @@ import { addDays, startOfDay, startOfWeek } from './util.js';
 export const RACE_TYPES = [
   { k: '5k', label: '5 km', d: 5000, peak: 55, long: 14, taper: 1 },
   { k: '10k', label: '10 km', d: 10000, peak: 70, long: 20, taper: 1 },
-  { k: 'half', label: 'Semi-marathon', d: 21097.5, peak: 90, long: 26, taper: 2 },
+  { k: 'half', label: 'Half marathon', d: 21097.5, peak: 90, long: 26, taper: 2 },
   { k: 'marathon', label: 'Marathon', d: 42195, peak: 110, long: 34, taper: 3 },
 ];
 
@@ -17,17 +17,17 @@ const MAX_WEEKS = 24;
 
 function keySession(type, phase, i, p, racePace) {
   const pick = (a) => a[i % a.length];
-  const sp = (x) => (x ? `${F.speed(x, 'run', false)} /${F.distUnit()}` : 'effort soutenu');
-  const thr = p ? sp(p.threshold.fast) : 'effort soutenu';
-  const itv = p ? sp(p.interval.fast) : 'effort dur';
-  const mar = p ? sp(p.marathon.fast) : 'allure modérée';
+  const sp = (x) => (x ? `${F.speed(x, 'run', false)} /${F.distUnit()}` : 'strong effort');
+  const thr = p ? sp(p.threshold.fast) : 'strong effort';
+  const itv = p ? sp(p.interval.fast) : 'hard effort';
+  const mar = p ? sp(p.marathon.fast) : 'moderate pace';
   const rp = sp(racePace);
   const long = type.k === 'marathon' || type.k === 'half';
-  if (phase === 'Base') return pick(long ? [`Fartlek : 10 × 1 min vif / 1 min facile`, `Tempo : 20 min à ${thr}`] : ['Fartlek : 8 × 1 min vif / 1 min facile', 'Côtes : 6 × 45 s en montée, descente en trottinant']);
-  if (phase === 'Développement') return pick(type.k === 'marathon' ? [`Seuil : 4 × 8 min à ${thr} (récup 2 min)`, `Sortie longue progressive : terminer à ${mar}`] : type.k === 'half' ? [`Seuil : 3 × 10 min à ${thr} (récup 2 min)`, `Intervalles : 5 × 4 min à ${itv} (récup 2 min)`] : [`Seuil : 3 × 8 min à ${thr} (récup 2 min)`, `Intervalles : 5 × 3 min à ${itv} (récup 2 min)`]);
-  if (phase === 'Spécifique') return pick(type.k === 'marathon' ? [`Sortie longue dont 14 km à ${rp}`, `3 × 5 km à ${rp} (récup 1 km facile)`] : type.k === 'half' ? [`Allure semi : 2 × 20 min à ${rp} (récup 3 min)`, `Sortie longue dont 8 km à ${rp}`] : type.k === '10k' ? [`Allure 10 km : 4 × 2 000 m à ${rp} (récup 2 min)`, `Intervalles : 6 × 800 m à ${itv} (récup 400 m)`] : [`Allure 5 km : 5 × 1 000 m à ${rp} (récup 2 min)`, `Intervalles : 6 × 600 m à ${itv} (récup 400 m)`]);
-  if (phase === 'Affûtage') return pick([`Rappel d’allure : 3 × 2 km à ${rp}`, 'Footing facile + 5 lignes droites de 80 m']);
-  return 'Footing 20 min + 4 lignes droites, repos la veille de la course';
+  if (phase === 'Base') return pick(long ? [`Fartlek: 10 × 1 min fast / 1 min easy`, `Tempo: 20 min at ${thr}`] : ['Fartlek: 8 × 1 min fast / 1 min easy', 'Hills: 6 × 45 s uphill, jog down']);
+  if (phase === 'Build') return pick(type.k === 'marathon' ? [`Threshold: 4 × 8 min at ${thr} (2 min recovery)`, `Progressive long run: finish at ${mar}`] : type.k === 'half' ? [`Threshold: 3 × 10 min at ${thr} (2 min recovery)`, `Intervals: 5 × 4 min at ${itv} (2 min recovery)`] : [`Threshold: 3 × 8 min at ${thr} (2 min recovery)`, `Intervals: 5 × 3 min at ${itv} (2 min recovery)`]);
+  if (phase === 'Specific') return pick(type.k === 'marathon' ? [`Long run including 14 km at ${rp}`, `3 × 5 km at ${rp} (1 km easy recovery)`] : type.k === 'half' ? [`Half pace: 2 × 20 min at ${rp} (3 min recovery)`, `Long run including 8 km at ${rp}`] : type.k === '10k' ? [`10 km pace: 4 × 2,000 m at ${rp} (2 min recovery)`, `Intervals: 6 × 800 m at ${itv} (400 m recovery)`] : [`5 km pace: 5 × 1,000 m at ${rp} (2 min recovery)`, `Intervals: 6 × 600 m at ${itv} (400 m recovery)`]);
+  if (phase === 'Taper') return pick([`Pace reminder: 3 × 2 km at ${rp}`, 'Easy run + 5 × 80 m strides']);
+  return '20 min run + 4 strides, rest the day before the race';
 }
 
 export function buildPlan({ race, acts, vdot, now = new Date() }) {
@@ -66,14 +66,14 @@ export function buildPlan({ race, acts, vdot, now = new Date() }) {
     }
     if (!recovery) peak = Math.max(peak, km);
     const frac = B > 1 ? i / (B - 1) : 0;
-    const phase = frac < 0.4 ? 'Base' : frac < 0.8 ? 'Développement' : 'Spécifique';
-    weeks.push({ km, recovery, phase, long: Math.min(type.long, Math.round(km * (recovery ? 0.28 : 0.32))), key: recovery ? 'Semaine allégée : tout en endurance facile' : keySession(type, phase, i, paces, racePace) });
+    const phase = frac < 0.4 ? 'Base' : frac < 0.8 ? 'Build' : 'Specific';
+    weeks.push({ km, recovery, phase, long: Math.min(type.long, Math.round(km * (recovery ? 0.28 : 0.32))), key: recovery ? 'Lighter week: all easy endurance' : keySession(type, phase, i, paces, racePace) });
   }
   const fr = TAPER[T] || [];
   for (let j = 0; j < T; j++) {
     const last = j === T - 1;
     const km = Math.round(peak * fr[j]);
-    weeks.push({ km, recovery: false, phase: last ? 'Semaine de course' : 'Affûtage', race: last, long: Math.round(km * 0.3), key: keySession(type, last ? 'Course' : 'Affûtage', j, paces, racePace) });
+    weeks.push({ km, recovery: false, phase: last ? 'Race week' : 'Taper', race: last, long: Math.round(km * 0.3), key: keySession(type, last ? 'Race' : 'Taper', j, paces, racePace) });
   }
   const first = addDays(raceMon, -7 * (weeks.length - 1));
   weeks.forEach((w, i) => (w.start = addDays(first, 7 * i)));
@@ -87,11 +87,11 @@ export function assessGoal(race, vdot, buildWeeks) {
   if (!vdot) return { need, current: null };
   const expected = Math.min(3, (0.5 * Math.max(0, buildWeeks)) / 4);
   const gap = need - vdot.v;
-  const verdict = gap <= 0.3 ? ['good', 'À ta portée'] : gap <= expected ? ['good', 'Réaliste'] : gap <= expected + 1.5 ? ['warn', 'Ambitieux'] : ['bad', 'Très ambitieux'];
+  const verdict = gap <= 0.3 ? ['good', 'Within reach'] : gap <= expected ? ['good', 'Realistic'] : gap <= expected + 1.5 ? ['warn', 'Ambitious'] : ['bad', 'Very ambitious'];
   return { need, current: vdot.v, gap, expected, verdict, realistic: timeForVdot(vdot.v + expected, race.distance) };
 }
 
-const DAY_NAMES = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 // Répartition suggérée d'une semaine du plan sur les jours où tu cours d'habitude (8 dernières semaines) :
 // sortie longue en fin de semaine, séance clé à distance de la sortie longue, footings pour le reste.

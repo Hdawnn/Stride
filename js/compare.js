@@ -24,13 +24,13 @@ export function presets(now = new Date()) {
   const day = startOfDay(now);
   const tomorrow = addDays(day, 1);
   const mondayThis = startOfWeek(now);
-  const lbl = (d) => new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(d);
+  const lbl = (d) => new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(d);
   return [
-    ['week', 'Cette semaine vs la précédente', { from: mondayThis, to: tomorrow, label: 'Cette semaine' }, { from: addDays(mondayThis, -7), to: addDays(mondayThis, -7 + Math.round((tomorrow - mondayThis) / 864e5)), label: 'Semaine précédente (même durée)' }],
-    ['month', 'Ce mois vs le mois précédent', { ...month(y, m), to: tomorrow, label: lbl(new Date(y, m, 1)) }, { from: new Date(y, m - 1, 1), to: new Date(y, m - 1, Math.min(day.getDate(), new Date(y, m, 0).getDate()) + 1), label: `${lbl(new Date(y, m - 1, 1))} (même durée)` }],
-    ['monthly', 'Ce mois vs le même mois l’an dernier', { ...month(y, m), to: tomorrow, label: lbl(new Date(y, m, 1)) }, { from: new Date(y - 1, m, 1), to: new Date(y - 1, m, day.getDate() + 1), label: `${lbl(new Date(y - 1, m, 1))} (même durée)` }],
-    ['d30', '30 derniers jours vs les 30 précédents', { from: addDays(day, -29), to: tomorrow, label: '30 derniers jours' }, { from: addDays(day, -59), to: addDays(day, -29), label: '30 jours précédents' }],
-    ['year', 'Cette année vs l’an dernier (même période)', { from: new Date(y, 0, 1), to: tomorrow, label: String(y) }, { from: new Date(y - 1, 0, 1), to: new Date(y - 1, m, day.getDate() + 1), label: `${y - 1} (même période)` }],
+    ['week', 'This week vs previous', { from: mondayThis, to: tomorrow, label: 'This week' }, { from: addDays(mondayThis, -7), to: addDays(mondayThis, -7 + Math.round((tomorrow - mondayThis) / 864e5)), label: 'Previous week (same length)' }],
+    ['month', 'This month vs previous month', { ...month(y, m), to: tomorrow, label: lbl(new Date(y, m, 1)) }, { from: new Date(y, m - 1, 1), to: new Date(y, m - 1, Math.min(day.getDate(), new Date(y, m, 0).getDate()) + 1), label: `${lbl(new Date(y, m - 1, 1))} (same length)` }],
+    ['monthly', 'This month vs same month last year', { ...month(y, m), to: tomorrow, label: lbl(new Date(y, m, 1)) }, { from: new Date(y - 1, m, 1), to: new Date(y - 1, m, day.getDate() + 1), label: `${lbl(new Date(y - 1, m, 1))} (same length)` }],
+    ['d30', 'Last 30 days vs previous 30', { from: addDays(day, -29), to: tomorrow, label: 'Last 30 days' }, { from: addDays(day, -59), to: addDays(day, -29), label: 'Previous 30 days' }],
+    ['year', 'This year vs last year (same period)', { from: new Date(y, 0, 1), to: tomorrow, label: String(y) }, { from: new Date(y - 1, 0, 1), to: new Date(y - 1, m, day.getDate() + 1), label: `${y - 1} (same period)` }],
   ];
 }
 
@@ -47,11 +47,11 @@ export function cumulative(acts, from, to) {
 export function compareActivities(a, b) {
   const rows = [
     ['Distance', a.dist, b.dist, 'dist', 0],
-    ['Durée', a.moving, b.moving, 'time', 0],
-    ['Vitesse moyenne', a.speed, b.speed, 'speed', 1],
-    ['Dénivelé', a.elev, b.elev, 'elev', 0],
-    ['FC moyenne', a.hr, b.hr, 'hr', -1],
-    ['Charge estimée', a.load || 0, b.load || 0, 'load', 0],
+    ['Duration', a.moving, b.moving, 'time', 0],
+    ['Average speed', a.speed, b.speed, 'speed', 1],
+    ['Elevation', a.elev, b.elev, 'elev', 0],
+    ['Average HR', a.hr, b.hr, 'hr', -1],
+    ['Estimated load', a.load || 0, b.load || 0, 'load', 0],
     ['Cadence', a.cadence, b.cadence, 'cad', 0],
   ];
   return rows.map(([label, x, y, key, dir]) => ({ label, key, a: x, b: y, better: dir && x > 0 && y > 0 && Math.abs(x - y) / Math.max(x, y) > 0.01 ? ((x > y) === (dir > 0) ? 'a' : 'b') : null }));

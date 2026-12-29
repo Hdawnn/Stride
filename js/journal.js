@@ -3,7 +3,7 @@ import { dayKey } from './util.js';
 import * as store from './store.js';
 import { state } from './state.js';
 
-export const FEELS = [[1, '😫', 'Épuisé'], [2, '😕', 'Difficile'], [3, '😐', 'Correct'], [4, '🙂', 'Bien'], [5, '😄', 'Excellent']];
+export const FEELS = [[1, '😫', 'Exhausted'], [2, '😕', 'Tough'], [3, '😐', 'Okay'], [4, '🙂', 'Good'], [5, '😄', 'Great']];
 export const feelLabel = (v) => (FEELS.find(([k]) => k === v) || [])[2] || '';
 
 export async function loadJournal() {
@@ -25,10 +25,10 @@ export function setEntry(id, patch) {
 
 // Ressenti moyen selon la fraîcheur (TSB) du jour de la sortie.
 export const FORM_BUCKETS = [
-  { label: 'Très fatigué', hint: 'TSB < −20', max: -20 },
-  { label: 'Fatigué', hint: '−20 à −5', max: -5 },
-  { label: 'Équilibré', hint: '−5 à +10', max: 10 },
-  { label: 'Frais', hint: '> +10', max: Infinity },
+  { label: 'Very tired', hint: 'TSB < −20', max: -20 },
+  { label: 'Tired', hint: '−20 to −5', max: -5 },
+  { label: 'Balanced', hint: '−5 to +10', max: 10 },
+  { label: 'Fresh', hint: '> +10', max: Infinity },
 ];
 
 export function feelByForm(journal, acts, series) {

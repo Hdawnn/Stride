@@ -21,42 +21,42 @@ export function raceSection() {
     const r = state.settings.race || {};
     const f = { name: r.name || '', date: r.date || '', distance: r.distance || 10000, target: r.target ? F.clock(r.target) : '' };
     const custom = h('input', { type: 'number', min: 1, max: 200, step: 0.1, value: RACE_TYPES.some((t) => t.d === f.distance) ? '' : f.distance / 1000, placeholder: 'km', style: 'width:90px' });
-    const sel = h('select', { 'aria-label': 'Distance' }, [...RACE_TYPES.map((t) => h('option', { value: t.d, selected: t.d === f.distance }, t.label)), h('option', { value: 'custom', selected: !RACE_TYPES.some((t) => t.d === f.distance) }, 'Autre distance…')]);
-    const date = h('input', { type: 'date', value: f.date, min: dayKey(new Date()), 'aria-label': 'Date de la course' });
-    const name = h('input', { type: 'text', value: f.name, placeholder: 'Ex. Semi de Paris', maxlength: 60, 'aria-label': 'Nom de la course' });
-    const target = h('input', { type: 'text', value: f.target, placeholder: 'h:mm:ss (facultatif)', inputmode: 'numeric', 'aria-label': 'Temps visé' });
+    const sel = h('select', { 'aria-label': 'Distance' }, [...RACE_TYPES.map((t) => h('option', { value: t.d, selected: t.d === f.distance }, t.label)), h('option', { value: 'custom', selected: !RACE_TYPES.some((t) => t.d === f.distance) }, 'Other distance…')]);
+    const date = h('input', { type: 'date', value: f.date, min: dayKey(new Date()), 'aria-label': 'Race date' });
+    const name = h('input', { type: 'text', value: f.name, placeholder: 'E.g. Paris Half', maxlength: 60, 'aria-label': 'Race name' });
+    const target = h('input', { type: 'text', value: f.target, placeholder: 'h:mm:ss (optional)', inputmode: 'numeric', 'aria-label': 'Target time' });
     const err = h('p', { class: 'muted', style: 'color:var(--bad-text);font-size:13px;min-height:18px' });
     const toggle = () => (custom.style.display = sel.value === 'custom' ? '' : 'none');
     sel.addEventListener('change', toggle);
     toggle();
-    return card('Objectif course', 'Renseigne ta prochaine course : Stride calcule le réalisme de ton objectif et un plan semaine par semaine.',
+    return card('Race goal', 'Enter your next race: Stride assesses how realistic your goal is and builds a week-by-week plan.',
       h('div', { class: 'grid cols-2' },
-        h('label', { class: 'field' }, 'Nom', name),
+        h('label', { class: 'field' }, 'Name', name),
         h('label', { class: 'field' }, 'Date', date),
         h('label', { class: 'field' }, 'Distance', h('div', { class: 'toolbar' }, sel, custom)),
-        h('label', { class: 'field' }, 'Temps visé', target)),
+        h('label', { class: 'field' }, 'Target time', target)),
       err,
       h('div', { class: 'toolbar' },
         h('button', { class: 'btn primary', onclick: () => {
           const d = sel.value === 'custom' ? Number(custom.value) * 1000 : Number(sel.value);
           const t = target.value.trim() ? parseTime(target.value) : 0;
-          if (!date.value || new Date(`${date.value}T00:00:00`) < startOfDay(new Date())) return (err.textContent = 'Choisis une date à venir.');
-          if (!(d >= 1000)) return (err.textContent = 'Distance invalide.');
-          if (t === null) return (err.textContent = 'Temps invalide (format h:mm:ss ou mm:ss).');
-          if (t && (d / t > 8 || d / t < 1)) return (err.textContent = 'Ce temps semble irréaliste pour cette distance. Format attendu : h:mm:ss (ex. 1:30:00 pour 1 h 30).');
-          saveSettings({ race: { name: name.value.trim() || 'Ma course', date: date.value, distance: d, target: t } });
+          if (!date.value || new Date(`${date.value}T00:00:00`) < startOfDay(new Date())) return (err.textContent = 'Choose a future date.');
+          if (!(d >= 1000)) return (err.textContent = 'Invalid distance.');
+          if (t === null) return (err.textContent = 'Invalid time (format h:mm:ss or mm:ss).');
+          if (t && (d / t > 8 || d / t < 1)) return (err.textContent = 'This time looks unrealistic for this distance. Expected format: h:mm:ss (e.g. 1:30:00 for 1 h 30).');
+          saveSettings({ race: { name: name.value.trim() || 'My race', date: date.value, distance: d, target: t } });
           editing = false;
           draw();
-        } }, state.settings.race ? 'Mettre à jour le plan' : 'Créer mon plan'),
-        state.settings.race && h('button', { class: 'btn', onclick: () => { editing = false; draw(); } }, 'Annuler')));
+        } }, state.settings.race ? 'Update the plan' : 'Create my plan'),
+        state.settings.race && h('button', { class: 'btn', onclick: () => { editing = false; draw(); } }, 'Cancel')));
   };
 
   const summary = (race) => {
     const vdot = currentVdot(state.all);
     const plan = buildPlan({ race, acts: state.all, vdot });
     if (plan.past) {
-      return card(race.name, `Course du ${fmtDate(new Date(`${race.date}T00:00:00`), 'full')} terminée`,
-        h('div', { class: 'toolbar' }, h('button', { class: 'btn primary', onclick: () => { saveSettings({ race: null }); editing = true; draw(); } }, 'Nouvel objectif')));
+      return card(race.name, `Race on ${fmtDate(new Date(`${race.date}T00:00:00`), 'full')} done`,
+        h('div', { class: 'toolbar' }, h('button', { class: 'btn primary', onclick: () => { saveSettings({ race: null }); editing = true; draw(); } }, 'New goal')));
     }
     const days = Math.round((new Date(`${race.date}T00:00:00`) - startOfDay(new Date())) / 864e5);
     const goal = assessGoal(race, vdot, plan.buildWeeks);
@@ -64,24 +64,24 @@ export function raceSection() {
     const cell = (k, v, s) => h('div', { class: 'stat' }, h('div', { class: 'k' }, k), h('div', { class: 'v' }, v), s && h('div', { class: 'muted', style: 'font-size:12px' }, s));
     const head = card(race.name, `${fmtDate(new Date(`${race.date}T00:00:00`), 'full')} · ${(RACE_TYPES.find((t) => t.d === race.distance) || { label: F.dist(race.distance, 1) }).label}`,
       h('div', { class: 'stats stats-4', style: 'margin-bottom:16px' },
-        cell('Échéance', days === 0 ? 'Aujourd’hui !' : `J−${days}`, `${plan.totalWeeks} semaine${plan.totalWeeks > 1 ? 's' : ''}`),
-        race.target ? cell('Objectif', F.clock(race.target), F.speed(race.distance / race.target, 'run')) : null,
-        pred ? cell('Niveau actuel', F.clock(pred), `VDOT ${F.num(vdot.v, 1)}`) : null,
-        cell('Volume actuel', `${plan.v0} km`, `${plan.freq} séances / sem.`)),
+        cell('Countdown', days === 0 ? 'Today!' : `D−${days}`, `${plan.totalWeeks} week${plan.totalWeeks > 1 ? 's' : ''}`),
+        race.target ? cell('Goal', F.clock(race.target), F.speed(race.distance / race.target, 'run')) : null,
+        pred ? cell('Current level', F.clock(pred), `VDOT ${F.num(vdot.v, 1)}`) : null,
+        cell('Current volume', `${plan.v0} km`, `${plan.freq} sessions / wk`)),
       goal && goal.current != null && h('div', { class: `callout ${goal.verdict[0]}`, style: 'margin-bottom:14px' },
         h('b', null, goal.verdict[1]),
         h('span', { style: 'font-size:13.5px' }, goal.gap <= 0.3
-          ? 'Ton niveau actuel permet déjà d’approcher ce temps : le plan sert à le confirmer et à arriver frais.'
-          : `Il manque ${F.num(goal.gap, 1)} point${goal.gap >= 2 ? 's' : ''} de VDOT. En ${plan.buildWeeks} semaines de préparation, un gain d’environ ${F.num(goal.expected, 1)} est plausible : temps réaliste estimé ${F.clock(goal.realistic)}.`)),
-      !race.target && h('p', { class: 'muted', style: 'font-size:13.5px;margin-bottom:12px' }, pred ? `Sans temps visé, le plan s’appuie sur ton niveau actuel (${F.clock(pred)}).` : 'Renseigne un temps visé pour obtenir les allures du plan.'),
-      plan.waitWeeks > 0 && h('p', { class: 'muted', style: 'font-size:13px;margin-bottom:12px' }, `La course est dans ${plan.totalWeeks} semaines : le plan affiché couvre les ${plan.weeks.length} dernières semaines avant la course. D’ici là, garde ton volume actuel.`),
-      plan.lowVolume && h('p', { class: 'muted', style: 'font-size:13px;margin-bottom:12px' }, 'Ton volume récent est faible : le plan démarre à 12 km/semaine minimum. Si besoin, commence plus doucement.'),
+          ? 'Your current level already gets close to this time: the plan is there to confirm it and arrive fresh.'
+          : `You are short by ${F.num(goal.gap, 1)} point${goal.gap >= 2 ? 's' : ''} of VDOT. Over ${plan.buildWeeks} weeks of preparation, a gain of about ${F.num(goal.expected, 1)} is plausible: estimated realistic time ${F.clock(goal.realistic)}.`)),
+      !race.target && h('p', { class: 'muted', style: 'font-size:13.5px;margin-bottom:12px' }, pred ? `With no target time, the plan relies on your current level (${F.clock(pred)}).` : 'Enter a target time to get the plan paces.'),
+      plan.waitWeeks > 0 && h('p', { class: 'muted', style: 'font-size:13px;margin-bottom:12px' }, `The race is in ${plan.totalWeeks} weeks: the plan shown covers the ${plan.weeks.length} last weeks before the race. Until then, keep your current volume.`),
+      plan.lowVolume && h('p', { class: 'muted', style: 'font-size:13px;margin-bottom:12px' }, 'Your recent volume is low: the plan starts at 12 km/week minimum. Start gentler if needed.'),
       h('div', { class: 'toolbar' },
-        h('button', { class: 'btn', onclick: () => { editing = true; draw(); } }, 'Modifier'),
-        h('button', { class: 'btn danger', onclick: () => { const old = state.settings.race; saveSettings({ race: null }); draw(); toast('Objectif course supprimé', 9000, { label: 'Annuler', run: () => { saveSettings({ race: old }); draw(); } }); } }, 'Supprimer')));
+        h('button', { class: 'btn', onclick: () => { editing = true; draw(); } }, 'Edit'),
+        h('button', { class: 'btn danger', onclick: () => { const old = state.settings.race; saveSettings({ race: null }); draw(); toast('Race goal deleted', 9000, { label: 'Cancel', run: () => { saveSettings({ race: old }); draw(); } }); } }, 'Delete')));
 
     const now = startOfWeek(new Date()).getTime();
-    const KIND = { long: 'sortie longue', key: 'séance clé', easy: 'footing', race: 'COURSE' };
+    const KIND = { long: 'long run', key: 'key session', easy: 'easy run', race: 'RACE' };
     const schedule = (w) => distributeWeek(w, state.all, plan.freq, w.race ? plan.raceDate : null).map((d) => `${d.name} ${d.kind === 'race' ? KIND.race : `${KIND[d.kind]} ${d.km} km`}`).join(' · ');
     const rows = plan.weeks.map((w, i) => {
       const done = state.all.filter((a) => a.sport === 'run' && a.ts >= w.start && a.ts < addDays(w.start, 7).getTime()).reduce((s, a) => s + a.dist, 0) / 1000;
@@ -90,17 +90,17 @@ export function raceSection() {
       return h('div', { class: `plan-row ${cur ? 'now' : ''}` },
         h('div', { class: 'wk' }, `S${i + 1}`, h('br'), fmtDate(w.start, 'short')),
         h('div', null,
-          h('div', { class: 't' }, h('span', { class: `pill ${w.race ? 'good' : w.recovery ? 'ok' : w.phase === 'Affûtage' ? 'warn' : 'ok'}`, style: 'margin-right:8px' }, w.phase), w.key),
-          h('div', { class: 's' }, `Sortie longue ≈ ${w.long} km`),
+          h('div', { class: 't' }, h('span', { class: `pill ${w.race ? 'good' : w.recovery ? 'ok' : w.phase === 'Taper' ? 'warn' : 'ok'}`, style: 'margin-right:8px' }, w.phase), w.key),
+          h('div', { class: 's' }, `Long run ≈ ${w.long} km`),
           (cur || w.start.getTime() === now + 7 * 864e5) && h('div', { class: 's', style: 'margin-top:4px;color:var(--text)' }, schedule(w))),
         h('div', { class: 'r' },
           past || cur ? [`${F.num(done, 0)} / ${w.km} km`, past && ok ? h('span', { style: 'color:var(--good-text);margin-left:4px', html: icon('check', 13) }) : ''] : `${w.km} km`,
           h('div', { style: 'margin-top:5px' }, progress(Math.min(1, done / w.km))))
       );
     });
-    const planCard = card('Plan semaine par semaine', `Volume en course à pied, progression prudente (+7 % par semaine au plus), semaine allégée toutes les 4 semaines, affûtage de ${plan.taperWeeks} semaine${plan.taperWeeks > 1 ? 's' : ''}`,
+    const planCard = card('Week-by-week plan', `Running volume, cautious build (+7 % per week at most), lighter week every 4 weeks, taper of ${plan.taperWeeks} week${plan.taperWeeks > 1 ? 's' : ''}`,
       rows,
-      h('p', { class: 'muted', style: 'font-size:12.5px;margin-top:12px' }, 'Plan indicatif généré d’après ton volume des 4 dernières semaines et ton VDOT : adapte-le à ton ressenti, à ton emploi du temps et à tes blessures éventuelles. En cas de douleur persistante, consulte un professionnel de santé.'));
+      h('p', { class: 'muted', style: 'font-size:12.5px;margin-top:12px' }, 'Indicative plan generated from your volume over the last 4 weeks and your VDOT: adapt it to how you feel, your schedule and any injury. If pain persists, see a health professional.'));
     return [head, planCard];
   };
 

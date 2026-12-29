@@ -28,7 +28,7 @@ test('plan semi-marathon : durée, progression prudente, affûtage', () => {
   assert.ok(plan.weeks.length >= 11 && plan.weeks.length <= 12);
   assert.equal(plan.weeks.at(-1).race, true);
   assert.equal(plan.taperWeeks, 2);
-  const build = plan.weeks.filter((w) => !w.recovery && w.phase !== 'Affûtage' && !w.race);
+  const build = plan.weeks.filter((w) => !w.recovery && w.phase !== 'Taper' && !w.race);
   for (let i = 1; i < build.length; i++) assert.ok(build[i].km <= Math.ceil(build[i - 1].km * 1.07 + 1), `${build[i - 1].km} -> ${build[i].km}`);
   assert.ok(Math.max(...km) <= RACE_TYPES.find((t) => t.k === 'half').peak);
   assert.ok(km.at(-1) < km.at(-3));
@@ -57,11 +57,11 @@ test('séance conseillée', () => {
   assert.equal(none, null);
   const rested = withLoad(runs(10, 8000).map((a, i) => ({ ...a, ts: a.ts - 2 * 864e5 * 0 })));
   const s = nextSession(rested, { v: 48 }, new Date());
-  assert.ok(['Séance de qualité', 'Endurance', 'Endurance facile', 'Sortie longue', 'Reprise en endurance'].includes(s.title), s.title);
+  assert.ok(['Quality session', 'Endurance', 'Easy endurance', 'Long run', 'Back to endurance'].includes(s.title), s.title);
   assert.ok(s.why.length >= 2);
   const tired = withLoad(Array.from({ length: 12 }, (_, i) => act({ start_date_local: daysAgo(i % 6), moving_time: 5400, distance: 16000, average_speed: 3, average_heartrate: 168 })));
   const t = nextSession(tired, { v: 48 }, new Date());
-  assert.ok(['Récupération', 'Endurance facile'].includes(t.title), t.title);
+  assert.ok(['Recovery', 'Easy endurance'].includes(t.title), t.title);
 });
 
 import { currentPlanWeek, distributeWeek } from '../../js/plan.js';
@@ -85,12 +85,12 @@ test('répartition de la semaine : sortie longue en fin de semaine, séance clé
 test('séance conseillée : suit la semaine du plan', () => {
   const now = new Date();
   const base = withLoad(Array.from({ length: 10 }, (_, i) => act({ start_date_local: daysAgo(10 + i * 2), distance: 8000, moving_time: 2800, average_speed: 8000 / 2800, average_heartrate: 140 })));
-  const week = { km: 40, long: 14, recovery: false, race: false, phase: 'Développement', key: 'Seuil : 3 × 10 min à 4:00 /km' };
+  const week = { km: 40, long: 14, recovery: false, race: false, phase: 'Build', key: 'Seuil : 3 × 10 min à 4:00 /km' };
   const s = nextSession(base, { v: 50 }, now, week);
-  assert.ok(['Séance clé du plan', 'Sortie longue du plan', 'Reprise en endurance'].includes(s.title), s.title);
-  if (s.title === 'Séance clé du plan') assert.match(s.detail, /Seuil/);
+  assert.ok(['Key session of the plan', 'Planned long run', 'Back to endurance'].includes(s.title), s.title);
+  if (s.title === 'Key session of the plan') assert.match(s.detail, /Threshold/);
   const rec = nextSession(base, { v: 50 }, now, { ...week, recovery: true });
-  assert.ok(['Endurance facile', 'Reprise en endurance', 'Sortie longue'].includes(rec.title), rec.title);
+  assert.ok(['Easy endurance', 'Back to endurance', 'Long run'].includes(rec.title), rec.title);
   assert.equal(currentPlanWeek(null), null);
 });
 
@@ -98,7 +98,7 @@ test('plan : un gros volume n’est pas réduit sous le niveau actuel', () => {
   const acts = withLoad(runs(24, 20000)); // ≈ 120 km par semaine
   const race = { date: dayKey(addDays(new Date(), 70)), distance: 5000, target: 1200 };
   const plan = buildPlan({ race, acts, vdot: null });
-  const build = plan.weeks.filter((w) => !w.recovery && !w.race && w.phase !== 'Affûtage');
+  const build = plan.weeks.filter((w) => !w.recovery && !w.race && w.phase !== 'Taper');
   assert.ok(build.every((w) => w.km >= plan.v0), 'une semaine de montée est sous le volume actuel');
 });
 

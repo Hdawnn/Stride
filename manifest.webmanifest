@@ -1,9 +1,9 @@
 {
   "id": "/",
-  "name": "Stride — Analyse d'entraînement",
+  "name": "Stride — Training analysis",
   "short_name": "Stride",
-  "description": "Tableau de bord d'entraînement à partir de tes données Strava",
-  "lang": "fr",
+  "description": "Training dashboard built from your Strava data",
+  "lang": "en",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -17,8 +17,8 @@
     { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Activités", "url": "/#/activites" },
+    { "name": "Activities", "url": "/#/activites" },
     { "name": "Records", "url": "/#/records" },
-    { "name": "Objectifs", "url": "/#/objectifs" }
+    { "name": "Goals", "url": "/#/objectifs" }
   ]
 }

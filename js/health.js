@@ -7,9 +7,9 @@ import { addDays, dayKey, startOfDay } from './util.js';
 const DAY = 864e5;
 
 export const RISK_LEVELS = [
-  { max: 1, name: 'Faible', tone: 'good' },
-  { max: 3, name: 'Modéré', tone: 'warn' },
-  { max: Infinity, name: 'Élevé', tone: 'bad' },
+  { max: 1, name: 'Low', tone: 'good' },
+  { max: 3, name: 'Moderate', tone: 'warn' },
+  { max: Infinity, name: 'High', tone: 'bad' },
 ];
 
 const sumLoad = (acts) => acts.reduce((s, a) => s + (a.load || 0), 0);
@@ -47,23 +47,23 @@ export function healthReport(acts, { hrMax = 190, now = Date.now() } = {}) {
   const runKm = (list) => list.filter((a) => a.sport === 'run').reduce((s, a) => s + a.dist, 0) / 1000;
   const runBase = runKm(prev28) / 4;
   const runRamp = runBase >= 5 ? runKm(last7) / runBase : null;
-  const f = (v, d = 2) => v.toFixed(d).replace('.', ',');
+  const f = (v, d = 2) => v.toFixed(d);
 
   const flags = [];
   const add = (points, tone, title, text) => flags.push({ points, tone, title, text });
-  if (acwr != null && acwr > 1.5) add(3, 'bad', 'Charge aiguë très supérieure à ta charge habituelle', `Ratio aigu/chronique de ${f(acwr)} (repère : 0,8 à 1,3). Une hausse aussi brutale augmente le risque de blessure : allège les 3 à 5 prochains jours.`);
-  else if (acwr != null && acwr > 1.3) add(1, 'warn', 'Ratio aigu/chronique élevé', `${f(acwr)} : tu es au-dessus de la zone de progression maîtrisée (0,8 à 1,3). Garde des séances faciles pour absorber la charge.`);
+  if (acwr != null && acwr > 1.5) add(3, 'bad', 'Acute load far above your usual load', `Acute/chronic ratio of ${f(acwr)} (guide: 0.8 to 1.3). Such a sharp rise increases injury risk: ease off for the next 3 to 5 days.`);
+  else if (acwr != null && acwr > 1.3) add(1, 'warn', 'High acute/chronic ratio', `${f(acwr)}: you are above the controlled progress zone (0.8 to 1.3). Keep sessions easy to absorb the load.`);
   if (ramp != null && L7 > 100) {
-    if (ramp > 1.5) add(2, 'bad', 'Semaine nettement plus chargée que d’habitude', `Ta charge des 7 derniers jours est ${f(ramp, 1)} fois ta moyenne des 4 semaines précédentes. Vise au plus +10 à 20 % d’une semaine à l’autre.`);
-    else if (ramp > 1.3) add(1, 'warn', 'Montée de charge rapide', `Charge des 7 derniers jours : ×${f(ramp, 1)} par rapport à ta moyenne récente. Au-delà de ×1,3, le risque augmente.`);
+    if (ramp > 1.5) add(2, 'bad', 'Week much heavier than usual', `Your load over the last 7 days is ${f(ramp, 1)} times your average of the previous 4 weeks. Aim for no more than +10 to 20 % from one week to the next.`);
+    else if (ramp > 1.3) add(1, 'warn', 'Fast load increase', `Load of the last 7 days: ×${f(ramp, 1)} compared with your recent average. Above ×1.3, risk rises.`);
   }
-  if (runRamp != null && runRamp > 1.3) add(1, 'warn', 'Kilométrage de course en forte hausse', `${f(runKm(last7), 0)} km sur 7 jours contre ${f(runBase, 0)} km en moyenne : ×${f(runRamp, 1)}. Évite de dépasser +10 à 15 % par semaine.`);
-  if (spike != null && spike > 1.3 && longest(last7) > 5400) add(1, 'warn', 'Sortie nettement plus longue que tes dernières', `Ta plus longue sortie récente dure ${f(spike, 1)} fois la plus longue des 4 semaines précédentes : une progression de 10 % par semaine est plus sûre.`);
-  if (monotony != null && monotony > 2 && L7 > 150) add(1, 'warn', 'Entraînement trop uniforme', `Monotonie de ${f(monotony, 1)} (repère : sous 2) : tes journées se ressemblent trop. Alterne jours durs, jours faciles et vrais jours de repos.`);
-  if (streak >= 7) add(2, 'bad', `${streak} jours d’activité d’affilée`, 'Un jour de repos complet par semaine au minimum permet aux tendons et à la récupération nerveuse de suivre.');
-  else if (restDays14 < 2 && L7 > 0) add(1, 'warn', 'Peu de jours de repos', `Seulement ${restDays14} jour${restDays14 > 1 ? 's' : ''} sans activité sur les 14 derniers jours : planifie au moins un jour de repos par semaine.`);
-  if (hard7 >= 3) add(1, 'warn', `${hard7} séances intenses en 7 jours`, 'Espace les séances dures d’au moins 48 h et garde le reste en endurance facile.');
-  if (acwr != null && acwr < 0.8 && base > 100) add(0, 'ok', 'Charge en baisse', `Ratio aigu/chronique de ${f(acwr)} : tu perds un peu de forme. Une remontée progressive (+10 % par semaine) est possible si tu te sens bien.`);
+  if (runRamp != null && runRamp > 1.3) add(1, 'warn', 'Running mileage rising sharply', `${f(runKm(last7), 0)} km in 7 days against ${f(runBase, 0)} km on average: ×${f(runRamp, 1)}. Avoid going beyond +10 to 15 % per week.`);
+  if (spike != null && spike > 1.3 && longest(last7) > 5400) add(1, 'warn', 'Outing much longer than your recent ones', `Your longest recent outing is ${f(spike, 1)} times the longest of the previous 4 weeks: a 10 % increase per week is safer.`);
+  if (monotony != null && monotony > 2 && L7 > 150) add(1, 'warn', 'Training too uniform', `Monotony of ${f(monotony, 1)} (guide: under 2): your days are too alike. Alternate hard days, easy days and real rest days.`);
+  if (streak >= 7) add(2, 'bad', `${streak} active days in a row`, 'At least one full rest day per week lets tendons and nervous recovery keep up.');
+  else if (restDays14 < 2 && L7 > 0) add(1, 'warn', 'Few rest days', `Only ${restDays14} day${restDays14 > 1 ? 's' : ''} without activity in the last 14 days: plan at least one rest day per week.`);
+  if (hard7 >= 3) add(1, 'warn', `${hard7} hard sessions in 7 days`, 'Space hard sessions at least 48 h apart and keep the rest as easy endurance.');
+  if (acwr != null && acwr < 0.8 && base > 100) add(0, 'ok', 'Load falling', `Acute/chronic ratio of ${f(acwr)}: you are losing a little fitness. A gradual build (+10 % per week) is possible if you feel good.`);
 
   const score = flags.reduce((s, x) => s + x.points, 0);
   const level = RISK_LEVELS.find((l) => score <= l.max);
@@ -73,8 +73,8 @@ export function healthReport(acts, { hrMax = 190, now = Date.now() } = {}) {
   const perHour = sumH > 0 ? (sumLoad(prev28) + L7) / sumH : 0;
   let lo, hi;
   const ref = Math.max(base, 1);
-  if (level.name === 'Élevé') [lo, hi] = [0.6 * L7, 0.8 * L7];
-  else if (level.name === 'Modéré') [lo, hi] = [0.85 * ref, Math.max(0.85 * ref, Math.min(1.05 * L7, 1.05 * ref))];
+  if (level.name === 'High') [lo, hi] = [0.6 * L7, 0.8 * L7];
+  else if (level.name === 'Moderate') [lo, hi] = [0.85 * ref, Math.max(0.85 * ref, Math.min(1.05 * L7, 1.05 * ref))];
   else [lo, hi] = [0.95 * ref, Math.min(1.1 * Math.max(L7, ref), 1.15 * ref)];
   if (hi < lo) hi = lo;
   const next = base > 0 || L7 > 0 ? { lo: Math.round(lo), hi: Math.round(hi), hoursLo: perHour ? lo / perHour : null, hoursHi: perHour ? hi / perHour : null } : null;
