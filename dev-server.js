@@ -1,15 +1,8 @@
 'use strict';
-// Serveur local sans dépendance : fichiers statiques + fonctions /api (mêmes handlers que Vercel).
+// Serveur local sans dépendance : fichiers statiques.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-
-try {
-  for (const line of fs.readFileSync(path.join(__dirname, '.env'), 'utf8').split('\n')) {
-    const m = line.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/);
-    if (m && !line.trim().startsWith('#') && !(m[1] in process.env)) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
-  }
-} catch {}
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -30,14 +23,6 @@ try {
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
   for (const r of RULES) if (r.re.test(url.pathname)) for (const { key, value } of r.headers) res.setHeader(key, value);
-  const api = url.pathname.match(/^\/api\/([a-z]+)$/);
-  if (api && fs.existsSync(path.join(__dirname, 'api', `${api[1]}.js`)) && api[1] !== '_lib') {
-    return Promise.resolve(require(`./api/${api[1]}.js`)(req, res)).catch((e) => {
-      console.error(e);
-      res.statusCode = 500;
-      res.end('Erreur serveur');
-    });
-  }
   let file = path.join(__dirname, decodeURIComponent(url.pathname));
   if (!file.startsWith(__dirname)) return res.writeHead(403).end();
   if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');

@@ -83,7 +83,7 @@ self.makeWorker = function makeWorker({ cache: CACHE, prefix, entry, own = () =>
   async function answer(e, r, u) {
     const nav = r.mode === 'navigate';
     const cache = await caches.open(CACHE);
-    // Une navigation avec paramètres (?code=… au retour de Strava) reçoit la même page statique.
+    // Une navigation avec paramètres (?…) reçoit la même page statique.
     const hit = await cache.match(r, { ignoreSearch: nav });
     if (hit) {
       e.waitUntil(revalidate(nav ? u.origin + u.pathname : u.href, hit.clone()));
@@ -116,7 +116,7 @@ self.makeWorker = function makeWorker({ cache: CACHE, prefix, entry, own = () =>
   self.addEventListener('fetch', (e) => {
     const r = e.request;
     const u = new URL(r.url);
-    if (r.method !== 'GET' || u.origin !== self.location.origin || u.pathname.startsWith('/api/') || r.headers.has('range') || !own(u)) return;
+    if (r.method !== 'GET' || u.origin !== self.location.origin || r.headers.has('range') || !own(u)) return;
     e.respondWith(answer(e, r, u));
   });
 };
