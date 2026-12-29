@@ -1,4 +1,4 @@
-// Cœur commun des service workers (mise en cache).
+// Cœur du service worker.
 //
 // Le cache répond tout de suite ; le réseau revalide en arrière-plan (requête conditionnelle,
 // 304 si rien n'a changé). Quand un fichier a changé (ETag différent), tout le cache est

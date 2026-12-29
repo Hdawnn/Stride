@@ -36,7 +36,7 @@ Confort d'usage : la fermeture d'une fiche d'activité ou une synchronisation sa
 
 1. Créer une application sur <https://www.strava.com/settings/api> avec **Authorization Callback Domain** = `localhost`.
 2. `cp .env.example .env` puis renseigner `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` et `SESSION_SECRET` (`openssl rand -hex 32`).
-3. `npm run dev` (Node ≥ 18) puis ouvrir <http://localhost:3000/> (le serveur sert l'application).
+3. `npm run dev` (Node ≥ 18) puis ouvrir <http://localhost:3000/>.
 
 Sans les trois variables, le site affiche un écran d'aide à la configuration.
 
@@ -61,7 +61,7 @@ Cookie de session chiffré, `httpOnly`, `Secure`, `SameSite=Lax` ; vérification
 
 ## Tests
 
-`npm test` lance 84 tests (`node:test`, sans dépendance) : VDOT (valeurs des tables de Daniels), allures, plan d'allure, charge et forme, records, zones, dérive cardiaque, GAP, parcours similaires, plan de course, séance conseillée, niveau par discipline et projections, session chiffrée et cookies mal encodés, protection d’origine, polyligne, modules préchargés. Un workflow GitHub Actions les exécute à chaque push.
+`npm test` lance les tests (`node:test`, sans dépendance) : VDOT (valeurs des tables de Daniels), allures, plan d'allure, charge et forme, records, zones, dérive cardiaque, GAP, parcours similaires, plan de course, séance conseillée, niveau par discipline et projections, session chiffrée et cookies mal encodés, protection d’origine, polyligne, modules préchargés. Un workflow GitHub Actions les exécute à chaque push.
 
 ## Polices
 

@@ -22,14 +22,15 @@ const TYPES = {
 };
 
 // Mêmes en-têtes de sécurité (dont la CSP) qu'en production, pour tester à l'identique.
-let SECURITY = [];
+let RULES = [];
 try {
-  SECURITY = JSON.parse(fs.readFileSync(path.join(__dirname, 'vercel.json'), 'utf8')).headers[0].headers;
+  RULES = JSON.parse(fs.readFileSync(path.join(__dirname, 'vercel.json'), 'utf8')).headers.map((r) => ({ re: new RegExp(`^${r.source}$`), headers: r.headers.filter((x) => x.key !== 'Cache-Control') }));
 } catch {}
 
 const server = http.createServer((req, res) => {
-  for (const { key, value } of SECURITY) res.setHeader(key, value);
   const url = new URL(req.url, 'http://localhost');
+  for (const r of RULES) if (r.re.test(url.pathname)) for (const { key, value } of r.headers) res.setHeader(key, value);
+  if (/^\/stride\/?$/.test(url.pathname)) return res.writeHead(302, { Location: `/${url.search}` }).end();
   const api = url.pathname.match(/^\/api\/([a-z]+)$/);
   if (api && fs.existsSync(path.join(__dirname, 'api', `${api[1]}.js`)) && api[1] !== '_lib') {
     return Promise.resolve(require(`./api/${api[1]}.js`)(req, res)).catch((e) => {
@@ -44,6 +45,8 @@ const server = http.createServer((req, res) => {
   if (!fs.existsSync(file)) return res.writeHead(404).end('Introuvable');
   res.setHeader('Content-Type', TYPES[path.extname(file)] || 'application/octet-stream');
   res.setHeader('Cache-Control', 'no-cache');
+  const st = fs.statSync(file);
+  res.setHeader('ETag', `"${st.size}-${Math.floor(st.mtimeMs)}"`);
   res.writeHead(200);
   fs.createReadStream(file).pipe(res);
 });
