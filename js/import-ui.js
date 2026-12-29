@@ -1,25 +1,14 @@
-// Import de l'archive d'export Strava : bouton réutilisé sur l'accueil, l'écran de configuration et les Réglages.
-import { SCHEMA } from './api.js';
+// Import de l'archive d'export Strava : bouton réutilisé sur l'accueil et les Réglages.
 import { readArchive } from './importer.js';
 import * as store from './store.js';
 import { h } from './util.js';
 
-const KEY = 'stride.import';
-export const importMode = () => {
-  try { return localStorage.getItem(KEY) === '1'; } catch { return false; }
-};
-export const setImportMode = (on) => {
-  try { on ? localStorage.setItem(KEY, '1') : localStorage.removeItem(KEY); } catch {}
-};
-
-// Ajoute les activités de l'archive au cache local sans écraser celles déjà connues (l'API Strava est plus complète).
+// Ajoute les activités de l'archive au cache local sans écraser celles déjà connues.
 export async function importFile(file) {
   const rows = await readArchive(file);
   const have = new Set((await store.all('activities')).map((a) => a.id));
   const fresh = rows.filter((r) => !have.has(r.id));
-  await store.metaSet('schema', SCHEMA);
   if (fresh.length) await store.putMany('activities', fresh);
-  setImportMode(true);
   return { added: fresh.length, total: rows.length };
 }
 

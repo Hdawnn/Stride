@@ -8,7 +8,6 @@ export const DEFAULTS = {
   theme: 'auto',
   hrMax: 0,
   hrRest: 0,
-  enrich: true,
   ftp: 0,
   goals: {
     run: { year: 0, month: 0 },
@@ -27,21 +26,13 @@ function load() {
 }
 
 export const state = {
-  athlete: null,
   all: [],
   gear: {},
   zones: null,
   hrMaxAuto: 0,
   details: new Map(),
-  enrichment: null,
   sport: pref('sport', 'all'),
   settings: load(),
-  syncing: false,
-  syncLabel: '',
-  syncError: '',
-  authExpired: false,
-  lastSync: 0,
-  imported: false,
   journal: {},
 };
 

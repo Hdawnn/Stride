@@ -74,7 +74,8 @@ function niceStep(raw) {
   return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
 }
 function niceRange(min, max, count = 4) {
-  if (max === min) max = min + 1;
+  // des valeurs égales aux arrondis près donneraient un pas trop petit pour être additionné
+  if (max - min <= Math.abs(min) * 1e-9) max = min + 1;
   const step = niceStep((max - min) / count);
   return { lo: Math.floor(min / step) * step, hi: Math.ceil(max / step) * step, step };
 }
