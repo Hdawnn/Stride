@@ -28,20 +28,20 @@ import { tools } from './views/tools.js';
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const ROUTES = {
   '': { label: 'Dashboard', short: 'Home', icon: 'home', group: 'Main', view: dashboard, sub: () => cap(fmtDate(new Date(), 'full')) },
-  activites: { label: 'Activities', icon: 'list', group: 'Main', view: activities, sub: () => 'All your outings, filterable and detailed' },
-  bilans: { label: 'Reviews', icon: 'cal', group: 'Main', view: recap, sub: () => 'A week, a month or a year at a glance' },
-  charge: { label: 'Load', nofilter: true, icon: 'pulse', group: 'Analysis', view: load, sub: () => 'Fitness, fatigue and form over time' },
+  activities: { label: 'Activities', icon: 'list', group: 'Main', view: activities, sub: () => 'All your outings, filterable and detailed' },
+  reviews: { label: 'Reviews', icon: 'cal', group: 'Main', view: recap, sub: () => 'A week, a month or a year at a glance' },
+  load: { label: 'Load', nofilter: true, icon: 'pulse', group: 'Analysis', view: load, sub: () => 'Fitness, fatigue and form over time' },
   records: { label: 'Records', icon: 'award', group: 'Analysis', view: recordsView, sub: () => 'Running level, races and best efforts' },
-  niveau: { label: 'My level', short: 'Level', nofilter: true, icon: 'trend', group: 'Analysis', view: level, sub: () => 'Your score out of 100 per discipline, projections and advice' },
-  analyses: { label: 'Insights', icon: 'chart', group: 'Analysis', view: insights, sub: () => 'Consistency and trends' },
-  sante: { label: 'Health & recovery', short: 'Health', nofilter: true, icon: 'shield', group: 'Tracking', view: healthView, sub: () => 'Overload risk, warning signs and advised load' },
-  comparer: { label: 'Compare', icon: 'trend', group: 'Tracking', view: compare, sub: () => 'Two periods or two activities side by side' },
-  objectifs: { label: 'Goals', nofilter: true, icon: 'target', group: 'Planning', view: goals, sub: () => 'Your next race, your plan and your mileage' },
-  outils: { label: 'Tools', nofilter: true, icon: 'calc', group: 'Planning', view: tools, sub: () => 'Paces, equivalents and heart rate zones' },
-  reglages: { label: 'Settings', nofilter: true, icon: 'sliders', group: 'Account', view: settings, sub: () => 'Profile, display and data' },
-  aide: { label: 'Help', nofilter: true, icon: 'help', group: 'Account', view: help, sub: () => 'Getting started, glossary, shortcuts and FAQ' },
+  level: { label: 'My level', short: 'Level', nofilter: true, icon: 'trend', group: 'Analysis', view: level, sub: () => 'Your score out of 100 per discipline, projections and advice' },
+  insights: { label: 'Insights', icon: 'chart', group: 'Analysis', view: insights, sub: () => 'Consistency and trends' },
+  health: { label: 'Health & recovery', short: 'Health', nofilter: true, icon: 'shield', group: 'Tracking', view: healthView, sub: () => 'Overload risk, warning signs and advised load' },
+  compare: { label: 'Compare', icon: 'trend', group: 'Tracking', view: compare, sub: () => 'Two periods or two activities side by side' },
+  goals: { label: 'Goals', nofilter: true, icon: 'target', group: 'Planning', view: goals, sub: () => 'Your next race, your plan and your mileage' },
+  tools: { label: 'Tools', nofilter: true, icon: 'calc', group: 'Planning', view: tools, sub: () => 'Paces, equivalents and heart rate zones' },
+  settings: { label: 'Settings', nofilter: true, icon: 'sliders', group: 'Account', view: settings, sub: () => 'Profile, display and data' },
+  help: { label: 'Help', nofilter: true, icon: 'help', group: 'Account', view: help, sub: () => 'Getting started, glossary, shortcuts and FAQ' },
 };
-const PRIMARY = ['', 'activites', 'bilans', 'records'];
+const PRIMARY = ['', 'activities', 'reviews', 'records'];
 
 const app = $('#app');
 let viewEl = null;
@@ -200,7 +200,7 @@ function route(focus = false) {
   const wasOpen = Boolean(closeModal);
   closeModal?.();
   closeModal = null;
-  if (m[0] === 'activite' && m[1]) {
+  if (m[0] === 'activity' && m[1]) {
     if (!viewEl.childElementCount) render();
     closeModal = activityModal(m[1], () => (location.hash = `#/${baseRoute}`));
     return;
@@ -224,7 +224,7 @@ function refresh() {
   const active = document.activeElement;
   const idx = viewEl && active && viewEl.contains(active) ? [...viewEl.querySelectorAll(FOCUSABLE)].indexOf(active) : -1;
   shell();
-  if (hash.startsWith('#/activite')) route();
+  if (hash.startsWith('#/activity')) route();
   else render();
   if (idx >= 0) [...viewEl.querySelectorAll(FOCUSABLE)][idx]?.focus({ preventScroll: true });
 }
@@ -239,7 +239,7 @@ async function start(rows) {
   route();
 }
 
-const GO = { d: '', a: 'activites', b: 'bilans', c: 'charge', n: 'niveau', p: 'sante', v: 'comparer', r: 'records', o: 'objectifs', u: 'outils', s: 'reglages', h: 'aide' };
+const GO = { d: '', a: 'activities', b: 'reviews', c: 'load', n: 'level', p: 'health', v: 'compare', r: 'records', o: 'goals', u: 'tools', s: 'settings', h: 'help' };
 let goPending = 0;
 
 let shortcutsOpen = false;

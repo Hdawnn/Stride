@@ -19,7 +19,7 @@ export function activityModal(id, close) {
 
   const list = visible();
   const idx = a ? list.findIndex((x) => x.id === a.id) : -1;
-  const go = (i) => list[i] && (location.hash = `#/activite/${list[i].id}`);
+  const go = (i) => list[i] && (location.hash = `#/activity/${list[i].id}`);
   const onKey = (e) => {
     if (e.key === 'Escape') return close();
     if (e.key === 'Tab') {
@@ -92,7 +92,7 @@ export function activityModal(id, close) {
       h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px' },
         a.race && h('span', { class: 'pill good', html: `${icon('flag', 12)} Race` }),
         stravaLink(a.id),
-        h('a', { class: 'strava-link', href: `#/comparer/${a.id}` }, 'Compare with another outing'))
+        h('a', { class: 'strava-link', href: `#/compare/${a.id}` }, 'Compare with another outing'))
     ),
     h('div', null, bigStats, statsEl),
     h('div', { style: 'margin-top:18px' }, journalCard(a.id))

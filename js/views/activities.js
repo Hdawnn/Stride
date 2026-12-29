@@ -97,7 +97,7 @@ export function activities(root) {
     const table = h('table', { class: 'acts' },
       h('thead', null, h('tr', null, th('Activity', 'date'), th('Distance', 'dist'), th('Duration', 'time'), th('Pace / speed', 'speed'), th('Elevation', 'elev', 'hide-s'), showHr && th('Avg HR', 'hr', 'hide-s'), th('Load', 'load', 'hide-s'))),
       h('tbody', null, rows.slice(0, limit).map((a) =>
-        h('tr', { tabindex: 0, onclick: () => (location.hash = `#/activite/${a.id}`), onkeydown: (e) => e.key === 'Enter' && (location.hash = `#/activite/${a.id}`) },
+        h('tr', { tabindex: 0, onclick: () => (location.hash = `#/activity/${a.id}`), onkeydown: (e) => e.key === 'Enter' && (location.hash = `#/activity/${a.id}`) },
           h('td', null, h('div', { style: 'display:flex;align-items:center;gap:12px;min-width:0' }, h('span', { class: 'thumb' }, dot(a.sport)), h('div', { class: 'name' }, h('b', null, highlight(a.name), a.race && h('span', { class: 'pill good', style: 'margin-left:8px' }, 'Race'), feelBadge(a.id)), h('span', null, `${fmtDate(a.ts, 'med')} · ${typeLabel(a.type)}`)))),
           h('td', null, a.dist ? F.dist(a.dist, 2) : '—'),
           h('td', null, F.clock(a.moving)),

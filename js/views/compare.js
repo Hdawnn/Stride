@@ -119,7 +119,7 @@ function activitiesMode(acts, pre) {
             h('td', { class: r.better === 'b' ? 'win' : '' }, fmtRow(r.key, r.b, B.sport)),
             h('td', null, r.a > 0 && r.b > 0 ? delta(r.a, r.b, '') : '—')))))),
       h('p', { class: 'muted', style: 'font-size:12.5px;margin-top:10px' }, 'Highlight: better side (higher speed, lower HR at comparable effort). Open each outing to see its details.'),
-      h('div', { class: 'toolbar', style: 'margin-top:8px' }, h('a', { class: 'btn sm', href: `#/activite/${A.id}` }, 'Open A'), h('a', { class: 'btn sm', href: `#/activite/${B.id}` }, 'Open B'))));
+      h('div', { class: 'toolbar', style: 'margin-top:8px' }, h('a', { class: 'btn sm', href: `#/activity/${A.id}` }, 'Open A'), h('a', { class: 'btn sm', href: `#/activity/${B.id}` }, 'Open B'))));
   };
   show();
   return [card('Two activities', 'The list offers your 300 most recent outings (following the discipline filter)',
