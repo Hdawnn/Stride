@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Stride — Analyse d'entraînement",
   "short_name": "Stride",
-  "description": "Tableau de bord d'entraînement connecté à Strava",
+  "description": "Tableau de bord d'entraînement à partir de tes données Strava",
   "lang": "fr",
   "start_url": "/",
   "scope": "/",

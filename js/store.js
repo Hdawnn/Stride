@@ -1,5 +1,5 @@
-// Cache local (IndexedDB) pour ne pas redemander tout l'historique à Strava à chaque visite.
-const mem = { activities: new Map(), details: new Map(), meta: new Map() };
+// Stockage local (IndexedDB) des activités importées et des réglages.
+const mem = { activities: new Map(), meta: new Map() };
 let dbp = null;
 
 function open() {
@@ -10,7 +10,6 @@ function open() {
     r.onupgradeneeded = () => {
       const d = r.result;
       d.createObjectStore('activities', { keyPath: 'id' });
-      d.createObjectStore('details', { keyPath: 'id' });
       d.createObjectStore('meta');
     };
     r.onsuccess = () => resolve(r.result);

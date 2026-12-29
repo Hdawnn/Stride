@@ -156,7 +156,6 @@ function hero(acts, coach) {
   const cur = wk[4];
   const prev = wk.slice(0, 4);
   const avg = (k) => prev.reduce((s, w) => s + w[k], 0) / 4;
-  const name = state.athlete && state.athlete.firstname;
   const hour = now.getHours();
   const week = (() => {
     const t = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
