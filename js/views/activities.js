@@ -140,7 +140,7 @@ export function activities(root) {
       h('div', { class: 'toolbar', style: 'margin-bottom:14px' },
         h('div', { class: 'grow', html: icon('search', 16) }, search),
         typeSel, periodSel, selSort, dirBtn,
-        h('button', { class: 'btn', type: 'button', title: 'Export selection as CSV', onclick: () => exportCsv(filtered(), 'stride-selection.csv'), html: `${icon('download', 16)}<span>Exporter</span>` })),
+        h('button', { class: 'btn', type: 'button', title: 'Export selection as CSV', onclick: () => exportCsv(filtered(), 'stride-selection.csv'), html: `${icon('download', 16)}<span>Export</span>` })),
       summary,
       list
     )
