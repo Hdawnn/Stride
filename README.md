@@ -24,6 +24,11 @@ The archive only holds the totals of each activity, so there are no maps or deta
 
 Everything stays in your browser (IndexedDB and local storage). Nothing is sent to a server.
 
+- Your data belongs to one browser on one device. To use Stride elsewhere, import the archive there too.
+- Settings › Delete imported data removes the activities and keeps your notes.
+- Clearing the browsing data of the site removes everything, notes and settings included.
+- Settings › Export as CSV saves your activities with their notes in a file.
+
 ## Development
 
 ```bash
